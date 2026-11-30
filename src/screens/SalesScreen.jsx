@@ -162,13 +162,14 @@ function SalesScreen(){
   const custTier=selCust?getLoyaltyTier(selCust.points):null;
 
   // Email ticket — send via API (SMTP) with fallback to mailto
-  const[emailModal,setEmailModal]=useState(false);const[emailAddr,setEmailAddr]=useState("");const[emailSending,setEmailSending]=useState(false);const[emailTarget,setEmailTarget]=useState(null);
-  const emailTicket=(tk)=>{if(!tk)return;setEmailTarget(tk);setEmailAddr(selCust?.email||tk.customerEmail||"");setEmailModal(true);};
+  const[emailModal,setEmailModal]=useState(false);const[emailAddr,setEmailAddr]=useState("");const[emailSending,setEmailSending]=useState(false);const[emailTarget,setEmailTarget]=useState(null);const[emailSent,setEmailSent]=useState("");
+  const emailTicket=(tk)=>{if(!tk)return;setEmailTarget(tk);setEmailSent("");setEmailAddr(selCust?.email||tk.customerEmail||"");setEmailModal(true);};
   const sendEmail=async()=>{if(!emailAddr||!emailTarget)return;
     setEmailSending(true);
     try{
       const saleId=emailTarget.id||emailTarget.saleId;
-      if(saleId){await API.sales.emailTicket(saleId,emailAddr);notify(`Ticket envoyé à ${emailAddr}`,"success");}
+      // Confirmation affichee DANS la fenetre (le bandeau passait inapercu), seulement si le serveur a envoye.
+      if(saleId){await API.sales.emailTicket(saleId,emailAddr);notify(`Ticket envoyé à ${emailAddr}`,"success");setEmailSent(emailAddr);return;}
       else{
         // Fallback mailto for offline/local tickets
         const subj=encodeURIComponent(`Ticket ${emailTarget.ticketNumber} — ${settings.name||CO.name}`);
@@ -1022,7 +1023,13 @@ function SalesScreen(){
     </Modal>
 
     {/* EMAIL TICKET MODAL */}
-    <Modal open={emailModal} onClose={()=>{setEmailModal(false);setEmailSending(false);}} title="Envoyer le ticket par email">
+    <Modal open={emailModal} onClose={()=>{setEmailModal(false);setEmailSending(false);setEmailSent("");}} title="Envoyer le ticket par email">
+      {emailSent?<div data-testid="email-envoye" style={{textAlign:"center",padding:"8px 0"}}>
+        <CheckCircle2 size={44} color={C.success||"#059669"}/>
+        <div style={{fontSize:16,fontWeight:700,marginTop:8}}>E-mail envoyé</div>
+        <div style={{fontSize:13,color:C.textMuted,marginTop:4}}>Le ticket {emailTarget?.ticketNumber} est parti à <strong>{emailSent}</strong>.</div>
+        <Btn onClick={()=>{setEmailModal(false);setEmailSent("");}} style={{width:"100%",height:42,marginTop:14}}>OK</Btn>
+      </div>:<>
       <div style={{marginBottom:12}}>
         <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>ADRESSE EMAIL</label>
         <Input value={emailAddr} onChange={e=>setEmailAddr(e.target.value)} placeholder="client@email.com" type="email" style={{height:40,fontSize:14}}
@@ -1034,7 +1041,7 @@ function SalesScreen(){
         <div>Date: {new Date(emailTarget.date||emailTarget.createdAt||"").toLocaleString("fr-FR")}</div>
       </div>}
       <Btn onClick={sendEmail} disabled={!emailAddr||emailSending} style={{width:"100%",height:42,background:C.primary,fontSize:14}}>
-        {emailSending?"Envoi en cours…":<><Mail size={16}/> Envoyer</>}</Btn>
+        {emailSending?"Envoi en cours…":<><Mail size={16}/> Envoyer</>}</Btn></>}
     </Modal>
   </div>);
 }

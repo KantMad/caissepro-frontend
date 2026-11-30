@@ -18,6 +18,10 @@ it("envoie le ticket par le serveur à l'adresse du client pré-remplie", async 
   fireEvent.click(r.getByTestId("email-ticket-envoyer"));
   await waitFor(() => expect(emailTicket).toHaveBeenCalledWith("s1", "cliente@exemple.fr"));
   expect(notify).toHaveBeenCalledWith(expect.stringMatching(/T-000042/), "success");
+  // message de confirmation dans la fenetre, puis OK ferme
+  await waitFor(() => expect(r.getByTestId("email-envoye").textContent).toMatch(/E-mail envoyé.*cliente@exemple\.fr/));
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(r.getByTestId("email-envoye-ok"));
   expect(onClose).toHaveBeenCalled();
 });
 
@@ -30,4 +34,5 @@ it("adresse vide : rien n'est envoyé ; serveur non configuré : message clair",
   fireEvent.change(r.getByTestId("email-ticket-adresse"), { target: { value: "a@b.fr" } });
   fireEvent.click(r.getByTestId("email-ticket-envoyer"));
   await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/non configuré/), "warn"));
+  expect(r.queryByTestId("email-envoye")).toBeNull();                 // echec : pas de « envoye »
 });
