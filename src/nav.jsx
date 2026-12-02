@@ -14,6 +14,7 @@ import { useViewport } from "./useViewport.js";
 import logo from "./assets/logo.png";
 import { formatAmount, libelleRole } from "./lib/formatters.js";
 import { dayKey, rangeToInstants } from "./lib/dates.js";
+import { estEpicerie } from "./metier.js";
 import { LoginScreen } from "./screens/LoginScreen.jsx";
 import { CashRegControl } from "./screens/CashRegControl.jsx";
 import { SalesScreen } from "./screens/SalesScreen.jsx";
@@ -52,6 +53,7 @@ const HelpCashierScreen = differe(() => import("./screens/HelpCashierScreen.jsx"
 const HelpDashboardScreen = differe(() => import("./screens/HelpDashboardScreen.jsx"), "HelpDashboardScreen");
 const ExportsScreen = differe(() => import("./screens/ExportsScreen.jsx"), "ExportsScreen");
 const GestlogDeliveriesScreen = differe(() => import("./screens/GestlogDeliveriesScreen.jsx"), "GestlogDeliveriesScreen");
+const VentesEnLigneScreen = differe(() => import("./screens/VentesEnLigneScreen.jsx"), "VentesEnLigneScreen");
 const CashMovementsScreen = differe(() => import("./screens/CashMovementsScreen.jsx"), "default");
 const RegisterSessionsScreen = differe(() => import("./screens/RegisterSessionsScreen.jsx"), "default");
 const PrestatairesScreen = differe(() => import("./screens/PrestatairesScreen.jsx"), "default");
@@ -313,7 +315,7 @@ function DashboardNav({active,onNav,vp,mobileOpen,onCloseMobile}){
     {title:"",items:[{id:"resume",l:"Résumé",i:TrendingUp},{id:"overview",l:"Dashboard",i:LayoutDashboard}]},
     // ⛔ « Livraisons gestlog » : SPECIFIQUE MCS. settings.gestlogEnabled vient de l'API
     // (false des qu'aucun secret gestlog n'est configure) -> invisible chez un client.
-    {title:"Commerce",items:[{id:"products",l:"Produits",i:Package},{id:"labels",l:"Étiquettes",i:Tag},{id:"stock",l:"Stock",i:Grid},...(settings?.gestlogEnabled?[{id:"gestlog",l:"Livraisons gestlog",i:Truck}]:[]),{id:"stats",l:"Statistiques",i:BarChart3},{id:"returns",l:"Retours & Avoirs",i:RotateCcw},{id:"cashmovements",l:"Tiroir-caisse",i:Wallet},{id:"registersessions",l:"Ouv./Ferm. caisse",i:Lock},{id:"exports",l:"Exports & Factures",i:Download},{id:"prestataires",l:"Prestataires",i:Scissors}]},
+    {title:"Commerce",items:[{id:"products",l:"Produits",i:Package},{id:"labels",l:"Étiquettes",i:Tag},{id:"stock",l:"Stock",i:Grid},...(settings?.gestlogEnabled?[{id:"gestlog",l:"Livraisons gestlog",i:Truck}]:[]),{id:"stats",l:"Statistiques",i:BarChart3},...(settings?.siteSyncEnabled?[{id:"ventesenligne",l:"Ventes en ligne",i:Globe}]:[]),{id:"returns",l:"Retours & Avoirs",i:RotateCcw},{id:"cashmovements",l:"Tiroir-caisse",i:Wallet},{id:"registersessions",l:"Ouv./Ferm. caisse",i:Lock},{id:"exports",l:"Exports & Factures",i:Download},...(estEpicerie(settings)?[]:[{id:"prestataires",l:"Prestataires",i:Scissors}])]},
     {title:"Relations",items:[{id:"customers",l:"Clients",i:Users},{id:"users",l:"Utilisateurs",i:UserIcon},{id:"giftcards",l:"Cartes cadeaux",i:Gift},{id:"promos",l:"Promotions",i:Zap},...(settings?.titEnabled?[{id:"tit",l:"Tech in touch",i:Heart}]:[]),{id:"footfall",l:"Entrees",i:Activity}]},
     // Site internet de la boutique (Parametres > Image de marque) : liens externes, nouvel onglet
     ...((settings?.siteUrl||settings?.siteAdminUrl)?[{title:"Site internet",items:[
@@ -510,7 +512,7 @@ function TVAScreen(){
       <div style={{background:C.surfaceAlt,borderRadius:12,padding:14,border:`1px solid ${C.border}`}}>
         <div style={{fontSize:12,fontWeight:700,marginBottom:6}}>ℹ️ Taux de TVA légaux en France</div>
         <div style={{fontSize:10,color:C.textMuted,lineHeight:1.6}}>
-          <strong>20%</strong> — Taux normal (vêtements, accessoires, etc.)<br/>
+          <strong>20%</strong> — Taux normal ({estEpicerie(settings)?"alcool, accessoires, arts de la table, etc.":"vêtements, accessoires, etc."})<br/>
           <strong>10%</strong> — Taux intermédiaire (restauration sur place, transports)<br/>
           <strong>5,5%</strong> — Taux réduit (alimentation, livres, énergie)<br/>
           <strong>2,1%</strong> — Taux super réduit (presse, médicaments remboursés)<br/>
@@ -678,10 +680,10 @@ function DashboardInterface(){
   const[drawerOpen,setDrawerOpen]=useState(false);
   const[sc,setScRaw]=useState(()=>{try{const saved=sessionStorage.getItem("caissepro_dash_screen");if(saved)return saved;}catch(e){}return(typeof window!=="undefined"&&window.innerWidth<=640)?"resume":"overview";});
   const setSc=useCallback((v)=>{setScRaw(v);try{sessionStorage.setItem("caissepro_dash_screen",v);}catch(e){}setDrawerOpen(false);},[]);
-  const S={resume:MobileStatsScreen,overview:DashOverview,products:ProductsScreen,stock:StockScreen,gestlog:GestlogDeliveriesScreen,stats:StatsScreen,returns:ReturnsHistoryScreen,customers:CustomersScreen,
+  const S={resume:MobileStatsScreen,overview:DashOverview,products:ProductsScreen,stock:StockScreen,gestlog:GestlogDeliveriesScreen,ventesenligne:VentesEnLigneScreen,stats:StatsScreen,returns:ReturnsHistoryScreen,customers:CustomersScreen,
     labels:LabelsScreen,users:UsersScreen,storesMgmt:StoresManagementScreen,tva:TVAScreen,giftcards:GiftCardScreen,promos:PromosScreen,tit:TechInTouchScreen,footfall:FootfallScreen,settings:SettingsScreen,fiscal:FiscalScreen,audit:AuditScreen,help:HelpDashboardScreen,exports:ExportsScreen,cashmovements:CashMovementsScreen,registersessions:RegisterSessionsScreen,prestataires:PrestatairesScreen};
   const Sc=S[sc]||DashOverview;
-  const titles={resume:"Résumé",overview:"Dashboard",products:"Produits",stock:"Stock",gestlog:"Livraisons gestlog",stats:"Statistiques",returns:"Retours & Avoirs",customers:"Clients",users:"Utilisateurs",storesMgmt:"Magasins",tva:"Taux de TVA",giftcards:"Cartes cadeaux",promos:"Promotions",tit:"Tech in touch",footfall:"Entrées",settings:"Paramètres",fiscal:"Fiscal NF525",audit:"Journal d'audit",help:"Aide",exports:"Exports & Factures",cashmovements:"Tiroir-caisse",registersessions:"Ouvertures & fermetures de caisse",prestataires:"Prestataires"};
+  const titles={resume:"Résumé",overview:"Dashboard",products:"Produits",stock:"Stock",gestlog:"Livraisons gestlog",ventesenligne:"Ventes en ligne",stats:"Statistiques",returns:"Retours & Avoirs",customers:"Clients",users:"Utilisateurs",storesMgmt:"Magasins",tva:"Taux de TVA",giftcards:"Cartes cadeaux",promos:"Promotions",tit:"Tech in touch",footfall:"Entrées",settings:"Paramètres",fiscal:"Fiscal NF525",audit:"Journal d'audit",help:"Aide",exports:"Exports & Factures",cashmovements:"Tiroir-caisse",registersessions:"Ouvertures & fermetures de caisse",prestataires:"Prestataires"};
   if(vp.isMobile){
     return(<div style={{display:"flex",flexDirection:"column",height:"100vh",fontFamily:"'DM Sans',system-ui,sans-serif"}}>
       <div style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",background:"#0F172A",flexShrink:0,boxShadow:"0 2px 12px rgba(0,0,0,0.2)"}}>

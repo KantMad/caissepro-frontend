@@ -5,7 +5,8 @@ import * as API from "../api.js";
 import { C } from "../constants.jsx";
 import { Btn, Input, Badge, SC } from "../ui.jsx";
 import { useApp } from "../context.jsx";
-import { getPaymentLabel, ticketPieces, salesIndex, formatAmount, lignesNettes } from "../lib/formatters.js";
+import { getPaymentLabel, ticketPieces, salesIndex, formatAmount, lignesNettes, detailVariante } from "../lib/formatters.js";
+import { estEpicerie } from "../metier.js";
 import { dayKey, rangeToInstants, previousRange } from "../lib/dates.js";
 import { norm } from "../utils.jsx";
 import RechercheVentesProduit from "./RechercheVentesProduit.jsx";
@@ -26,6 +27,7 @@ export function statsNettes(s){
 function StatsScreen(){
   const{tickets,products,avoirs,bestSellers:allBestSellers,salesBySeller,salesByVariant,caEvolution,salesByCollection,exportCSVReport,perm,commissions,salesGoals,setSellerGoal,settings,mode}=useApp();
   const[tab,setTab]=useState("ca");
+  const epi=estEpicerie(settings);   // épicerie : contenances et types/origines, pas de tailles/couleurs
   const[dateFrom,setDateFrom]=useState("");const[dateTo,setDateTo]=useState("");
   // Période choisie par bouton : mise en évidence (avant : aucun repère de la période active)
   const[presetActif,setPresetActif]=useState("all");const[catFilter,setCatFilter]=useState("");
@@ -135,7 +137,7 @@ function StatsScreen(){
       byColor:Object.entries(byColor).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({name:k,qty:v}))};
   },[fTickets]);
   const fByCollection=useMemo(()=>{const m={};fTickets.forEach(t=>lignesNettes(t).forEach(i=>{
-    const col=i.product?.collection||"Sans collection";if(!m[col])m[col]={name:col,qty:0,revenue:0,margin:0};
+    const col=i.product?.collection||(epi?"Sans type":"Sans collection");if(!m[col])m[col]={name:col,qty:0,revenue:0,margin:0};
     m[col].qty+=i.quantity;m[col].revenue+=i.nTTC;m[col].margin+=(i.nHT-coutLigne(i));}));
     return Object.values(m).sort((a,b)=>b.revenue-a.revenue);},[fTickets]);
   const fCAEvol=useMemo(()=>{const m={};fTickets.forEach(t=>{
@@ -187,14 +189,14 @@ function StatsScreen(){
         {stats.echanges>0&&<span style={{display:"block",marginBottom:2}}>dont {stats.echanges} échange{stats.echanges>1?"s":""}</span>}
         <PctBadge cur={stats.count} prev={prevStats.count}/></span>}/></div>
       <SC icon={TrendingUp} label="Panier moy." value={`${stats.avg.toFixed(1)}€`} color={C.accent}/>
-      <div><SC icon={Receipt} label="Indice de vente" value={stats.upt.toFixed(2)} color={C.info} sub={<span style={{fontSize:10,color:C.textMuted}}>pièces/ticket · {stats.pieces} pièces <PctBadge cur={stats.upt} prev={prevStats.upt}/></span>}/></div>
+      <div><SC icon={Receipt} label="Indice de vente" value={stats.upt.toFixed(2)} color={C.info} sub={<span style={{fontSize:10,color:C.textMuted}}>{epi?"articles":"pièces"}/ticket · {stats.pieces} {epi?"articles":"pièces"} <PctBadge cur={stats.upt} prev={prevStats.upt}/></span>}/></div>
       {mode!=="cashier"&&<SC icon={BarChart2} label="Marge" value={`${formatAmount(stats.margin)}€`} color="#059669"/>}
       {mode!=="cashier"&&<SC icon={BarChart2} label="Marge %" value={stats.tHT>0?`${(stats.margin/stats.tHT*100).toFixed(1)}%`:"—"} color="#059669"/>}</div>
 
     <RechercheVentesProduit dateFrom={dateFrom} dateTo={dateTo}/>
 
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-      {[{id:"ca",l:"Évolution CA"},{id:"compare",l:"Comparaison"},{id:"hour",l:"CA par heure"},{id:"dow",l:"CA par jour"},{id:"best",l:"Best-sellers"},{id:"variantDetail",l:"Détail variantes"},{id:"seller",l:"Par vendeur"},{id:"variant",l:"Tailles/Couleurs"},{id:"collection",l:"Collections"},{id:"customers",l:"Clients"},{id:"returns",l:"Retours"},{id:"pay",l:"Paiements"},{id:"discounts",l:"Remises"}].map(t=>(
+      {[{id:"ca",l:"Évolution CA"},{id:"compare",l:"Comparaison"},{id:"hour",l:"CA par heure"},{id:"dow",l:"CA par jour"},{id:"best",l:"Best-sellers"},{id:"variantDetail",l:"Détail variantes"},{id:"seller",l:"Par vendeur"},{id:"variant",l:epi?"Contenances":"Tailles/Couleurs"},{id:"collection",l:epi?"Types / origines":"Collections"},{id:"customers",l:"Clients"},{id:"returns",l:"Retours"},{id:"pay",l:"Paiements"},{id:"discounts",l:"Remises"}].map(t=>(
         <button key={t.id} data-tour={`stats-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
@@ -218,13 +220,13 @@ function StatsScreen(){
     {tab==="best"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,overflowX:"auto"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
         <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
-          {["#","Produit","Réf","Codes couleur","Qté","CA TTC",mode!=="cashier"?"Marge":""].filter(Boolean).map(h=>(
+          {["#","Produit","Réf",epi?"":"Codes couleur","Qté","CA TTC",mode!=="cashier"?"Marge":""].filter(Boolean).map(h=>(
             <th key={h} style={{padding:8,textAlign:"left",fontSize:10,fontWeight:700,color:C.textMuted,whiteSpace:"nowrap"}}>{h}</th>))}</tr></thead>
         <tbody>{fBestSellers.slice(0,20).map((p,i)=>(<tr key={p.sku} style={{borderBottom:`1px solid ${C.border}`}}>
           <td style={{padding:8,fontWeight:700,color:i<3?C.primary:C.text}}>{i+1}</td>
           <td style={{padding:8,fontWeight:600}}>{p.name}</td>
           <td style={{padding:8,color:C.textMuted,fontFamily:"monospace",fontSize:10}}>{p.sku}</td>
-          <td style={{padding:8}}>{p.colors.length>0?<div style={{display:"flex",gap:3,flexWrap:"wrap"}}>{p.colors.map(c=>(<span key={c} style={{fontSize:8,fontFamily:"monospace",background:C.accentLight,color:C.accent,padding:"1px 5px",borderRadius:4,fontWeight:600}}>{c}</span>))}</div>:<span style={{color:C.textLight,fontSize:9}}>—</span>}</td>
+          {!epi&&<td style={{padding:8}}>{p.colors.length>0?<div style={{display:"flex",gap:3,flexWrap:"wrap"}}>{p.colors.map(c=>(<span key={c} style={{fontSize:8,fontFamily:"monospace",background:C.accentLight,color:C.accent,padding:"1px 5px",borderRadius:4,fontWeight:600}}>{c}</span>))}</div>:<span style={{color:C.textLight,fontSize:9}}>—</span>}</td>}
           <td style={{padding:8,fontWeight:700}}>{p.qty}</td>
           <td style={{padding:8,fontWeight:700,color:C.primary}}>{p.revenue.toFixed(2)}€</td>
           {mode!=="cashier"&&<td style={{padding:8,color:"#059669",fontWeight:600}}>{p.margin.toFixed(2)}€</td>}
@@ -233,12 +235,12 @@ function StatsScreen(){
     {tab==="seller"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
         <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
-          {["Vendeur","Nb ventes","Nb pièces","Panier moyen","Indice de vente",mode!=="cashier"?"Marge":"","CA TTC",mode!=="cashier"?"Commission":"","Objectif","Progression"].filter(Boolean).map(h=>(
+          {["Vendeur","Nb ventes",epi?"Nb articles":"Nb pièces","Panier moyen","Indice de vente",mode!=="cashier"?"Marge":"","CA TTC",mode!=="cashier"?"Commission":"","Objectif","Progression"].filter(Boolean).map(h=>(
             <th key={h} style={{padding:8,textAlign:"left",fontSize:10,fontWeight:700,color:C.textMuted}}>{h}</th>))}</tr></thead>
         <tbody>{fCommissions.map(s=>(<tr key={s.name} style={{borderBottom:`1px solid ${C.border}`}}>
           <td data-label="Vendeur" style={{padding:8,fontWeight:600}}>{s.name}</td>
           <td data-label="Nb ventes" style={{padding:8}}>{s.count}</td>
-          <td data-label="Nb pièces" style={{padding:8,fontWeight:600}}>{s.totalItems||0}</td>
+          <td data-label={epi?"Nb articles":"Nb pièces"} style={{padding:8,fontWeight:600}}>{s.totalItems||0}</td>
           <td data-label="Panier moyen" style={{padding:8,fontWeight:700,color:C.info}}>{(s.avgBasket||0).toFixed(2)}€</td>
           <td data-label="Indice de vente" style={{padding:8}}>{(s.avgItems||0).toFixed(2)}</td>
           {mode!=="cashier"&&<td data-label="Marge" style={{padding:8,color:"#059669"}}>{s.margin.toFixed(2)}€</td>}
@@ -252,25 +254,25 @@ function StatsScreen(){
             <span style={{fontSize:10,fontWeight:600,color:s.goalProgress>=100?"#059669":C.textMuted}}>{s.goalProgress.toFixed(0)}%</span></div>:"—"}</td>
         </tr>))}</tbody></table></div>}
 
-    {tab==="variant"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+    {tab==="variant"&&<div style={{display:"grid",gridTemplateColumns:epi?"1fr":"1fr 1fr",gap:12}}>
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
-        <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Par taille</h3>
+        <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>{epi?"Par contenance":"Par taille"}</h3>
         <ResponsiveContainer width="100%" height={200}><BarChart data={fByVariant.bySize}>
           <XAxis dataKey="name" tick={{fontSize:10}}/><YAxis tick={{fontSize:10}}/><Tooltip/>
           <Bar dataKey="qty" fill={C.primary} radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div>
-      <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
+      {!epi&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
         <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Par couleur</h3>
         <ResponsiveContainer width="100%" height={200}><BarChart data={fByVariant.byColor}>
           <XAxis dataKey="name" tick={{fontSize:10}}/><YAxis tick={{fontSize:10}}/><Tooltip/>
-          <Bar dataKey="qty" fill={C.accent} radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div></div>}
+          <Bar dataKey="qty" fill={C.accent} radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div>}</div>}
 
     {tab==="collection"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
-      <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Performance par collection</h3>
+      <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>{epi?"Performance par type / origine":"Performance par collection"}</h3>
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
         <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
-          {["Collection","Qté vendue","CA TTC","Marge"].map(h=>(<th key={h} style={{padding:8,textAlign:"left",fontSize:10,fontWeight:700,color:C.textMuted}}>{h}</th>))}</tr></thead>
+          {[epi?"Type / origine":"Collection","Qté vendue","CA TTC","Marge"].map(h=>(<th key={h} style={{padding:8,textAlign:"left",fontSize:10,fontWeight:700,color:C.textMuted}}>{h}</th>))}</tr></thead>
         <tbody>{fByCollection.map(s=>(<tr key={s.name} style={{borderBottom:`1px solid ${C.border}`}}>
-          <td data-label="Collection" style={{padding:8,fontWeight:600}}><Badge color={C.info}>{s.name}</Badge></td>
+          <td data-label={epi?"Type / origine":"Collection"} style={{padding:8,fontWeight:600}}><Badge color={C.info}>{s.name}</Badge></td>
           <td data-label="Qté vendue" style={{padding:8}}>{s.qty}</td>
           <td data-label="CA TTC" style={{padding:8,fontWeight:700,color:C.primary}}>{s.revenue.toFixed(2)}€</td>
           <td data-label="Marge" style={{padding:8,color:"#059669"}}>{s.margin.toFixed(2)}€</td></tr>))}</tbody></table></div>}
@@ -329,10 +331,10 @@ function StatsScreen(){
       const prodList=Object.values(byProd).sort((a,b)=>{const aq=Object.values(a.variants).reduce((s,v)=>s+v.qty,0);
         const bq=Object.values(b.variants).reduce((s,v)=>s+v.qty,0);return bq-aq;});
       const exportVariantCSV=()=>{
-        const headers=["Produit","Reference","Code couleur","Libelle coloris","Taille","Quantite vendue","CA TTC"];
+        const headers=epi?["Produit","Reference","Contenance","Quantite vendue","CA TTC"]:["Produit","Reference","Code couleur","Libelle coloris","Taille","Quantite vendue","CA TTC"];
         const rows=[];
         prodList.forEach(p=>{Object.values(p.variants).sort((a,b)=>b.qty-a.qty).forEach(v=>{
-          rows.push([p.name,p.sku,v.colorCode,v.color,v.size,v.qty,v.revenue.toFixed(2)]);});});
+          rows.push(epi?[p.name,p.sku,detailVariante(v.color,v.size),v.qty,v.revenue.toFixed(2)]:[p.name,p.sku,v.colorCode,v.color,v.size,v.qty,v.revenue.toFixed(2)]);});});
         const csv="﻿"+[headers.join(";"),...rows.map(r=>r.map(c=>`"${String(c==null?"":c).replace(/"/g,'""')}"`).join(";"))].join("\r\n");
         const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);
         const a=document.createElement("a");a.href=url;
@@ -353,10 +355,10 @@ function StatsScreen(){
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:4}}>
               {vars.map(v=>{const pct=totalQty?(v.qty/totalQty*100):0;return(
                 <div key={`${v.color}/${v.size}`} style={{padding:6,borderRadius:8,background:C.surface,border:`1px solid ${C.border}`,fontSize:10}}>
-                  <div style={{display:"flex",alignItems:"center",gap:4}}>
+                  {epi?<div style={{fontWeight:600}}>{detailVariante(v.color,v.size)||"—"}</div>:<div style={{display:"flex",alignItems:"center",gap:4}}>
                     <span style={{fontWeight:600}}>{v.color}</span>
                     {v.colorCode&&<span style={{fontSize:8,fontFamily:"monospace",color:C.accent,background:C.accentLight,padding:"0 4px",borderRadius:3}}>{v.colorCode}</span>}
-                    <span style={{color:C.textMuted}}>— {v.size}</span></div>
+                    <span style={{color:C.textMuted}}>— {v.size}</span></div>}
                   <div style={{display:"flex",justifyContent:"space-between",marginTop:3}}>
                     <span style={{fontWeight:700,color:C.primary}}>{v.qty} ({pct.toFixed(0)}%)</span>
                     <span style={{color:C.textMuted}}>{formatAmount(v.revenue)}€</span></div>

@@ -6,6 +6,7 @@ import { Input } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import { dayKey, rangeToInstants } from "../lib/dates.js";
 import { sortSizes } from "./_shared.js";
+import { estEpicerie } from "../metier.js";
 
 // Stock > Ventes (MCS 24/11/2026) : recap des produits vendus, filtrable par période, catégorie et
 // sous-catégorie, du plus vendu au moins vendu (en quantité). Tableau produit x couleur, une
@@ -14,14 +15,14 @@ import { sortSizes } from "./_shared.js";
 
 // Lignes serveur (une par variante) -> groupes produit, chacun avec ses couleurs et ses tailles.
 // Produits classés par quantité vendue totale, couleurs par quantité dans le produit.
-export function grilleVentes(rows, ordre = "desc") {
+export function grilleVentes(rows, ordre = "desc", tailleDefaut = "TU") {
   const sens = ordre === "asc" ? 1 : -1;
   const produits = new Map();
   const tailles = new Set();
   for (const r of rows || []) {
     const qte = Number(r.sold) || 0;
     if (!qte) continue;
-    const taille = r.size || "TU", couleur = r.color || "—";
+    const taille = r.size || tailleDefaut, couleur = r.color || "—";
     tailles.add(taille);
     let p = produits.get(r.product_id);
     if (!p) { p = { id: r.product_id, nom: r.product_name || "", sku: r.sku || "", total: 0, ca: 0, retours: 0, couleurs: new Map() }; produits.set(r.product_id, p); }
@@ -57,7 +58,8 @@ export function bornesPeriode(id) {
 const eur = (v) => (Number(v) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
 export default function VentesClassement() {
-  const { products, allCategories } = useApp();
+  const { products, allCategories, settings } = useApp();
+  const epi = estEpicerie(settings);   // épicerie : pas de colonne Couleur, contenances en colonnes
   const [periode, setPeriode] = useState("mois");
   const [du, setDu] = useState(() => bornesPeriode("mois")[0]);
   const [au, setAu] = useState(() => bornesPeriode("mois")[1]);
@@ -87,7 +89,7 @@ export default function VentesClassement() {
       .catch(e => { if (n === dernier.current) { setRes(null); setErreur(e.message || "Chargement impossible"); setEtat("erreur"); } });
   }, [du, au, categorie, sousCategorie]);
 
-  const g = useMemo(() => grilleVentes(res?.rows, ordre), [res, ordre]);
+  const g = useMemo(() => grilleVentes(res?.rows, ordre, epi ? "—" : "TU"), [res, ordre, epi]);
   const cats = (allCategories || []).filter(c => c && c !== "Tous");
   const sel = { height: 34, padding: "0 10px", borderRadius: 8, border: `1.5px solid ${C.border}`, background: C.surface, color: C.text, fontSize: 12, fontFamily: "inherit" };
   const puce = (actif) => ({ padding: "0 12px", minHeight: 32, borderRadius: 8, border: `1.5px solid ${actif ? C.primary : C.border}`,
@@ -137,7 +139,7 @@ export default function VentesClassement() {
           <thead><tr>
             <th style={{ ...th, textAlign: "right", width: 34 }}>#</th>
             <th style={{ ...th, textAlign: "left", minWidth: 180 }}>Produit</th>
-            <th style={{ ...th, textAlign: "left" }}>Couleur</th>
+            {!epi && <th style={{ ...th, textAlign: "left" }}>Couleur</th>}
             {g.tailles.map(t => (<th key={t} style={{ ...th, textAlign: "right", minWidth: 38 }}>{t}</th>))}
             <th style={{ ...th, textAlign: "right" }}>Total</th>
             <th style={{ ...th, textAlign: "right" }}>CA TTC</th>
@@ -149,7 +151,7 @@ export default function VentesClassement() {
                 <td style={{ padding: "7px 10px", borderTop: j === 0 && i > 0 ? `1px solid ${C.border}` : "none" }}>
                   {j === 0 && <><div style={{ fontWeight: 700 }}>{p.nom}</div>
                     <div style={{ fontSize: 10, color: C.textMuted }}>{p.sku}{p.couleurs.length > 1 ? ` · ${p.total} vendu(s) en tout` : ""}</div></>}</td>
-                <td style={{ padding: "7px 10px", borderTop: j === 0 && i > 0 ? `1px solid ${C.border}` : "none" }}>{c.couleur}</td>
+                {!epi && <td style={{ padding: "7px 10px", borderTop: j === 0 && i > 0 ? `1px solid ${C.border}` : "none" }}>{c.couleur}</td>}
                 {g.tailles.map(t => (<td key={t} style={{ ...num, color: c.parTaille[t] ? C.text : C.border, borderTop: j === 0 && i > 0 ? `1px solid ${C.border}` : "none" }}>{c.parTaille[t] || "·"}</td>))}
                 <td style={{ ...num, fontWeight: 800, borderTop: j === 0 && i > 0 ? `1px solid ${C.border}` : "none" }}>{c.total}</td>
                 <td style={{ ...num, color: C.textMuted, borderTop: j === 0 && i > 0 ? `1px solid ${C.border}` : "none" }}>{eur(c.ca)}</td>

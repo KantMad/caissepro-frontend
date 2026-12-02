@@ -10,6 +10,7 @@ import FactureDialog from "../FactureDialog.jsx";
 import EmailTicketDialog from "./EmailTicketDialog.jsx";
 import { getPaymentLabel, getAvoirRemaining, isAvoirPartiallyUsed, lineDiscountEuro, globalDiscountTTC, ratioRemiseGlobale, tvaParTaux, libelleTaux, libellePaiementTicket, pointsFidelite, donneesAvoir, detailVariante } from "../lib/formatters.js";
 import { dayKey } from "../lib/dates.js";
+import { estEpicerie } from "../metier.js";
 
 function HistoryScreen(){
   const{tickets,setTickets,avoirs,settings,processReturn,perm:p,printerConnected,thermalPrint,setSelectedAvoir,setMode,notify,customers,setCustomers,addCustomer,retoucheBons,updateRetoucheStatus,scanBarcode,setScanBarcode,trainingMode}=useApp();
@@ -85,7 +86,7 @@ function HistoryScreen(){
     <div style={{display:"flex",gap:6,marginBottom:12,alignItems:"center"}}>
       <Btn variant={tab==="tickets"?"primary":"outline"} onClick={()=>setTab("tickets")} style={{fontSize:11}}>Tickets ({tickets.length})</Btn>
       <Btn data-tour="hist-onglet-avoirs" variant={tab==="avoirs"?"danger":"outline"} onClick={()=>setTab("avoirs")} style={{fontSize:11}}>Avoirs ({avoirs.length})</Btn>
-      <Btn data-tour="hist-onglet-retouches" variant={tab==="retouches"?"primary":"outline"} onClick={()=>setTab("retouches")} style={{fontSize:11}}>Retouches ({retoucheBons.length})</Btn>
+      {!estEpicerie(settings)&&<Btn data-tour="hist-onglet-retouches" variant={tab==="retouches"?"primary":"outline"} onClick={()=>setTab("retouches")} style={{fontSize:11}}>Retouches ({retoucheBons.length})</Btn>}
       <div style={{flex:1}}/>
       <Input data-tour="hist-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher N°, client, caissier…" style={{width:220,height:32,fontSize:11,padding:"4px 10px"}}/>
       <Input data-tour="hist-date" type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)} style={{width:140,height:32,fontSize:11,padding:"4px 10px"}}/>
@@ -133,7 +134,7 @@ function HistoryScreen(){
       </div>);
     }):<div style={{textAlign:"center",padding:30,color:C.textLight}}>Aucun avoir</div>)}
 
-    {tab==="retouches"&&(()=>{
+    {tab==="retouches"&&!estEpicerie(settings)&&(()=>{
       const retClients=[...new Set(retoucheBons.map(b=>b.client).filter(Boolean))].sort();
       const fBons=retoucheBons.filter(b=>{
         const q=search.toLowerCase();const sc=b.shortCode||(b.num||"").slice(-4);
@@ -344,7 +345,7 @@ function HistoryScreen(){
           <select data-tour="hist-retour-motif" value={returnReason} onChange={e=>setReturnReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             <option value="">Sélectionner un motif…</option>
             <option value="Défaut produit">Défaut produit</option>
-            <option value="Taille incorrecte">Taille incorrecte</option>
+            {!estEpicerie(settings)&&<option value="Taille incorrecte">Taille incorrecte</option>}
             <option value="Ne convient pas">Ne convient pas</option>
             <option value="Erreur de caisse">Erreur de caisse</option>
             <option value="Autre">Autre</option></select></div>

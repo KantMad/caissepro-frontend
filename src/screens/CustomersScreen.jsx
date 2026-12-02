@@ -7,6 +7,7 @@ import { LOYALTY_TIERS, C } from "../constants.jsx";
 import { Modal, Btn, Input, Badge, SC, ConfirmDialog } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import { formatAmount } from "../lib/formatters.js";
+import { estEpicerie } from "../metier.js";
 import { ChampsClient, CLIENT_VIDE, erreurClient, corpsClient, nomClient, contactClient, estPro, texteRechercheClient } from "../clientPro.jsx";
 
 function CustomersScreen(){
@@ -116,7 +117,7 @@ function CustomersScreen(){
               onBlur={async e=>{const v=e.target.value;const avant=customers.find(c=>c.id===sel.id)?.notes||"";if(v===avant)return;
                 if(await updateCustomer(sel.id,{notes:v}))notify("Notes enregistrées","success");}}
               style={{width:"100%",height:50,padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit",resize:"vertical"}}
-              placeholder="Préférences, taille habituelle, remarques…"/></div>
+              placeholder={estEpicerie(settings)?"Préférences, thés favoris, remarques…":"Préférences, taille habituelle, remarques…"}/></div>
           <div style={{fontSize:12,fontWeight:700,marginBottom:6}}>Paliers de fidélité</div>
           <div style={{display:"flex",gap:6,marginBottom:10}}>
             {((settings?.loyaltyTiers?.length?settings.loyaltyTiers:LOYALTY_TIERS)).map(t=>(<Badge key={t.name} color={sel.points>=t.minPoints?C.primary:C.textLight}>{t.name} ({t.minPoints}pts)</Badge>))}</div>

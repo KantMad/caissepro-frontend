@@ -5,6 +5,7 @@ import React from "react";
 import { C } from "./constants.jsx";
 import { Input } from "./ui.jsx";
 import { useApp } from "./context.jsx";
+import { estEpicerie } from "./metier.js";
 
 export const FORMES_JURIDIQUES = [
   "AE - Auto-entrepreneur / Micro-entreprise","EI - Entreprise Individuelle","EURL - Entreprise Unipersonnelle à Responsabilité Limitée",
@@ -81,7 +82,7 @@ export function ChampsClient({ v, set, notes = false }) {
         <select value={v.gender || ""} onChange={ch("gender")}
           style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1.5px solid ${C.border}`,fontSize:13,fontFamily:"inherit",background:C.surface}}>
           <option value="">—</option><option value="mme">Mme</option><option value="mr">M.</option><option value="other">Autre</option></select></div>
-      {champ("clothingSize","TAILLE HABITUELLE",{placeholder:"S, M, 38…"})}
+      {!estEpicerie(settings) && champ("clothingSize","TAILLE HABITUELLE",{placeholder:"S, M, 38…"})}
     </div>}
     {notes && <div><Lbl>NOTES</Lbl>
       <textarea value={v.notes || ""} onChange={ch("notes")} placeholder="Notes…"

@@ -325,7 +325,7 @@ function SalesScreen(){
           <div style={{width:34,height:34,borderRadius:10,background:C.primary,display:"flex",alignItems:"center",justifyContent:"center",
             boxShadow:`0 4px 14px ${C.primary}25`,flexShrink:0}}><ShoppingCart size={16} color="#fff"/></div>
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:14,fontWeight:800,letterSpacing:"-0.3px"}}>Panier</div>
-            <div style={{fontSize:11,color:C.text,fontWeight:800}}>{cart.reduce((s,i)=>s+i.quantity,0)} pièce{cart.reduce((s,i)=>s+i.quantity,0)>1?"s":""}</div></div>
+            <div style={{fontSize:11,color:C.text,fontWeight:800}}>{cart.reduce((s,i)=>s+i.quantity,0)} {epi?"article":"pièce"}{cart.reduce((s,i)=>s+i.quantity,0)>1?"s":""}</div></div>
           {logoMarque&&<img src={logoMarque} alt="" data-testid="logo-panier" style={{height:40,maxWidth:110,objectFit:"contain",flexShrink:0}}/>}
           {perm().canVoid&&<Btn variant="ghost" data-tour="vente-annuler" onClick={()=>{if(cart.length)setConfirmVoid(true);}} disabled={!cart.length} style={{padding:"4px 6px",color:C.danger,borderRadius:8}} title="Annuler"><XOctagon size={12}/></Btn>}
         </div>
@@ -499,7 +499,7 @@ function SalesScreen(){
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14,padding:"10px 12px",background:C.surfaceAlt,borderRadius:12}}>
           <ProductIcon epicerie={epi} name={vm.name} category={vm.category} color={vm.variants?.[0]?.color} fallbackColor={CAT_COLORS[vm.category]||C.primary} size={40}/>
           <div><div style={{fontSize:13,fontWeight:700}}>{vm.name}</div>
-            <div style={{fontSize:11,color:C.textMuted}}>{vm.category} — {vm.collection||"Sans collection"} — TVA {(vm.taxRate*100).toFixed(0)}%</div>
+            <div style={{fontSize:11,color:C.textMuted}}>{vm.category}{epi?(vm.collection?` — ${vm.collection}`:""):` — ${vm.collection||"Sans collection"}`} — TVA {(vm.taxRate*100).toFixed(0)}%</div>
             {vm.sku&&<div style={{fontSize:10,fontFamily:"monospace",color:C.textMuted,marginTop:1}}>Réf: {vm.sku}</div>}</div>
           <div style={{marginLeft:"auto",fontSize:18,fontWeight:800,color:CAT_COLORS[vm.category]||C.primary}}>{vm.price.toFixed(2)}€</div></div>
         <div data-tour="vente-variantes" style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:8}}>

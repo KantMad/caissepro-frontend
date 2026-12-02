@@ -60,11 +60,12 @@ export const TUTORIELS = [
       { nav: "customers", texte: "Ouvrez « Clients »." },
       { cible: "clients-recherche", texte: "Recherchez le client (nom, téléphone, e-mail)." },
       { cible: "clients-fiche", action: "clic", texte: "Cliquez sur le client." },
-      { cible: "clients-historique", texte: "Ses achats sont listés ici, du plus récent au plus ancien. Cliquez sur un ticket pour voir le détail des articles (taille, couleur, remise, mode de paiement)." },
+      { cible: "clients-historique", texte: "Ses achats sont listés ici, du plus récent au plus ancien. Cliquez sur un ticket pour voir le détail des articles (taille, couleur, remise, mode de paiement).", epicerie: "Ses achats sont listés ici, du plus récent au plus ancien. Cliquez sur un ticket pour voir le détail des articles (contenance, remise, mode de paiement)." },
     ],
   },
   {
     id: "client-notes",
+    epicerie: { resume: "Écrire une remarque sur la fiche (thés favoris, goûts…)." },
     titre: "Noter une préférence client",
     mode: "tous",
     icone: "📝",
@@ -274,7 +275,7 @@ export const TUTORIELS = [
       { nav: "stats", texte: "Ouvrez « Statistiques » (« Stats » en caisse)." },
       { cible: "stats-periodes", texte: "Choisissez une période : Tout, Aujourd'hui, Semaine, Ce mois, Mois dernier, Année, ou des dates précises « du … au … ». Vous pouvez aussi filtrer une catégorie." },
       { cible: "stats-indicateurs", texte: "Les cartes : CA TTC et HT (retours déduits), tickets, panier moyen, indice de vente (pièces par ticket), marge en mode Gestion. Le badge vert ou rouge compare à la période précédente." },
-      { cible: "stats-onglet-compare", texte: "Les onglets détaillent les chiffres : évolution, comparaison, heures et jours forts, best-sellers, vendeurs, tailles et couleurs, collections, clients, retours, paiements, remises." },
+      { cible: "stats-onglet-compare", texte: "Les onglets détaillent les chiffres : évolution, comparaison, heures et jours forts, best-sellers, vendeurs, tailles et couleurs, collections, clients, retours, paiements, remises.", epicerie: "Les onglets détaillent les chiffres : évolution, comparaison, heures et jours forts, best-sellers, vendeurs, contenances, types / origines, clients, retours, paiements, remises." },
     ],
   },
   {
@@ -307,6 +308,7 @@ export const TUTORIELS = [
   },
   {
     id: "stats-ventes-produit",
+    epicerie: { resume: "Quantités vendues d'un article par contenance, avec le stock actuel." },
     titre: "Combien de fois un produit s'est vendu",
     mode: "tous",
     icone: "🔎",
@@ -315,11 +317,12 @@ export const TUTORIELS = [
     etapes: [
       { nav: "stats", texte: "Ouvrez « Statistiques »." },
       { cible: "stats-periodes", texte: "Choisissez la période : la recherche en tient compte." },
-      { cible: "stats-produit-recherche", texte: "Dans « Ventes d'un produit », tapez le nom, la référence ou l'EAN (ou scannez l'étiquette), puis « Rechercher ». Vous obtenez vendus, retournés, net, CA et stock actuel par couleur et taille." },
+      { cible: "stats-produit-recherche", texte: "Dans « Ventes d'un produit », tapez le nom, la référence ou l'EAN (ou scannez l'étiquette), puis « Rechercher ». Vous obtenez vendus, retournés, net, CA et stock actuel par couleur et taille.", epicerie: "Dans « Ventes d'un produit », tapez le nom, la référence ou l'EAN (ou scannez l'étiquette), puis « Rechercher ». Vous obtenez vendus, retournés, net, CA et stock actuel par contenance." },
     ],
   },
   {
     id: "stats-classement-produits",
+    si: "textile",
     titre: "Classement des produits vendus par taille",
     mode: "tous",
     icone: "📋",
@@ -564,6 +567,7 @@ export const TUTORIELS = [
   },
   {
     id: "prestataire-fiche",
+    si: "textile",
     titre: "Créer la fiche d'un prestataire (retoucheur)",
     mode: "gestion",
     icone: "🧵",
@@ -579,6 +583,7 @@ export const TUTORIELS = [
   },
   {
     id: "prestataire-releve",
+    si: "textile",
     titre: "Faire le relevé à payer au retoucheur",
     mode: "gestion",
     icone: "💰",
@@ -593,6 +598,7 @@ export const TUTORIELS = [
   },
   {
     id: "prestation-manuelle",
+    si: "textile",
     titre: "Ajouter une prestation à la main",
     mode: "gestion",
     icone: "➕",
@@ -739,6 +745,7 @@ export const FICHES = [
   },
   {
     id: "statistiques-onglets",
+    epicerie: { steps: { 6: "  • « Détail variantes » : ventes par produit et contenance, avec un bouton « Export Excel ».", 8: "  • « Contenances » : les contenances les plus vendues.", 9: "  • « Types / origines » : le CA par type / origine." } },
     mode: "tous",
     icon: "🗂️",
     title: "Les onglets des statistiques",
@@ -779,6 +786,7 @@ export const FICHES = [
   },
   {
     id: "ventes-d-un-produit",
+    epicerie: { steps: { 3: "Le total s'affiche (vendus, retournés, net, CA TTC), puis une ligne par contenance avec le stock actuel." } },
     mode: "tous",
     icon: "🔎",
     title: "Combien de fois un produit s'est vendu",
@@ -795,6 +803,7 @@ export const FICHES = [
   },
   {
     id: "classement-produits-vendus",
+    si: "textile",
     mode: "tous",
     icon: "📋",
     title: "Classement des produits vendus (par taille)",
@@ -845,6 +854,7 @@ export const FICHES = [
   },
   {
     id: "modifier-un-client",
+    epicerie: { steps: { 3: "Le champ « NOTES » (thés favoris, préférences…) s'enregistre tout seul quand vous cliquez ailleurs." } },
     mode: "tous",
     icon: "✏️",
     title: "Retrouver et modifier un client",
@@ -860,6 +870,7 @@ export const FICHES = [
   },
   {
     id: "historique-achats-client",
+    epicerie: { steps: { 2: "Cliquez sur un ticket pour voir ses articles (contenance, référence, quantité, remise) et le mode de paiement." } },
     mode: "tous",
     icon: "🧾",
     title: "Historique d'achat d'un client",
@@ -991,6 +1002,7 @@ export const FICHES = [
   },
   {
     id: "taux-de-tva-gestion",
+    epicerie: { steps: { 5: "Rappel des taux en France : 20 % normal (alcool, accessoires), 10 % intermédiaire, 5,5 % réduit (alimentation, livres), 2,1 % super réduit." } },
     mode: "gestion",
     icon: "💶",
     title: "Taux de TVA",
@@ -1010,6 +1022,7 @@ export const FICHES = [
   // ══════════ PARAMÈTRES ══════════
   {
     id: "parametres-onglets",
+    epicerie: { steps: { 2: null, 15: "  • « Ordre contenances » : ordre d'affichage des contenances." } },
     mode: "tous",
     icon: "⚙️",
     title: "Les onglets des Paramètres",
@@ -1291,6 +1304,7 @@ export const FICHES = [
   },
   {
     id: "exports-factures",
+    epicerie: { steps: { 3: "  • « Détail articles » : un article vendu par ligne (produit, référence, EAN, contenance…)." } },
     mode: "gestion",
     icon: "📤",
     title: "Exports & Factures",
@@ -1366,6 +1380,7 @@ export const FICHES = [
   // ══════════ PRESTATAIRES ══════════
   {
     id: "prestataires-retouches",
+    si: "textile",
     mode: "gestion",
     icon: "🧵",
     title: "Prestataires (retouches sous-traitées)",

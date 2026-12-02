@@ -5,6 +5,7 @@ import { TrendingUp, ShoppingBag, Package, CreditCard, Users as UsersIcon } from
 import { useApp } from "../context.jsx";
 import { C } from "../constants.jsx";
 import { dayKey, rangeToInstants } from "../lib/dates.js";
+import { estEpicerie } from "../metier.js";
 import { formatAmount, getPaymentLabel, getDateField, aggregatePaymentsByMethod, salesIndex, ticketPieces, lignesNettes } from "../lib/formatters.js";
 
 // ════════════════════════════════════════════════════════════
@@ -18,7 +19,8 @@ const isTraining = (t) => t.trainingMode || String(t.ticketNumber || t.ticket_nu
 const dayStr = (d) => dayKey(d);   // journée LOCALE (et non UTC)
 
 export default function MobileStatsScreen() {
-  const { tickets, currentStore } = useApp();
+  const { tickets, currentStore, settings } = useApp();
+  const piece = estEpicerie(settings) ? "article" : "pièce";
   const [period, setPeriod] = useState("today");
   const bornes = useMemo(() => {
     const now = new Date(); const today = dayStr(now);
@@ -117,8 +119,8 @@ export default function MobileStatsScreen() {
 
         {/* KPIs */}
         <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-          {kpi(<ShoppingBag size={13} />, "Ventes", nb, `${articles} pièce${articles > 1 ? "s" : ""}`)}
-          {kpi(<Package size={13} />, "Indice de vente", salesIndex(fT).toFixed(2), "pièces par ticket")}
+          {kpi(<ShoppingBag size={13} />, "Ventes", nb, `${articles} ${piece}${articles > 1 ? "s" : ""}`)}
+          {kpi(<Package size={13} />, "Indice de vente", salesIndex(fT).toFixed(2), `${piece}s par ticket`)}
         </div>
 
         {/* Règlements */}

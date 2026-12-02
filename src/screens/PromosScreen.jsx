@@ -5,9 +5,11 @@ import { categories, C } from "../constants.jsx";
 import { Modal, Btn, Input, Badge } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import { articlesConcernes, categoriesPromo, modeCategories } from "../lib/promos.js";
+import { estEpicerie } from "../metier.js";
 
 function PromosScreen(){
-  const{promos,setPromos,products,perm:p,addAudit,notify}=useApp();
+  const{promos,setPromos,products,perm:p,addAudit,notify,settings}=useApp();
+  const epi=estEpicerie(settings);   // épicerie : pas de remise par couleur, « collection » = type / origine
   const[createModal,setCreateModal]=useState(false);
   // Par défaut : « Remise automatique » + filtre de catégories (21/11/2026) — la remise par
   // catégorie unique se fait désormais avec « Aucune catégorie sauf ».
@@ -50,8 +52,9 @@ function PromosScreen(){
   const TYPES=[
     {id:"global_discount",label:"Remise automatique",targetType:"all",icon:"Tag",desc:"Remise sur tous les articles, à limiter par catégories ci-dessous"},
     {id:"sku_discount",label:"Remise par référence",targetType:"sku",icon:"Package",desc:"Applique une remise sur un produit spécifique (SKU)"},
-    {id:"color_discount",label:"Remise par couleur",targetType:"color",icon:"Palette",desc:"Applique une remise sur tous les produits d'une couleur"},
-    {id:"collection_discount",label:"Remise sur collection",targetType:"collection",icon:"Layers",desc:"Applique une remise sur une collection entière"},
+    ...(epi?[]:[{id:"color_discount",label:"Remise par couleur",targetType:"color",icon:"Palette",desc:"Applique une remise sur tous les produits d'une couleur"}]),
+    epi?{id:"collection_discount",label:"Remise par type / origine",targetType:"collection",icon:"Layers",desc:"Applique une remise sur un type ou une origine (Thé vert, Chine…)"}
+      :{id:"collection_discount",label:"Remise sur collection",targetType:"collection",icon:"Layers",desc:"Applique une remise sur une collection entière"},
     {id:"low_stock_discount",label:"Remise fin de stock",targetType:"low_stock",icon:"TrendingDown",desc:"Remise auto sur les produits sous un seuil de stock"},
     {id:"qty_discount",label:"Remise sur quantité",targetType:"all",icon:"ShoppingCart",desc:"Remise quand le panier dépasse X articles"},
     {id:"code",label:"Code promo",targetType:"all",icon:"Ticket",desc:"Remise déclenchée par un code client"},
@@ -77,8 +80,8 @@ function PromosScreen(){
     if(tt==="category")return`Catégorie: ${tv||pm.collection||"—"}${qtyStr}`;
     if(tt==="sku")return`Réf: ${tv||"—"}${qtyStr}`;
     if(tt==="color")return`Couleur: ${tv||"—"}${qtyStr}`;
-    if(tt==="collection")return`Collection: ${tv||pm.collection||"—"}${qtyStr}`;
-    if(tt==="low_stock")return`Stock < ${tv||"5"} pièces`;
+    if(tt==="collection")return`${epi?"Type / origine":"Collection"}: ${tv||pm.collection||"—"}${qtyStr}`;
+    if(tt==="low_stock")return`Stock < ${tv||"5"} ${epi?"articles":"pièces"}`;
     if(pm.type==="qty_discount"||pm.promo_type==="qty_discount")return`Min. ${mq||3} articles au panier`;
     if(pm.type==="code"||pm.promo_type==="code")return`Code: ${pm.code||"—"}`;
     if(pm.type==="global_discount"||pm.promo_type==="global_discount")return"Tous les articles";
@@ -146,7 +149,7 @@ function PromosScreen(){
     <Modal open={createModal} onClose={fermer} title={editId?"Modifier la promotion":"Nouvelle règle de promotion"} wide>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
         <div data-tour="promos-nom" style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM DE LA PROMO</label>
-          <Input value={np.name} onChange={e=>setNp(p=>({...p,name:e.target.value}))} placeholder="Ex: Soldes été -30% Robes"/></div>
+          <Input value={np.name} onChange={e=>setNp(p=>({...p,name:e.target.value}))} placeholder={epi?"Ex: -20% sur les thés verts":"Ex: Soldes été -30% Robes"}/></div>
 
         <div data-tour="promos-type" style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>TYPE DE RÈGLE</label>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:6,marginTop:4}}>
@@ -186,11 +189,11 @@ function PromosScreen(){
           </select></div>}
 
         {/* Collection target */}
-        {np.type==="collection_discount"&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>COLLECTION</label>
-          <Input value={np.targetValue} onChange={e=>setNp(p=>({...p,targetValue:e.target.value}))} placeholder="Ex: PE-2026"/></div>}
+        {np.type==="collection_discount"&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>{epi?"TYPE / ORIGINE":"COLLECTION"}</label>
+          <Input value={np.targetValue} onChange={e=>setNp(p=>({...p,targetValue:e.target.value}))} placeholder={epi?"Ex: Thé vert":"Ex: PE-2026"}/></div>}
 
         {/* Low stock threshold */}
-        {np.type==="low_stock_discount"&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SEUIL DE STOCK (pièces restantes)</label>
+        {np.type==="low_stock_discount"&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SEUIL DE STOCK ({epi?"articles restants":"pièces restantes"})</label>
           <Input type="number" value={np.stockThreshold} onChange={e=>setNp(p=>({...p,stockThreshold:e.target.value}))} placeholder="5"/></div>}
 
         {/* Qty discount */}
@@ -233,7 +236,7 @@ function PromosScreen(){
           {products.length>0&&!["qty_discount","code","low_stock_discount"].includes(np.type)&&(()=>{const n=articlesConcernes(apercu(np),products);
             return<div data-testid="promo-apercu" style={{fontSize:12,fontWeight:700,marginTop:8,color:n?"#059669":C.danger}}>
               {n?`✓ ${n} article${n>1?"s":""} du catalogue concerné${n>1?"s":""}`:"⚠ Aucun article concerné : la promo ne fera aucune remise"}</div>;})()}
-          <div data-testid="promo-sans-retouches" style={{fontSize:10,color:C.textMuted,marginTop:6}}>Les retouches ne sont jamais remisées par une promo.</div>
+          {!epi&&<div data-testid="promo-sans-retouches" style={{fontSize:10,color:C.textMuted,marginTop:6}}>Les retouches ne sont jamais remisées par une promo.</div>}
         </div>
 
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>DATE DÉBUT (optionnel)</label>

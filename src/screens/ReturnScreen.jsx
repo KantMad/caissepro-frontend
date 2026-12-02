@@ -8,6 +8,7 @@ import { Modal, Btn, Input, Badge } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import { MOTIFS_RETOUR_LIBRE_DEFAUT } from "../constants.jsx";
 import { getPaymentLabel, getAvoirRemaining, formatAmount, ratioRemiseGlobale, donneesAvoir } from "../lib/formatters.js";
+import { estEpicerie } from "../metier.js";
 
 function ReturnScreen(){
   const{tickets,products,processReturn,findByEAN,avoirs,settings,notify,printerConnected,thermalPrint,setSelectedAvoir,setMode:setAppMode,users,currentUser,addAudit,isAvoirExpired,setScanOverride,clearScanOverride}=useApp();
@@ -15,7 +16,7 @@ function ReturnScreen(){
   const[mode,setMode]=useState("ticket");// ticket | scan | free
   const[searchTk,setSearchTk]=useState("");const[selectedTk,setSelectedTk]=useState(null);
   const[returnItems,setReturnItems]=useState([]);
-  const REASONS=rp.reasons?.length?rp.reasons:["Echange taille","Echange couleur","Defectueux","N'aime plus","Cadeau a retourner","Erreur de commande","Autre"];
+  const REASONS=rp.reasons?.length?rp.reasons:[...(estEpicerie(settings)?[]:["Echange taille","Echange couleur"]),"Defectueux","N'aime plus","Cadeau a retourner","Erreur de commande","Autre"];
   const[reason,setReason]=useState(REASONS[0]);
   // Retour libre (sans ticket) : motif OBLIGATOIRE choisi dans une liste dédiée (MCS 16/11/2026),
   // modifiable dans Paramètres > Retours > « Motifs du retour libre ».

@@ -94,7 +94,7 @@ export const TUTORIELS = [
       { cible: "stock-onglet-reception", action: "clic", texte: "Cliquez sur l'onglet « Réception »." },
       { cible: "stock-import-csv", action: "clic", attendre: "stock-csv-mode", texte: "Cliquez sur « Import CSV stock »." },
       { cible: "stock-csv-mode", texte: "Choisissez « Ajouter au stock » (les quantités s'ajoutent, ex. une livraison) ou « Remplacer le stock » (le stock devient la quantité du fichier, ex. un comptage)." },
-      { cible: "stock-csv-correspondance", texte: "Choisissez comment reconnaître les articles : par code-barres EAN (le plus sûr), par référence (ajoutez alors les colonnes Couleur et Taille), ou par nom + couleur + taille." },
+      { cible: "stock-csv-correspondance", texte: "Choisissez comment reconnaître les articles : par code-barres EAN (le plus sûr), par référence (ajoutez alors les colonnes Couleur et Taille), ou par nom + couleur + taille.", epicerie: "Choisissez comment reconnaître les articles : par code-barres EAN (le plus sûr), par référence (ajoutez alors la colonne Contenance), ou par nom + contenance." },
       { cible: "stock-csv-fichier", texte: "Choisissez votre fichier .csv. Associez ensuite chaque colonne (au minimum la quantité et la colonne de reconnaissance), puis « Analyser et prévisualiser »." },
       { cible: "stock-csv-valider", texte: "Vérifiez l'aperçu (trouvés / non trouvés) puis validez. Les lignes non trouvées sont ignorées." },
     ],
@@ -137,6 +137,7 @@ export const TUTORIELS = [
   },
   {
     id: "tenue-employe",
+    si: "textile",
     titre: "Sortir une tenue pour un employé",
     mode: "tous",
     icone: "👔",
@@ -219,6 +220,7 @@ export const TUTORIELS = [
   },
   {
     id: "stock-ventes",
+    epicerie: { resume: "Classement des ventes par produit et contenance, sur la période de votre choix." },
     titre: "Voir les produits les plus vendus",
     mode: "tous",
     icone: "🏆",
@@ -229,11 +231,12 @@ export const TUTORIELS = [
     etapes: [
       OUVRIR_STOCK,
       { cible: "stock-onglet-ventes", action: "clic", texte: "Cliquez sur l'onglet « Ventes »." },
-      { texte: "Choisissez la période (Aujourd'hui, 7 jours, Ce mois, Mois dernier, Cette année ou Dates…), filtrez si besoin par catégorie et sous-catégorie. Le bouton de tri passe des plus vendus aux moins vendus. Le tableau montre chaque produit par couleur, une colonne par taille, avec le total et le CA TTC." },
+      { texte: "Choisissez la période (Aujourd'hui, 7 jours, Ce mois, Mois dernier, Cette année ou Dates…), filtrez si besoin par catégorie et sous-catégorie. Le bouton de tri passe des plus vendus aux moins vendus. Le tableau montre chaque produit par couleur, une colonne par taille, avec le total et le CA TTC.", epicerie: "Choisissez la période (Aujourd'hui, 7 jours, Ce mois, Mois dernier, Cette année ou Dates…), filtrez si besoin par catégorie et sous-catégorie. Le bouton de tri passe des plus vendus aux moins vendus. Le tableau montre chaque produit avec une colonne par contenance, le total et le CA TTC." },
     ],
   },
   {
     id: "stock-matrice",
+    si: "textile",
     titre: "Voir le stock d'un article par taille et couleur",
     mode: "tous",
     icone: "🔎",
@@ -301,6 +304,7 @@ export const TUTORIELS = [
   // ═════════════ PRODUITS ═════════════
   {
     id: "produit",
+    epicerie: { resume: "Ajouter un article au catalogue avec son prix, sa TVA et sa première contenance." },
     titre: "Créer un produit",
     mode: "gestion",
     icone: "👕",
@@ -312,13 +316,14 @@ export const TUTORIELS = [
       OUVRIR_PRODUITS,
       { cible: "produits-nouveau", action: "clic", attendre: "produit-nom", texte: "Cliquez sur « Nouveau »." },
       { cible: "produit-nom", texte: "Tapez le nom et la référence (SKU). Les deux sont obligatoires." },
-      { cible: "produit-prix", texte: "Prix de vente (obligatoire), puis prix d'achat, TVA, catégorie, sous-catégorie et collection." },
-      { cible: "produit-variante", texte: "Première variante : couleur, taille, code-barres EAN (laissez vide pour qu'un code interne soit créé), stock et seuil d'alerte." },
-      { cible: "produit-creer", texte: "« Créer le produit ». Les autres tailles/couleurs s'ajoutent ensuite depuis « Modifier »." },
+      { cible: "produit-prix", texte: "Prix de vente (obligatoire), puis prix d'achat, TVA, catégorie, sous-catégorie et collection.", epicerie: "Prix de vente (obligatoire), puis prix d'achat, TVA, catégorie, sous-catégorie et type / origine." },
+      { cible: "produit-variante", texte: "Première variante : couleur, taille, code-barres EAN (laissez vide pour qu'un code interne soit créé), stock et seuil d'alerte.", epicerie: "Première variante : contenance (ex. 250 g), code-barres EAN (laissez vide pour qu'un code interne soit créé), stock et seuil d'alerte." },
+      { cible: "produit-creer", texte: "« Créer le produit ». Les autres tailles/couleurs s'ajoutent ensuite depuis « Modifier ».", epicerie: "« Créer le produit ». Les autres contenances s'ajoutent ensuite depuis « Modifier »." },
     ],
   },
   {
     id: "produit-modifier",
+    epicerie: { resume: "Changer le prix, le nom, la TVA, la catégorie ou le type / origine d'un article." },
     titre: "Modifier un produit (prix, TVA, catégorie…)",
     mode: "gestion",
     icone: "📝",
@@ -335,6 +340,7 @@ export const TUTORIELS = [
   },
   {
     id: "produit-variante",
+    si: "textile",
     titre: "Ajouter une taille ou une couleur à un produit",
     mode: "gestion",
     icone: "➕",
@@ -367,6 +373,7 @@ export const TUTORIELS = [
   },
   {
     id: "produit-dupliquer",
+    epicerie: { resume: "Créer une copie d'un article (mêmes contenances) pour gagner du temps." },
     titre: "Dupliquer un produit",
     mode: "gestion",
     icone: "📑",
@@ -404,11 +411,12 @@ export const TUTORIELS = [
     etapes: [
       OUVRIR_PRODUITS,
       { cible: "produits-supprimes", action: "clic", texte: "Cliquez sur « Supprimés » : la liste des produits retirés du catalogue s'ouvre." },
-      { cible: "produits-reactiver", texte: "« Remettre au catalogue » sur la ligne voulue : le produit revient avec ses tailles/couleurs, stock à 0. Faites ensuite une réception pour le réapprovisionner." },
+      { cible: "produits-reactiver", texte: "« Remettre au catalogue » sur la ligne voulue : le produit revient avec ses tailles/couleurs, stock à 0. Faites ensuite une réception pour le réapprovisionner.", epicerie: "« Remettre au catalogue » sur la ligne voulue : le produit revient avec ses contenances, stock à 0. Faites ensuite une réception pour le réapprovisionner." },
     ],
   },
   {
     id: "photos-produits",
+    si: "textile",
     titre: "Ajouter des photos aux produits",
     mode: "gestion",
     icone: "📷",
@@ -431,11 +439,12 @@ export const TUTORIELS = [
     motsCles: ["export", "exporter", "catalogue", "telecharger", "liste des produits", "fichier produits", "csv", "excel"],
     etapes: [
       OUVRIR_PRODUITS,
-      { cible: "produits-export", texte: "« Export » télécharge un fichier CSV avec une ligne par variante : nom, référence, prix, prix d'achat, TVA, catégorie, collection, couleur, taille, code-barres et stock." },
+      { cible: "produits-export", texte: "« Export » télécharge un fichier CSV avec une ligne par variante : nom, référence, prix, prix d'achat, TVA, catégorie, collection, couleur, taille, code-barres et stock.", epicerie: "« Export » télécharge un fichier CSV avec une ligne par contenance : nom, référence, prix, prix d'achat, TVA, catégorie, type / origine, contenance, code-barres et stock." },
     ],
   },
   {
     id: "reordonner-tailles",
+    si: "textile",
     titre: "Remettre les tailles dans l'ordre",
     mode: "gestion",
     icone: "↕️",
@@ -461,7 +470,7 @@ export const TUTORIELS = [
       { cible: "produits-csv", action: "clic", attendre: "csv-fichier", texte: "Cliquez sur « CSV »." },
       { cible: "csv-fichier", texte: "Cliquez ici et choisissez votre fichier (.csv, .txt ou .tsv, avec une ligne d'en-têtes). Depuis Excel : « Enregistrer sous » → CSV." },
       { cible: "csv-colonnes", texte: "Associez chaque champ à une colonne de votre fichier. Nom, Référence et Prix vente sont obligatoires. Les noms de colonnes courants sont reconnus tout seuls." },
-      { cible: "csv-regroupement", texte: "Choisissez la colonne qui regroupe les lignes en un seul produit (en général la référence) : chaque ligne devient une taille/couleur." },
+      { cible: "csv-regroupement", texte: "Choisissez la colonne qui regroupe les lignes en un seul produit (en général la référence) : chaque ligne devient une taille/couleur.", epicerie: "Choisissez la colonne qui regroupe les lignes en un seul produit (en général la référence) : chaque ligne devient une contenance." },
       { cible: "csv-cle-unique", texte: "Choisissez comment repérer les articles déjà existants (code-barres EAN recommandé), puis ce qu'il faut en faire : ignorer ou mettre à jour." },
       { cible: "csv-importer", texte: "Vérifiez l'aperçu (nouveaux, doublons, erreurs) puis cliquez sur « Importer ». Le résultat détaille les créés, mis à jour, ignorés et les erreurs." },
     ],
@@ -480,7 +489,7 @@ export const TUTORIELS = [
     etapes: [
       OUVRIR_ETIQUETTES,
       { cible: "etiq-scan", texte: "Scannez un article : il est ajouté directement à la liste à imprimer." },
-      { cible: "etiq-recherche", texte: "Ou cherchez par nom ou référence, touchez le produit puis ajoutez ses tailles une à une (« + »), toutes à 1 (« Tout à 1 ») ou une étiquette par pièce en stock (« Selon le stock »)." },
+      { cible: "etiq-recherche", texte: "Ou cherchez par nom ou référence, touchez le produit puis ajoutez ses tailles une à une (« + »), toutes à 1 (« Tout à 1 ») ou une étiquette par pièce en stock (« Selon le stock »).", epicerie: "Ou cherchez par nom ou référence, touchez le produit puis ajoutez ses contenances une à une (« + »), toutes à 1 (« Tout à 1 ») ou une étiquette par article en stock (« Selon le stock »)." },
       { cible: "etiq-liste", texte: "Dans la liste, corrigez les quantités si besoin (0 retire la ligne)." },
       { cible: "etiq-mode", texte: "Choisissez « Rouleau » (étiqueteuse) ou « Planche A4 », puis le format et le contenu juste en dessous." },
       { cible: "etiq-imprimer", texte: "Cliquez sur « Imprimer ». Dans la fenêtre d'impression : votre étiqueteuse, marges « aucune », échelle 100 %." },
@@ -499,7 +508,7 @@ export const TUTORIELS = [
       OUVRIR_ETIQUETTES,
       { cible: "etiq-mode", texte: "« Rouleau » : une étiquette par page, pour une étiqueteuse. « Planche A4 » : plusieurs étiquettes par feuille." },
       { cible: "etiq-format", texte: "Choisissez la taille de vos étiquettes (de 30 × 20 à 100 × 50 mm) ou « Personnalisé… » pour saisir largeur et hauteur en mm." },
-      { cible: "etiq-contenu", texte: "Cochez ce qui doit apparaître : nom, couleur/taille, référence, prix. Le code-barres est toujours imprimé. Un aperçu s'affiche dès qu'un article est dans la liste." },
+      { cible: "etiq-contenu", texte: "Cochez ce qui doit apparaître : nom, couleur/taille, référence, prix. Le code-barres est toujours imprimé. Un aperçu s'affiche dès qu'un article est dans la liste.", epicerie: "Cochez ce qui doit apparaître : nom, contenance, référence, prix. Le code-barres est toujours imprimé. Un aperçu s'affiche dès qu'un article est dans la liste." },
       { cible: "etiq-reglages", texte: "« Enregistrer ces réglages pour ce magasin » : ils seront repris la prochaine fois." },
     ],
   },
@@ -507,6 +516,7 @@ export const TUTORIELS = [
   // ═════════════ PROMOTIONS ═════════════
   {
     id: "promo",
+    epicerie: { resume: "Soldes, remise sur une catégorie, un type / origine, une référence ou dès X articles." },
     titre: "Créer une promotion",
     mode: "tous",
     icone: "⚡",
@@ -517,8 +527,8 @@ export const TUTORIELS = [
     etapes: [
       OUVRIR_PROMOS,
       { cible: "promos-nouvelle", action: "clic", attendre: "promos-nom", texte: "Cliquez sur « Nouvelle promo »." },
-      { cible: "promos-nom", texte: "Donnez un nom clair (ex. « Soldes été −30 % Robes »)." },
-      { cible: "promos-type", texte: "Choisissez le type : remise automatique, par référence, par couleur, sur collection, fin de stock, sur quantité ou code promo." },
+      { cible: "promos-nom", texte: "Donnez un nom clair (ex. « Soldes été −30 % Robes »).", epicerie: "Donnez un nom clair (ex. « −20 % sur les thés verts »)." },
+      { cible: "promos-type", texte: "Choisissez le type : remise automatique, par référence, par couleur, sur collection, fin de stock, sur quantité ou code promo.", epicerie: "Choisissez le type : remise automatique, par référence, par type / origine, fin de stock, sur quantité ou code promo." },
       { cible: "promos-valeur", texte: "Indiquez la remise, en % ou en €." },
       { cible: "promos-categories", texte: "Limitez si besoin à certaines catégories. Le nombre d'articles concernés s'affiche en vert : s'il est à 0 (en rouge), la promo ne fera aucune remise." },
       { cible: "promos-dates", texte: "Facultatif : dates de début et de fin." },
@@ -596,6 +606,7 @@ export const FICHES = [
   // ═════════════ STOCK ═════════════
   {
     id: "stock-ecran",
+    epicerie: { steps: { 4: "  • Matrice : le stock d'un produit par contenance.", 11: null } },
     mode: "tous",
     icon: "📦",
     title: "L'écran Stock en un coup d'œil",
@@ -622,6 +633,7 @@ export const FICHES = [
   },
   {
     id: "stock-matrice",
+    si: "textile",
     mode: "tous",
     icon: "🔎",
     title: "Voir le stock d'un article (Matrice)",
@@ -673,6 +685,7 @@ export const FICHES = [
   },
   {
     id: "stock-import-csv",
+    epicerie: { steps: { 4: "Choisissez le « Champ de correspondance » : Code-barres EAN, Référence / SKU, ou Nom produit + Contenance.", 9: "⚠️ Préférez la correspondance par code-barres EAN : c'est la seule qui vise une contenance précise à coup sûr.", 10: "⚠️ Par Référence / SKU : la référence est la même pour toutes les contenances d'un produit. Associez aussi la colonne Contenance, sinon la ligne s'affiche « Preciser contenance » et n'est pas importée." } },
     mode: "tous",
     icon: "📥",
     title: "Importer un fichier de stock (ajouter ou remplacer)",
@@ -710,6 +723,7 @@ export const FICHES = [
   },
   {
     id: "stock-mouvements",
+    epicerie: { steps: { 3: "Les types courants : réception, ajustement (avec son motif), import, transfert, défectueux…" } },
     mode: "tous",
     icon: "🔄",
     title: "Historique des mouvements de stock",
@@ -807,6 +821,7 @@ export const FICHES = [
   },
   {
     id: "stock-tenues",
+    si: "textile",
     mode: "tous",
     icon: "👔",
     title: "Bons de tenue employé",
@@ -859,6 +874,7 @@ export const FICHES = [
   },
   {
     id: "stock-ventes",
+    epicerie: { desc: "Ce qui se vend le mieux, par contenance.", steps: { 4: "Pour chaque produit : une colonne par contenance, le total et le CA TTC." } },
     mode: "tous",
     icon: "🏆",
     title: "Produits vendus (classement)",
@@ -915,6 +931,7 @@ export const FICHES = [
   // ═════════════ PRODUITS ═════════════
   {
     id: "produit-creer",
+    epicerie: { steps: { 1: "Remplissez : NOM, SKU (votre référence), PRIX VENTE (TTC ou HT selon votre réglage), PRIX ACHAT, TVA, CATÉGORIE, SOUS-CATÉGORIE (des suggestions apparaissent), TYPE / ORIGINE.", 2: "Première variante : CONTENANCE (ex. 250 g), EAN, STOCK, ALERTE.", 4: "  • Sans contenance : rien ne s'affiche après le nom, en caisse comme sur le ticket.", 7: "Ajoutez ensuite les autres contenances avec « Modifier » → « + Contenance »." } },
     mode: "gestion",
     icon: "👕",
     title: "Créer un produit",
@@ -933,6 +950,7 @@ export const FICHES = [
   },
   {
     id: "produit-modifier",
+    epicerie: { steps: { 1: "Modifiez nom, SKU, prix de vente, prix d'achat, TVA, catégorie, sous-catégorie ou type / origine." } },
     mode: "gestion",
     icon: "📝",
     title: "Modifier un produit (prix, TVA, catégorie…)",
@@ -949,6 +967,7 @@ export const FICHES = [
   },
   {
     id: "produit-variantes",
+    si: "textile",
     mode: "gestion",
     icon: "➕",
     title: "Tailles et couleurs (variantes)",
@@ -965,6 +984,7 @@ export const FICHES = [
   },
   {
     id: "produit-codes-barres",
+    epicerie: { steps: { 0: "Chaque contenance a son propre code-barres (EAN). C'est lui qu'on scanne en caisse, en réception et en inventaire.", 4: "La référence (SKU) est différente : c'est votre code produit, commun à toutes les contenances." } },
     mode: "gestion",
     icon: "🏷️",
     title: "Codes-barres (EAN et code interne)",
@@ -980,6 +1000,7 @@ export const FICHES = [
   },
   {
     id: "produit-dupliquer",
+    epicerie: { steps: { 1: "La copie s'appelle « … (copie) », avec une référence modifiée, les mêmes prix, TVA, catégorie et type / origine.", 2: "Elle reprend les mêmes contenances, mais avec un stock à 0 et de nouveaux codes-barres." } },
     mode: "gestion",
     icon: "📑",
     title: "Dupliquer un produit",
@@ -994,6 +1015,7 @@ export const FICHES = [
   },
   {
     id: "produit-supprimer",
+    epicerie: { steps: { 4: "✅ Supprimé par erreur ? Produits → « Supprimés » → « Remettre au catalogue » : il revient avec ses contenances (stock à 0)." } },
     mode: "gestion",
     icon: "❌",
     title: "Supprimer un produit",
@@ -1010,6 +1032,7 @@ export const FICHES = [
   },
   {
     id: "produit-categories",
+    epicerie: { title: "Catégories, sous-catégories et type / origine", steps: { 0: "CATÉGORIE : choisie dans une liste (ex. Thés, Cafés…). Elle sert aux filtres de la caisse, aux statistiques et aux promotions.", 2: "SOUS-CATÉGORIE : texte libre (ex. Thé vert). Les sous-catégories déjà utilisées sont proposées pendant la saisie.", 3: "TYPE / ORIGINE : texte libre (ex. Chine, Japon). Il permet une promo « Remise par type / origine »." } },
     mode: "gestion",
     icon: "🗂️",
     title: "Catégories, sous-catégories et collection",
@@ -1024,6 +1047,7 @@ export const FICHES = [
   },
   {
     id: "produit-ordre-tailles",
+    si: "textile",
     mode: "gestion",
     icon: "↕️",
     title: "Remettre les tailles dans l'ordre",
@@ -1037,6 +1061,7 @@ export const FICHES = [
   },
   {
     id: "produit-photos",
+    si: "textile",
     mode: "gestion",
     icon: "📷",
     title: "Photos des produits",
@@ -1052,6 +1077,7 @@ export const FICHES = [
   },
   {
     id: "produit-export",
+    epicerie: { steps: { 2: "Une ligne par contenance : nom, référence, prix, prix d'achat, TVA, catégorie, type / origine, contenance, code-barres, stock." } },
     mode: "gestion",
     icon: "📤",
     title: "Exporter le catalogue",
@@ -1075,12 +1101,13 @@ export const FICHES = [
       "Dans la fiche produit, le champ « VENTE » propose : À l'unité, Au poids — prix pour 100 g, prix pour 50 g, ou prix au kg.",
       "Au poids, le prix saisi est celui de la quantité de référence (ex. « PRIX TTC POUR 100 G »), et le stock se compte en grammes.",
       "Un produit au poids peut avoir un « CODE BALANCE » : le code de l'article dans la balance étiqueteuse.",
-      "En épicerie, il n'y a pas de couleur : chaque variante est une « Contenance » (ex. 250 g, 500 g, 1 L). Bouton « + Contenance » dans la fiche.",
+      "En épicerie, chaque variante est une « Contenance » (ex. 250 g, 500 g, 1 L). Bouton « + Contenance » dans la fiche.",
       "Pour le vrac sans contenance, la variante s'appelle « Vrac » ; le seuil d'alerte par défaut est de 250 g.",
     ],
   },
   {
     id: "import-csv-produits",
+    epicerie: { steps: { 3: "  • Facultatifs : Prix achat, TVA, Catégorie, Sous-catégorie, Type / origine, Contenance, Code EAN, Stock, Seuil alerte.", 4: "  • Les noms courants (nom, prix, contenance, ean…) sont reconnus seuls. Les réglages du dernier import sont repris si le fichier se ressemble.", 6: "REGROUPEMENT : choisissez la colonne qui identifie le produit (en général la référence). Chaque ligne devient une contenance de ce produit." } },
     mode: "gestion",
     icon: "📄",
     title: "Importer des produits (assistant CSV)",
@@ -1101,6 +1128,7 @@ export const FICHES = [
   },
   {
     id: "import-csv-doublons",
+    epicerie: { steps: { 5: "Les nouvelles contenances d'un produit existant sont ajoutées.", 6: "Plusieurs lignes avec le même code-barres (ou la même contenance) sont fusionnées en une seule variante : les quantités s'additionnent." } },
     mode: "gestion",
     icon: "🧬",
     title: "Import CSV : doublons et mise à jour du stock",
@@ -1121,6 +1149,7 @@ export const FICHES = [
   // ═════════════ ÉTIQUETTES ═════════════
   {
     id: "etiquettes-imprimer",
+    epicerie: { steps: { 3: "  • « + » sur une contenance pour ajouter 1 étiquette ;", 4: "  • « Tout à 1 » pour une étiquette de chaque contenance ;" } },
     mode: "gestion",
     icon: "🏷️",
     title: "Imprimer des étiquettes code-barres",
@@ -1142,6 +1171,7 @@ export const FICHES = [
   },
   {
     id: "etiquettes-reglages",
+    epicerie: { steps: { 2: "CONTENU : cochez Nom, Contenance, Référence, Prix. Le code-barres est toujours présent." } },
     mode: "gestion",
     icon: "📐",
     title: "Format des étiquettes (rouleau ou planche)",
@@ -1161,6 +1191,7 @@ export const FICHES = [
   // ═════════════ PROMOTIONS ═════════════
   {
     id: "promo-creer",
+    epicerie: { steps: { 2: "NOM DE LA PROMO : un nom clair (ex. « −20 % sur les thés verts »).", 5: "Selon le type : la référence, le type / origine, le seuil de stock, la quantité minimum ou le code.", 10: null } },
     mode: "tous",
     icon: "⚡",
     title: "Créer une promotion",
@@ -1182,6 +1213,7 @@ export const FICHES = [
   },
   {
     id: "promo-types",
+    epicerie: { steps: { 2: null, 3: "Remise par type / origine : un type ou une origine (ex. Thé vert, Chine).", 7: "Pour référence et type / origine, une CONDITION QUANTITÉ facultative impose un minimum d'articles de cette cible dans le panier (ex. 2)." } },
     mode: "tous",
     icon: "🧾",
     title: "Les types de promotions",

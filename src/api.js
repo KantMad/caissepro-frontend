@@ -443,4 +443,7 @@ export const tit = {
 };
 
 // ══ Health ══
+// Commandes du site e-commerce (liaison site <-> caisse) : statistiques, lecture seule, non fiscal
+export const ventesEnLigne = (params) => api('/api/ventes-en-ligne?' + new URLSearchParams(params || {}));
+
 export const health = () => api('/api/health');

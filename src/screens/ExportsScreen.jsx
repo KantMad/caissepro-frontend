@@ -6,9 +6,11 @@ import { useApp } from "../context.jsx";
 import FactureDialog from "../FactureDialog.jsx";
 import * as API from "../api.js";
 import { dayKey } from "../lib/dates.js";
+import { estEpicerie } from "../metier.js";
 
 function ExportsScreen(){
   const{tickets,avoirs,customers,settings,notify,addAudit,addJET,perm}=useApp();
+  const epi=estEpicerie(settings);   // épicerie : pas de couleur ni de taille client (colonnes du serveur, cf. API exports.js)
   if(!perm().canExport)return<div style={{padding:40,textAlign:"center",color:"#94a3b8",fontSize:16,fontWeight:600}}>Accès réservé aux administrateurs</div>;
   const[tab,setTab]=useState("sales");
   const[dateFrom,setDateFrom]=useState(()=>{const d=new Date();d.setMonth(d.getMonth()-1);return dayKey(d);});
@@ -23,11 +25,11 @@ function ExportsScreen(){
   // Colonnes des fichiers produits par le serveur (fixes, pas de sélection de champs)
   const SERVER_COLUMNS={
     sales:"N° ticket, date, heure, vendeur, client, nb articles, détail articles, remise lignes €, remise ticket €, total HT, TVA, total TTC, marge, paiement, note, empreinte NF525.",
-    salesDetail:"N° ticket, date, heure, vendeur, client, produit, réf/SKU, EAN, catégorie, collection, couleur, code couleur, taille, quantité, PU TTC, remise ligne €, remise ticket €, ligne HT, TVA, ligne TTC, paiement.",
+    salesDetail:`N° ticket, date, heure, vendeur, client, produit, réf/SKU, EAN, catégorie, ${epi?"type / origine, contenance":"collection, couleur, code couleur, taille"}, quantité, PU TTC, remise ligne €, remise ticket €, ligne HT, TVA, ligne TTC, paiement.`,
     returns:"N° avoir, date, heure, ticket d'origine, responsable, client, motif, articles, total HT, TVA, total TTC, type, mode de remboursement, ticket d'utilisation, solde avoir, empreinte NF525.",
     refunds:"N° avoir, date, heure, ticket d'origine, responsable, client, motif, articles, total HT, TVA, total TTC, type, mode de remboursement, ticket d'utilisation, solde avoir, empreinte NF525.",
     exchanges:"N° avoir, date, heure, ticket d'origine, responsable, client, motif, articles, total HT, TVA, total TTC, type, mode de remboursement, ticket d'utilisation, solde avoir, empreinte NF525.",
-    clients:"Nom complet, prénom, nom, email, téléphone, adresse, code postal, ville, date de naissance, genre, taille, type, société, forme juridique, SIREN/SIRET, n° TVA, carte Tech in touch, client depuis, points fidélité, niveau, total dépensé, nb achats, panier moyen, premier achat, dernier achat, notes.",
+    clients:`Nom complet, prénom, nom, email, téléphone, adresse, code postal, ville, date de naissance, genre, ${epi?"":"taille, "}type, société, forme juridique, SIREN/SIRET, n° TVA, carte Tech in touch, client depuis, points fidélité, niveau, total dépensé, nb achats, panier moyen, premier achat, dernier achat, notes.`,
   };
 
   // Field configuration per export type
@@ -57,9 +59,9 @@ function ExportsScreen(){
       {key:"sku",label:"Réf/SKU",default:true},
       {key:"ean",label:"EAN",default:true},
       {key:"category",label:"Catégorie",default:true},
-      {key:"collection",label:"Collection",default:true},
-      {key:"color",label:"Couleur",default:true},
-      {key:"size",label:"Taille",default:true},
+      {key:"collection",label:epi?"Type / origine":"Collection",default:true},
+      ...(epi?[]:[{key:"color",label:"Couleur",default:true}]),
+      {key:"size",label:epi?"Contenance":"Taille",default:true},
       {key:"quantity",label:"Quantité",default:true},
       {key:"unitPrice",label:"PU HT",default:true},
       {key:"lineTTC",label:"Ligne TTC",default:true},
@@ -276,9 +278,9 @@ function ExportsScreen(){
         if(sel.sku)row["Réf/SKU"]=i.product?.sku||i.product_sku||i.sku||"";
         if(sel.ean)row["EAN"]=i.variant?.ean||i.variant_ean||i.ean||"";
         if(sel.category)row["Catégorie"]=i.product?.category||i.category||"";
-        if(sel.collection)row["Collection"]=i.product?.collection||i.collection||"";
-        if(sel.color)row["Couleur"]=i.variant?.color||i.variant_color||i.color||"";
-        if(sel.size)row["Taille"]=i.variant?.size||i.variant_size||i.size||"";
+        if(sel.collection)row[epi?"Type / origine":"Collection"]=i.product?.collection||i.collection||"";
+        if(sel.color&&!epi)row["Couleur"]=i.variant?.color||i.variant_color||i.color||"";
+        if(sel.size)row[epi?"Contenance":"Taille"]=i.variant?.size||i.variant_size||i.size||"";
         if(sel.quantity)row["Quantité"]=i.quantity||1;
         if(sel.unitPrice)row["PU HT"]=Number(i.unit_price||i.unitTTC||0).toFixed(2);
         if(sel.lineTTC)row["Ligne TTC"]=Number(i.lineTTC||i.line_ttc||(Number(i.unit_price||0)*(i.quantity||1))).toFixed(2);

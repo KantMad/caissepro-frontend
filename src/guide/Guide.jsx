@@ -10,7 +10,7 @@ import React, { createContext, useContext, useState, useEffect, useLayoutEffect,
 import { Search, Play, X, ChevronLeft, ChevronRight, ChevronDown, BookOpen, Sparkles, HelpCircle } from "lucide-react";
 import { C } from "../constants.jsx";
 import { useApp } from "../context.jsx";
-import { TUTORIELS, FICHES, THEMES, chercherTutoriels, chercherArticles, tutorielDuMode, disponible } from "./tutoriels.js";
+import { TUTORIELS, FICHES, THEMES, chercherTutoriels, chercherArticles, tutorielDuMode, pourInstance } from "./tutoriels.js";
 
 const GuideCtx = createContext({ demarrer: () => {}, arreter: () => {}, actif: null });
 export const useGuide = () => useContext(GuideCtx);
@@ -264,7 +264,8 @@ function CarteTuto({ t, modeEcran, droits }) {
 // Une fiche de l'aide classique, dépliable. Lignes « ⚠️ » = avertissement, « ✅ » = bon à savoir, « • » = sous-point.
 export function Fiche({ f, ouverte, onBascule, modeEcran }) {
   const { demarrer } = useGuide();
-  const tuto = f.tutoriel ? TUTORIELS.find(t => t.id === f.tutoriel) : null;
+  const { settings } = useApp();
+  const tuto = f.tutoriel ? pourInstance(TUTORIELS.filter(t => t.id === f.tutoriel), settings)[0] || null : null;
   let n = 0;
   return (<div id={`aide-fiche-${f.id}`} data-testid={`fiche-${f.id}`} style={{ background: C.surface, borderRadius: 16, border: `1.5px solid ${ouverte ? C.primary : C.border}`,
     boxShadow: `0 1px 4px ${C.shadow}`, overflow: "hidden" }}>
@@ -297,10 +298,12 @@ export function RechercheAide() {
   const [ouverte, setOuverte] = useState(null);
   const [tout, setTout] = useState(false);
   const modeEcran = modeEcranDe(mode);
-  const dispo = useCallback((x) => disponible(x, settings), [settings]);
-  const tutos = useMemo(() => (q.trim() ? chercherTutoriels(q, TUTORIELS.filter(dispo))
-    : TUTORIELS.filter(t => dispo(t) && tutorielDuMode(t, modeEcran))), [q, modeEcran, dispo]);
-  const fiches = useMemo(() => (q.trim() ? chercherArticles(q, FICHES.filter(dispo)).slice(0, 6).map(x => x.s) : []), [q, dispo]);
+  // Éléments de l'instance (métier, options), textes adaptés au métier (épicerie : rien de textile)
+  const mesTutos = useMemo(() => pourInstance(TUTORIELS, settings), [settings]);
+  const mesFiches = useMemo(() => pourInstance(FICHES, settings), [settings]);
+  const tutos = useMemo(() => (q.trim() ? chercherTutoriels(q, mesTutos)
+    : mesTutos.filter(t => tutorielDuMode(t, modeEcran))), [q, modeEcran, mesTutos]);
+  const fiches = useMemo(() => (q.trim() ? chercherArticles(q, mesFiches).slice(0, 6).map(x => x.s) : []), [q, mesFiches]);
   const droits = perm?.() || {};
   const LIMITE = 8;
   const visibles = q.trim() || tout ? tutos : tutos.slice(0, LIMITE);
@@ -331,7 +334,7 @@ export function EcranAide({ titre }) {
   const { mode, settings } = useApp();
   const modeEcran = modeEcranDe(mode);
   const [ouverte, setOuverte] = useState(null);
-  const groupes = THEMES.map(th => ({ th, fiches: FICHES.filter(f => f.theme === th.id && disponible(f, settings) && (f.mode === "tous" || f.mode === modeEcran)) }))
+  const groupes = THEMES.map(th => ({ th, fiches: pourInstance(FICHES, settings).filter(f => f.theme === th.id && (f.mode === "tous" || f.mode === modeEcran)) }))
     .filter(g => g.fiches.length);
   return (<div style={{ height: "100%", overflowY: "auto", padding: 20, background: C.bg }}>
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>

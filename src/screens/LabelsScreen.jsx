@@ -5,6 +5,8 @@ import { Btn, Input, Badge } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import * as API from "../api.js";
 import { LABEL_FORMATS, printLabels, isValidEAN13, EAN13Svg, labelSize } from "../utils.jsx";
+import { detailVariante } from "../lib/formatters.js";
+import { estEpicerie } from "../metier.js";
 
 // ════════════════════════════════════════════════════════════
 //  Étiquettes code-barres — planche imprimée via le navigateur
@@ -14,6 +16,7 @@ import { LABEL_FORMATS, printLabels, isValidEAN13, EAN13Svg, labelSize } from ".
 // ════════════════════════════════════════════════════════════
 function LabelsScreen() {
   const { settings, notify, findByEAN, addAudit, perm, saveSettingsNotify, setSettings } = useApp();
+  const epi = estEpicerie(settings);
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -139,7 +142,7 @@ function LabelsScreen() {
               <Plus size={11} /> Tout à 1</Btn>
             <Btn variant="outline" data-tour="etiq-selon-stock" style={{ height: 28, fontSize: 10 }}
               onClick={() => { (sel.variants || []).forEach(v => isValidEAN13(v.ean) && v.stock > 0 && addLine(sel, v, v.stock)); }}
-              title="Une étiquette par pièce en stock">
+              title={epi ? "Une étiquette par article en stock" : "Une étiquette par pièce en stock"}>
               <Plus size={11} /> Selon le stock</Btn>
           </div>
           <div style={{ maxHeight: 200, overflowY: "auto" }}>
@@ -208,7 +211,7 @@ function LabelsScreen() {
 
           <label style={{ fontSize: 10, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>CONTENU</label>
           <div data-tour="etiq-contenu" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-            {[["name", "Nom"], ["colorSize", "Couleur / taille"], ["sku", "Référence"], ["price", "Prix"]].map(([k, l]) => (
+            {[["name", "Nom"], ["colorSize", epi ? "Contenance" : "Couleur / taille"], ["sku", "Référence"], ["price", "Prix"]].map(([k, l]) => (
               <label key={k} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, cursor: "pointer" }}>
                 <input type="checkbox" checked={opts[k]} onChange={e => setOpts(o => ({ ...o, [k]: e.target.checked }))} />{l}</label>))}
           </div>
@@ -217,7 +220,7 @@ function LabelsScreen() {
             <div style={{ border: `1px dashed ${C.border}`, borderRadius: 8, padding: 10, textAlign: "center", background: "#fff" }}>
               <div style={{ fontSize: 9, color: C.textMuted, marginBottom: 4 }}>Aperçu</div>
               {opts.name && <div style={{ fontSize: 10, fontWeight: 700 }}>{lines[0].productName}</div>}
-              {opts.colorSize && <div style={{ fontSize: 9, color: "#333" }}>{lines[0].color} / {lines[0].size}</div>}
+              {opts.colorSize && (epi ? detailVariante(lines[0].color, lines[0].size) : true) && <div style={{ fontSize: 9, color: "#333" }}>{epi ? detailVariante(lines[0].color, lines[0].size) : `${lines[0].color} / ${lines[0].size}`}</div>}
               {opts.sku && <div style={{ fontSize: 9, fontFamily: "monospace", color: "#555" }}>{lines[0].sku}</div>}
               <EAN13Svg code={lines[0].ean} width={140} height={40} />
               {opts.price && <div style={{ fontSize: 12, fontWeight: 800 }}>{(settings?.pricingMode === "HT" ? Number(lines[0].price) * (1 + (Number(lines[0].taxRate) || 0.20)) : Number(lines[0].price)).toFixed(2)}€</div>}

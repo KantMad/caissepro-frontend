@@ -1,6 +1,6 @@
 {
   "name": "caissepro-frontend",
-  "version": "7.0.56",
+  "version": "7.0.57",
   "type": "module",
   "scripts": {
     "dev": "vite",

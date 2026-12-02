@@ -17,7 +17,7 @@ export const TUTORIELS = [
     etapes: [
       { nav: "sales", texte: "Ouvrez l'écran « Vente »." },
       { cible: "vente-recherche", texte: "Scannez l'article avec la douchette, ou tapez son nom, sa référence ou son code-barres ici." },
-      { cible: "vente-grille", texte: "Vous pouvez aussi toucher un produit dans la grille. S'il existe en plusieurs tailles ou couleurs, une fenêtre vous demande de choisir la bonne." },
+      { cible: "vente-grille", texte: "Vous pouvez aussi toucher un produit dans la grille. S'il existe en plusieurs tailles ou couleurs, une fenêtre vous demande de choisir la bonne.", epicerie: "Vous pouvez aussi toucher un produit dans la grille. S'il existe en plusieurs contenances, une fenêtre vous demande de choisir la bonne ; un produit vendu au poids ouvre la fenêtre « Peser »." },
       { cible: "vente-panier", texte: "Les articles s'ajoutent ici. Les boutons « − » et « + » changent la quantité, la corbeille retire l'article." },
       { cible: "vente-client", texte: "Facultatif : associez un client pour lui faire gagner des points de fidélité." },
       { cible: "vente-reglement", action: "clic", texte: "Cliquez sur « Règlement » : le total à payer est rappelé sur le bouton." },
@@ -466,6 +466,7 @@ export const FICHES = [
   // ───────── Encaisser ─────────
   {
     id: "encaisser-une-vente",
+    epicerie: { steps: { 3: "Si l'article a plusieurs contenances, choisissez la bonne dans la fenêtre « Choisir une variante »." } },
     mode: "caisse",
     icon: "🛒",
     title: "Encaisser une vente",
@@ -699,6 +700,7 @@ export const FICHES = [
   // ───────── Trouver les articles ─────────
   {
     id: "rechercher-un-article",
+    epicerie: { steps: { 3: "« Rupture » en rouge = plus de stock. Un petit point orange = au moins une contenance presque épuisée." } },
     mode: "caisse",
     icon: "🔍",
     title: "Rechercher un article",
@@ -744,6 +746,7 @@ export const FICHES = [
   },
   {
     id: "scanner-un-code-barres",
+    epicerie: { steps: { 2: "L'article est ajouté avec la bonne contenance, et un message confirme « … ajouté ».", 4: "  • un ticket → message pour aller le voir dans « Tickets » ;" } },
     mode: "caisse",
     icon: "📟",
     title: "Scanner un code-barres (douchette)",
@@ -828,6 +831,7 @@ export const FICHES = [
   },
   {
     id: "code-promo-et-promotions",
+    epicerie: { steps: { 4: "Elles s'appliquent seules quand les conditions sont remplies (catégorie, type / origine, référence, nombre d'articles…). La ligne concernée affiche « Promo -x € » en vert.", 6: null } },
     mode: "caisse",
     icon: "🎟️",
     title: "Code promo et promotions automatiques",

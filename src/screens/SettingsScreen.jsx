@@ -8,7 +8,7 @@ import { Btn, Input, Badge } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import hardwareManager from "../hardware.js";
 import TechInTouchPanel from "./TechInTouchPanel.jsx";
-import { estEpicerie, prefixesBalance, csvBalance, venduAuPoids } from "../metier.js";
+import { estEpicerie, prefixesBalance, csvBalance, venduAuPoids, CATEGORIES_EPICERIE, ICONES_EPICERIE } from "../metier.js";
 // Copie dans le presse-papiers. navigator.clipboard est ABSENT hors HTTPS et refuse dans certaines
 // WebView Android : on retombe sur l'ancienne methode (zone de texte + copier) au lieu de planter.
 const copier=async(texte)=>{
@@ -17,33 +17,36 @@ const copier=async(texte)=>{
     const ok=document.execCommand&&document.execCommand("copy");t.remove();return !!ok;}catch(e){return false;}
 };
 
-function SizeSettingsTab({notify}){
+function SizeSettingsTab({notify,epi}){
+  // epi (métier épicerie) : contenances au lieu de tailles ; les tailles textile par défaut (XS, M, 42…)
+  // restent dans le classement mais ne sont pas affichées
   const[newSizeInput,setNewSizeInput]=useState("");
   const ranking=getSizeRanking();
-  const entries=Object.entries(ranking).sort((a,b)=>a[1]-b[1]);
+  const entries=Object.entries(ranking).filter(([k])=>!epi||DEFAULT_SIZE_RANKING[k]==null).sort((a,b)=>a[1]-b[1]);
+  const mot=epi?"Contenance":"Taille";
   const csvMap=getVariantOrderMap();
   const csvProductCount=Object.keys(csvMap).length;
 
   const updateRank=(size,newRank)=>{const r={...ranking,[size]:parseFloat(newRank)||0};saveSizeRanking(r);notify("Ranking sauvegardé","success");};
-  const removeSize=(size)=>{const r={...ranking};delete r[size];saveSizeRanking(r);notify("Taille supprimée","success");};
+  const removeSize=(size)=>{const r={...ranking};delete r[size];saveSizeRanking(r);notify(`${mot} supprimée`,"success");};
   const addSize=()=>{if(!newSizeInput.trim())return;
-    const key=newSizeInput.toUpperCase().trim();if(ranking[key]!=null){notify("Cette taille existe déjà","error");return;}
+    const key=newSizeInput.toUpperCase().trim();if(ranking[key]!=null){notify(`Cette ${mot.toLowerCase()} existe déjà`,"error");return;}
     const maxR=entries.length?Math.max(...entries.map(e=>e[1]))+1:1;
-    const r={...ranking,[key]:maxR};saveSizeRanking(r);setNewSizeInput("");notify("Taille ajoutée","success");};
+    const r={...ranking,[key]:maxR};saveSizeRanking(r);setNewSizeInput("");notify(`${mot} ajoutée`,"success");};
   const resetToDefault=()=>{saveSizeRanking({...DEFAULT_SIZE_RANKING});notify("Ranking réinitialisé aux valeurs par défaut","info");};
 
   return(<div style={{maxWidth:650}}>
     <div style={{background:C.primaryLight,borderRadius:16,padding:20,border:`1.5px solid ${C.primary}22`,marginBottom:16}}>
       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
         <Grid size={20} color={C.primary}/>
-        <div><h3 style={{fontSize:16,fontWeight:800,margin:0}}>Ranking des tailles</h3>
-          <p style={{fontSize:11,color:C.textMuted,margin:0}}>Ordre par défaut des tailles (S=3, M=4, L=5...). Utilisé quand un produit n'a pas d'ordre CSV spécifique.</p></div></div></div>
+        <div><h3 style={{fontSize:16,fontWeight:800,margin:0}}>{epi?"Ordre des contenances":"Ranking des tailles"}</h3>
+          <p style={{fontSize:11,color:C.textMuted,margin:0}}>{epi?"Ordre par défaut des contenances (100 G=1, 250 G=2...). Sans réglage, elles sont triées par leur nombre (100 g avant 250 g).":"Ordre par défaut des tailles (S=3, M=4, L=5...)."} Utilisé quand un produit n'a pas d'ordre CSV spécifique.</p></div></div></div>
 
     <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-        <h4 style={{fontSize:13,fontWeight:700,margin:0}}>Tailles et positions ({entries.length})</h4>
+        <h4 style={{fontSize:13,fontWeight:700,margin:0}}>{epi?"Contenances":"Tailles"} et positions ({entries.length})</h4>
         <div style={{display:"flex",gap:6}}>
-          <Input value={newSizeInput} onChange={e=>setNewSizeInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addSize()} placeholder="Ex: 3XL" style={{width:80,height:28,fontSize:10,padding:"2px 6px"}}/>
+          <Input value={newSizeInput} onChange={e=>setNewSizeInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addSize()} placeholder={epi?"Ex: 250 G":"Ex: 3XL"} style={{width:80,height:28,fontSize:10,padding:"2px 6px"}}/>
           <Btn variant="outline" onClick={addSize} style={{fontSize:10,padding:"4px 10px"}}><Plus size={11}/> Ajouter</Btn>
           <Btn variant="outline" onClick={resetToDefault} style={{fontSize:10,padding:"4px 10px",borderColor:C.danger+"44",color:C.danger}}><RotateCcw size={11}/> Défaut</Btn></div></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(120px,1fr))",gap:6}}>
@@ -76,7 +79,7 @@ function SizeSettingsTab({notify}){
     <div style={{background:C.warnLight,borderRadius:12,padding:14,border:`1px solid ${C.warn}33`,display:"flex",gap:10,alignItems:"start"}}>
       <AlertTriangle size={16} color={C.warn} style={{flexShrink:0,marginTop:2}}/>
       <div style={{fontSize:11,color:"#92400E",lineHeight:1.5}}>
-        <strong>Priorité :</strong> L'import CSV définit l'ordre pour chaque produit importé (prioritaire). Pour les produits sans import CSV, le ranking ci-dessus est utilisé (S avant M avant L, etc.).
+        <strong>Priorité :</strong> L'import CSV définit l'ordre pour chaque produit importé (prioritaire). Pour les produits sans import CSV, le ranking ci-dessus est utilisé ({epi?"100 g avant 250 g":"S avant M avant L"}, etc.).
         Tout est synchronisé avec le backend.</div></div>
   </div>);
 }
@@ -84,6 +87,9 @@ function SizeSettingsTab({notify}){
 /* ══════════ DEBUG PANEL — Full diagnostic suite for Sunmi T2s ══════════ */
 function DebugPanel(){
   const{tickets,printerConnected,hwId,paymentId,paymentConfig,settings,avoirs,closures}=useApp();
+  // Articles des tickets de test : textile par défaut, épicerie fine en métier épicerie
+  const epiTest=estEpicerie(settings);
+  const art1=epiTest?"The vert Sencha (100 g)\n":"Pantalon Jean (Bleu/M)\n",art2=epiTest?"Miel de lavande (250 g)\n":"T-Shirt Coton (Noir/L)\n",art3=epiTest?"Cafe Ethiopie (250 g)\n":"Jean Slim (Bleu/38)\n";
   const[logs,setLogs]=useState([]);
   const[running,setRunning]=useState(false);
   const[debugTab,setDebugTab]=useState("general");
@@ -256,9 +262,9 @@ function DebugPanel(){
         {cmd:"text",text:"N: TK-999  13/05/2026 14:30\n"},
         {cmd:"text",text:"Caissier: Admin\n"},
         {cmd:"text",text:"--------------------------------\n"},
-        {cmd:"text",text:"Pantalon Jean (Bleu/M)\n"},
+        {cmd:"text",text:art1},
         {cmd:"text",text:"  x1  49.90 EUR\n"},
-        {cmd:"text",text:"T-Shirt Coton (Noir/L)\n"},
+        {cmd:"text",text:art2},
         {cmd:"text",text:"  x2  39.80 EUR\n"},
         {cmd:"text",text:"--------------------------------\n"},
         {cmd:"text",text:"Total HT     74.75 EUR\n"},
@@ -317,7 +323,7 @@ function DebugPanel(){
         {cmd:"text",text:"Caissier: Admin\n"},
         {cmd:"line",char:"-",len:32},
         {cmd:"bold",enabled:true},
-        {cmd:"text",text:"Jean Slim (Bleu/38)\n"},
+        {cmd:"text",text:art3},
         {cmd:"bold",enabled:false},
         {cmd:"text",text:"  x1  59.90 EUR\n"},
         {cmd:"line",char:"-",len:32},
@@ -382,7 +388,7 @@ function DebugPanel(){
         {cmd:"text",text:"Caissier: Admin\n"},
         {cmd:"text",text:"--------------------------------\n"},
         {cmd:"bold",enabled:true},
-        {cmd:"text",text:"Jean Slim (Bleu/38)\n"},
+        {cmd:"text",text:art3},
         {cmd:"bold",enabled:false},
         {cmd:"text",text:"  x1  59.90 EUR\n"},
         {cmd:"text",text:"--------------------------------\n"},
@@ -1123,6 +1129,7 @@ function SettingsScreen(){
   const[connecting,setConnecting]=useState(false);
   const[printerDiag,setPrinterDiag]=useState(null);
   const[diagLoading,setDiagLoading]=useState(false);
+  const motifsRetourDef=[...(estEpicerie(settings)?[]:["Échange taille","Échange couleur"]),"Défectueux","Ne convient pas","Erreur achat","Autre"];
   return(<div style={{height:"100%",overflowY:"auto",padding:"var(--pad,16px)",background:C.bg}}>
     <h2 style={{fontSize:20,fontWeight:800,marginBottom:10}}>Paramètres</h2>
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
@@ -1505,11 +1512,11 @@ function SettingsScreen(){
         <h4 style={{fontSize:13,fontWeight:700,marginBottom:8}}>Motifs de retour personnalisés</h4>
         <p style={{fontSize:10,color:C.textMuted,marginBottom:10}}>Ces motifs seront proposés dans la caisse lors d'un retour.</p>
         <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-          {(settings.returnPolicy?.reasons||["Échange taille","Échange couleur","Défectueux","Ne convient pas","Erreur achat","Autre"]).map((r,i)=>(
+          {(settings.returnPolicy?.reasons||motifsRetourDef).map((r,i)=>(
             <div key={i} style={{display:"flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:8,background:C.surfaceAlt,border:`1px solid ${C.border}`,fontSize:11}}>
-              {r}<button onClick={()=>{const reasons=[...(settings.returnPolicy?.reasons||["Échange taille","Échange couleur","Défectueux","Ne convient pas","Erreur achat","Autre"])];reasons.splice(i,1);setSettings(s=>({...s,returnPolicy:{...s.returnPolicy,reasons}}));}}
+              {r}<button onClick={()=>{const reasons=[...(settings.returnPolicy?.reasons||motifsRetourDef)];reasons.splice(i,1);setSettings(s=>({...s,returnPolicy:{...s.returnPolicy,reasons}}));}}
                 style={{background:"none",border:"none",cursor:"pointer",padding:0,display:"flex"}}><X size={12} color={C.textMuted}/></button></div>))}
-          <input placeholder="Nouveau motif…" id="_newReason" onKeyDown={e=>{if(e.key==="Enter"&&e.target.value.trim()){const r=e.target.value.trim();const reasons=[...(settings.returnPolicy?.reasons||["Échange taille","Échange couleur","Défectueux","Ne convient pas","Erreur achat","Autre"]),r];setSettings(s=>({...s,returnPolicy:{...s.returnPolicy,reasons}}));e.target.value="";}}}
+          <input placeholder="Nouveau motif…" id="_newReason" onKeyDown={e=>{if(e.key==="Enter"&&e.target.value.trim()){const r=e.target.value.trim();const reasons=[...(settings.returnPolicy?.reasons||motifsRetourDef),r];setSettings(s=>({...s,returnPolicy:{...s.returnPolicy,reasons}}));e.target.value="";}}}
             style={{padding:"4px 10px",borderRadius:8,border:`1.5px dashed ${C.primary}`,background:"transparent",color:C.text,fontSize:11,width:140,outline:"none"}}/>
         </div>
       </div>
@@ -1534,7 +1541,7 @@ function SettingsScreen(){
     </div>}
 
     {tab==="tit"&&settings.titEnabled&&<TechInTouchPanel/>}
-    {tab==="sizes"&&<SizeSettingsTab notify={notify}/>}
+    {tab==="sizes"&&<SizeSettingsTab notify={notify} epi={estEpicerie(settings)}/>}
 
         {tab==="clock"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Pointages récents</h3>
@@ -1832,10 +1839,11 @@ function SettingsScreen(){
     </div>}
 
     {tab==="caticons"&&(()=>{
-      const EMOJI_GRID=["👕","👖","👗","🧶","👔","🧥","👟","👜","👒","🧣","🧤","👙","👠","🥿","👞","👢","🎒","💍","⌚","🕶️","👚","🩳","🩱","🧢","📦","🎀","✂️","🪡","🧵","💎","🛍️","👘","🥋","🧸","🎁","🏷️"];
+      const epiCat=estEpicerie(settings);   // épicerie : icônes et catégories par défaut d'épicerie fine
+      const EMOJI_GRID=epiCat?["🍵","🌿","☕","🫖","🍫","🍬","🍪","🍯","🌶️","🧂","🫒","🥫","🥨","🍝","🥣","🍷","🍾","🥃","🧀","🥖","🍰","🍓","🍋","🥜","🌰","🍄","🧄","🍚","🥛","🧈","🕯️","🎁","🛍️","📦","🏷️","🎀"]:["👕","👖","👗","🧶","👔","🧥","👟","👜","👒","🧣","🧤","👙","👠","🥿","👞","👢","🎒","💍","⌚","🕶️","👚","🩳","🩱","🧢","📦","🎀","✂️","🪡","🧵","💎","🛍️","👘","🥋","🧸","🎁","🏷️"];
       const allCats=allCategories.filter(c=>c!=="Tous");
       const customCats=settings.customCategories||[];
-      const defaultCatNames=["T-shirts","Jeans","Robes","Pulls","Chemises","Vestes"];
+      const defaultCatNames=epiCat?CATEGORIES_EPICERIE:["T-shirts","Jeans","Robes","Pulls","Chemises","Vestes"];
       // Products count per category
       const prodCountByCat={};products.forEach(p=>{if(p.category)prodCountByCat[p.category]=(prodCountByCat[p.category]||0)+1;});
       return(<div style={{maxWidth:650}}>
@@ -1864,7 +1872,7 @@ function SettingsScreen(){
           {allCats.map(c=>{
             const isCustom=customCats.some(cc=>cc.name===c);
             const isDefault=defaultCatNames.includes(c);
-            const icon=(settings.categoryIcons||{})[c]||DEFAULT_CAT_ICONS[c]||"📦";
+            const icon=(settings.categoryIcons||{})[c]||(epiCat?ICONES_EPICERIE[c]:DEFAULT_CAT_ICONS[c])||"📦";
             const count=prodCountByCat[c]||0;
             return(<React.Fragment key={c}>
               <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderRadius:12,background:expandedCat===c?C.primaryLight:C.surface,border:`1.5px solid ${expandedCat===c?C.primary+"33":C.border}`,transition:"all 0.15s"}}>

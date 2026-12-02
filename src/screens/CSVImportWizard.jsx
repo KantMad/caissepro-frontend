@@ -5,7 +5,7 @@ import * as API from "../api.js";
 import { C } from "../constants.jsx";
 import { norm, setProductVariantOrder } from "../utils.jsx";
 import { Modal, Btn, Badge } from "../ui.jsx";
-import { couleurVariante, tailleVariante } from "../metier.js";
+import { couleurVariante, tailleVariante, estEpicerie } from "../metier.js";
 
 const CSV_TARGET_FIELDS=[
   {key:"name",label:"Nom produit",required:true},{key:"sku",label:"Référence / SKU",required:true},
@@ -33,8 +33,14 @@ const CSV_SYNONYMS={
   stock:["stock","qty","quantity","quantite","quantité","qte"],
   stockAlert:["stockalert","stock_alert","seuil","seuil_alerte","alert","min_stock","stock_min"],
 };
-function csvAutoDetect(headers){const m={};const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
-  headers.forEach(h=>{const nh=norm(h);for(const[f,syns]of Object.entries(CSV_SYNONYMS)){if(!m[f]&&syns.some(s=>norm(s)===nh)){m[f]=h;break;}}});return m;}
+// Épicerie : pas de couleur, « Collection » = type / origine, « Taille » = contenance
+// (en-têtes de l'export catalogue en mode épicerie reconnus à l'import).
+const champsCsv=(epi)=>epi?CSV_TARGET_FIELDS.filter(f=>f.key!=="color"&&f.key!=="colorCode")
+  .map(f=>f.key==="collection"?{...f,label:"Type / origine"}:f.key==="size"?{...f,label:"Contenance"}:f):CSV_TARGET_FIELDS;
+const SYNONYMES_EPICERIE={collection:["type / origine","type_origine","origine"],size:["contenance","poids","conditionnement","format"]};
+function csvAutoDetect(headers,epi){const m={};const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const syn=epi?Object.fromEntries(Object.entries(CSV_SYNONYMS).filter(([f])=>f!=="color"&&f!=="colorCode").map(([f,l])=>[f,[...(SYNONYMES_EPICERIE[f]||[]),...l]])):CSV_SYNONYMS;
+  headers.forEach(h=>{const nh=norm(h);for(const[f,syns]of Object.entries(syn)){if(!m[f]&&syns.some(s=>norm(s)===nh)){m[f]=h;break;}}});return m;}
 // Nombre au format FR ou EN : « 29,90 », « 1 299,00 », « 1.299,00 », « 29.90 », « 29,90 € ».
 // parseFloat seul tronquait à la virgule (29,90 -> 29 ; TVA 5,5 -> 5 %), y compris sur le
 // fichier exporté par la caisse elle-même (décimales à la virgule).
@@ -49,6 +55,7 @@ function csvParseTax(v){const n=csvNum(v);if(isNaN(n))return 0.20;return n>1?n/1
 
 function CSVImportWizard({open,onClose,existingProducts,onImportComplete,settings}){
   // settings.metier : en epicerie, couleur masquee et contenance dans « size »
+  const epi=estEpicerie(settings),CHAMPS=champsCsv(epi);
   const[step,setStep]=useState(0);
   const[rawData,setRawData]=useState([]);
   const[csvHeaders,setCsvHeaders]=useState([]);
@@ -87,7 +94,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
             if(prev.stockMode)setStockMode(prev.stockMode);
           }}}catch(e){}
       if(restoredMapping){setMapping(restoredMapping);setMappingRestored(true);}
-      else{setMappingRestored(false);const auto=csvAutoDetect(r.meta.fields||[]);setMapping(auto);
+      else{setMappingRestored(false);const auto=csvAutoDetect(r.meta.fields||[],epi);setMapping(auto);
         if(auto.sku)setParentRefField("sku");else if(auto.name)setParentRefField("name");}
       setStep(1);}});};
 
@@ -264,7 +271,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
   };
 
   const STEPS=[{l:"Fichier",i:Upload},{l:"Colonnes",i:Grid},{l:"Regroupement",i:Box},{l:"Aperçu",i:FileText},{l:"Résultat",i:CheckCircle2}];
-  const canNext=step===1?CSV_TARGET_FIELDS.filter(f=>f.required).every(f=>mapping[f.key]):step===2?!!parentRefField:step===3?processed&&processed.errors.filter(e=>!e.msg.includes("manquant")).length<processed.errors.length||processed.errors.length===0:false;
+  const canNext=step===1?CHAMPS.filter(f=>f.required).every(f=>mapping[f.key]):step===2?!!parentRefField:step===3?processed&&processed.errors.filter(e=>!e.msg.includes("manquant")).length<processed.errors.length||processed.errors.length===0:false;
 
   if(!open)return null;
   return(<Modal open={open} onClose={handleClose} title="Import CSV" sub={fileName?`Fichier: ${fileName}`:""} wide>
@@ -308,7 +315,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
             <th style={{padding:"8px 10px",textAlign:"left",fontWeight:700,color:C.textMuted,fontSize:9,borderBottom:`2px solid ${C.border}`}}>COLONNE CSV</th>
             <th style={{padding:"8px 10px",textAlign:"left",fontWeight:700,color:C.textMuted,fontSize:9,borderBottom:`2px solid ${C.border}`}}>APERÇU (ligne 1)</th>
           </tr></thead>
-          <tbody>{CSV_TARGET_FIELDS.map(f=>{const val=mapping[f.key]&&rawData[0]?rawData[0][mapping[f.key]]:"";return(
+          <tbody>{CHAMPS.map(f=>{const val=mapping[f.key]&&rawData[0]?rawData[0][mapping[f.key]]:"";return(
             <tr key={f.key} style={{borderBottom:`1px solid ${C.border}`,background:f.required&&!mapping[f.key]?C.dangerLight+"40":"transparent"}}>
               <td style={{padding:"6px 10px",fontWeight:600}}>{f.label}{f.required&&<span style={{color:C.danger,marginLeft:3}}>*</span>}</td>
               <td style={{padding:"6px 10px"}}><select value={mapping[f.key]||""} onChange={e=>{const v=e.target.value;setMapping(m=>({...m,[f.key]:v||undefined}));}}
@@ -337,13 +344,13 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}><Box size={16} color={C.primary}/>
           <h3 style={{fontSize:14,fontWeight:700,margin:0}}>Regroupement par référence parent</h3></div>
         <p style={{fontSize:11,color:C.textMuted,marginBottom:10,lineHeight:1.5}}>
-          Chaque ligne du CSV représente une <strong>variante</strong> (couleur/taille). Choisissez la colonne qui identifie le <strong>produit parent</strong>.
+          Chaque ligne du CSV représente une <strong>variante</strong> ({epi?"contenance":"couleur/taille"}). Choisissez la colonne qui identifie le <strong>produit parent</strong>.
           Les lignes partageant la même référence seront regroupées en un seul produit avec plusieurs variantes.</p>
         <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,whiteSpace:"nowrap"}}>COLONNE DE REGROUPEMENT</label>
           <select data-tour="csv-regroupement" value={parentRefField} onChange={e=>setParentRefField(e.target.value)}
             style={{flex:1,padding:"8px 10px",borderRadius:10,border:`2px solid ${C.primary}`,fontSize:12,fontFamily:"inherit",background:`${C.primary}06`}}>
-            {CSV_TARGET_FIELDS.filter(f=>mapping[f.key]).map(f=>(<option key={f.key} value={f.key}>{f.label} ({mapping[f.key]})</option>))}
+            {CHAMPS.filter(f=>mapping[f.key]).map(f=>(<option key={f.key} value={f.key}>{f.label} ({mapping[f.key]})</option>))}
           </select></div>
         {(()=>{const groups=new Map();rawData.forEach((row,idx)=>{const ref=row[mapping[parentRefField]]||`UNGROUPED-${idx}`;
           if(!groups.has(ref))groups.set(ref,0);groups.set(ref,groups.get(ref)+1);});
@@ -498,7 +505,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
     {/* Navigation buttons */}
     <div style={{display:"flex",gap:8,marginTop:16,justifyContent:"space-between"}}>
       {step>0&&step<4?<Btn variant="outline" onClick={()=>setStep(s=>s-1)} style={{borderRadius:12}}>Retour</Btn>:<div/>}
-      {step===1&&<Btn data-tour="csv-suivant" onClick={()=>setStep(2)} disabled={!CSV_TARGET_FIELDS.filter(f=>f.required).every(f=>mapping[f.key])}
+      {step===1&&<Btn data-tour="csv-suivant" onClick={()=>setStep(2)} disabled={!CHAMPS.filter(f=>f.required).every(f=>mapping[f.key])}
         style={{borderRadius:12,background:C.primary}}>Suivant — Regroupement</Btn>}
       {step===2&&<Btn data-tour="csv-analyser" onClick={processData} style={{borderRadius:12,background:C.primary}}>Suivant — Aperçu</Btn>}
       {step===3&&processed&&<Btn data-tour="csv-importer" onClick={executeImport} disabled={importing||processed.newProducts.length+processed.updates.length===0}

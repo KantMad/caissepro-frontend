@@ -34,7 +34,7 @@ export const TUTORIELS = [
       { nav: "returns", texte: "Ouvrez l'écran « Retours »." },
       { cible: "retour-mode-scan", action: "clic", texte: "Touchez « Par scan / recherche produit »." },
       { cible: "retour-validation-gerant", texte: "Si vous êtes vendeur, un gérant doit d'abord taper son code PIN et toucher « Valider »." },
-      { cible: "retour-scan-recherche", attendre: "retour-resume", texte: "Scannez l'étiquette de l'article (ou tapez son nom / sa référence) puis touchez la bonne taille et couleur." },
+      { cible: "retour-scan-recherche", attendre: "retour-resume", texte: "Scannez l'étiquette de l'article (ou tapez son nom / sa référence) puis touchez la bonne taille et couleur.", epicerie: "Scannez l'étiquette de l'article (ou tapez son nom / sa référence) puis touchez la bonne contenance." },
       { cible: "retour-remboursement", texte: "Choisissez le motif et le mode de remboursement." },
       { cible: "retour-valider", texte: "Touchez « Valider le retour ». Le prix repris est le prix actuel de l'article." },
     ],
@@ -549,6 +549,7 @@ export const FICHES = [
   },
   {
     id: "retour-par-scan",
+    epicerie: { steps: { 2: "Scannez l'étiquette de l'article : la bonne contenance est ajoutée directement au retour. Vous pouvez aussi taper le nom ou la référence." } },
     mode: "caisse",
     icon: "📷",
     title: "Retour sans ticket, en scannant l'article",
@@ -600,6 +601,7 @@ export const FICHES = [
   },
   {
     id: "faire-un-echange",
+    epicerie: { desc: "Changer un article contre un autre (contenance, produit)." },
     mode: "caisse",
     icon: "🔄",
     title: "Faire un échange",
@@ -784,6 +786,7 @@ export const FICHES = [
   },
   {
     id: "retour-depuis-historique",
+    epicerie: { steps: { 2: "Choisissez le « Motif du retour » : Défaut produit, Ne convient pas, Erreur de caisse ou Autre." } },
     mode: "caisse",
     icon: "↩️",
     title: "Faire un retour depuis l'historique",
@@ -801,6 +804,7 @@ export const FICHES = [
   },
   {
     id: "historique-avoirs-retouches",
+    epicerie: { title: "Onglet Avoirs de l'historique", steps: { 0: "En haut de « Tickets », deux onglets : « Tickets » et « Avoirs » (le nombre est entre parenthèses).", 2: null, 3: "✅ Scanner un code-barres ouvre tout seul le bon onglet (ticket ou avoir)." } },
     mode: "caisse",
     icon: "🗂️",
     title: "Onglets Avoirs et Retouches de l'historique",

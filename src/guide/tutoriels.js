@@ -44,6 +44,21 @@ export function disponible(item, settings) {
   return true;
 }
 
+// Textes du métier épicerie (Happy Blue Tea : « rien qui touche au textile »). Textile : rien ne change.
+//   - élément (tutoriel ou fiche) : epicerie: { titre, resume, motsCles, title, desc, steps: { <n° de ligne>: "texte" | null } }
+//     remplace ces champs ; steps (fiche) : la ligne n (à partir de 0) est remplacée, null = retirée.
+//   - étape de tutoriel : epicerie: "texte" (remplace texte), ou si: "textile" | "epicerie" (étape retirée sinon).
+export function selonMetier(item, settings) {
+  if (!item || settings?.metier !== "epicerie") return item;
+  const { steps, ...champs } = item.epicerie || {};
+  const out = { ...item, ...champs };
+  if (steps && item.steps) out.steps = item.steps.map((s, i) => (i in steps ? steps[i] : s)).filter(s => s != null);
+  if (item.etapes) out.etapes = item.etapes.filter(e => disponible(e, settings)).map(e => (e.epicerie ? { ...e, texte: e.epicerie } : e));
+  return out;
+}
+// Éléments visibles sur cette instance, textes adaptés au métier
+export const pourInstance = (liste, settings) => liste.filter(x => disponible(x, settings)).map(x => selonMetier(x, settings));
+
 
 // ══════════ RECHERCHE ══════════
 // « comment faire un inventaire ? » → tutoriel Inventaire. Sans accents, sans mots vides,

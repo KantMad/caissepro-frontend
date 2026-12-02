@@ -59,7 +59,7 @@ function ProductsScreen(){
       <h2 style={{fontSize:20,fontWeight:800,margin:0}}>Produits ({products.length})</h2>
       <div style={{display:"flex",gap:6}}>
         <Btn variant="outline" data-tour="produits-csv" onClick={()=>setImportWizardOpen(true)} style={{fontSize:11}}><Upload size={12}/> CSV</Btn>
-        <Btn variant="outline" data-tour="produits-photos" onClick={()=>setPhotoModal(true)} style={{fontSize:11}}><Image size={12}/> Photos</Btn>
+        {!epi&&<Btn variant="outline" data-tour="produits-photos" onClick={()=>setPhotoModal(true)} style={{fontSize:11}}><Image size={12}/> Photos</Btn>}
         <Btn variant="outline" data-tour="produits-export" onClick={exportCatalog} style={{fontSize:11}}><Download size={12}/> Export</Btn>
         {p().canCreateProduct&&<Btn variant="outline" onClick={async()=>{
           let count=0;for(const prod of products){
@@ -71,7 +71,7 @@ function ProductsScreen(){
           }
           if(count>0){await refreshProducts();notify(`${count} produit(s) réordonné(s)`,"success");}
           else notify("Tous les produits sont déjà dans le bon ordre","info");
-        }} data-tour="produits-reordonner" style={{fontSize:11,color:C.info,borderColor:C.info+"44"}}><Zap size={12}/> Réordonner tailles</Btn>}
+        }} data-tour="produits-reordonner" style={{fontSize:11,color:C.info,borderColor:C.info+"44"}}><Zap size={12}/> {epi?"Réordonner contenances":"Réordonner tailles"}</Btn>}
         {p().canCreateProduct&&<Btn variant="outline" data-tour="produits-supprimes" onClick={ouvrirSupprimes} style={{fontSize:11}}><RotateCcw size={12}/> Supprimés</Btn>}
         {p().canCreateProduct&&<Btn data-tour="produits-nouveau" onClick={()=>{setNp(npVide());setCreateModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau</Btn>}</div></div>
     <Input data-tour="produits-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par nom ou SKU…" style={{marginBottom:12,height:36,maxWidth:300}}/>
@@ -84,13 +84,13 @@ function ProductsScreen(){
           return(<tr key={q.id} style={{borderBottom:`1px solid ${C.border}`,cursor:"pointer"}} onClick={()=>openEdit(q)}>
             <td data-label="Produit" style={{padding:"6px 10px",fontWeight:600}}>{q.name}</td>
             <td data-label="SKU" style={{padding:"6px 10px",fontFamily:"monospace",color:C.textMuted}}>{q.sku}</td>
-            <td data-label="Collection" style={{padding:"6px 10px"}}><Badge color={C.info}>{q.collection||"—"}</Badge></td>
+            <td data-label={epi?"Type / origine":"Collection"} style={{padding:"6px 10px"}}><Badge color={C.info}>{q.collection||"—"}</Badge></td>
             <td data-label={`Prix ${pm}`} style={{padding:"6px 10px",fontWeight:700,color:C.primary}}>{venduAuPoids(q)?libellePrixPoids(q):`${q.price.toFixed(2)}€`}</td>
             <td data-label="Coût" style={{padding:"6px 10px",color:C.textMuted}}>{q.costPrice?.toFixed(2)||"—"}€</td>
             <td data-label="Marge" style={{padding:"6px 10px"}}><Badge color={mg>50?"#059669":mg>30?C.accent:C.danger}>{mg.toFixed(0)}%</Badge></td>
             <td data-label="TVA" style={{padding:"6px 10px"}}>{(q.taxRate*100).toFixed(0)}%</td>
             <td data-label="Stock" style={{padding:"6px 10px",fontWeight:700,color:ts<=(venduAuPoids(q)?250:5)?C.danger:C.text}}>{affStock(q,ts)}</td>
-            <td data-label="Variantes" style={{padding:"6px 10px"}}>{q.variants.length}</td>
+            <td data-label={epi?"Contenances":"Variantes"} style={{padding:"6px 10px"}}>{q.variants.length}</td>
             <td data-label="Actions" style={{padding:"6px 10px"}} onClick={e=>e.stopPropagation()}>
               <div style={{display:"flex",gap:8}}>
                 <button data-tour={idx===0?"produits-modifier":undefined} onClick={()=>openEdit(q)} style={{background:"transparent",border:`1px solid ${C.primary}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.primary,fontSize:12,fontWeight:600}}>Modifier</button>
@@ -112,7 +112,7 @@ function ProductsScreen(){
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>CATÉGORIE</label>
             <select value={ep.category||""} onChange={e=>setEp(p=>({...p,category:e.target.value}))} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
               {categories.filter(c=>c!=="Tous").map(c=>(<option key={c} value={c}>{c}</option>))}</select></div>
-          <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SOUS-CATÉGORIE</label><Input list="sous-categories" data-testid="edit-subcategory" value={ep.subcategory||""} placeholder="Ex. Chino" onChange={e=>setEp(p=>({...p,subcategory:e.target.value}))}/></div>
+          <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SOUS-CATÉGORIE</label><Input list="sous-categories" data-testid="edit-subcategory" value={ep.subcategory||""} placeholder={epi?"Ex. Thé vert":"Ex. Chino"} onChange={e=>setEp(p=>({...p,subcategory:e.target.value}))}/></div>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>{libelleCollection(settings)}</label><Input value={ep.collection||""} onChange={e=>setEp(p=>({...p,collection:e.target.value}))}/></div>
           {(epi||ep.poidsRefG)&&<ChoixVente value={ep.poidsRefG} onChange={v=>setEp(p=>({...p,poidsRefG:v}))}/>}
           {epi&&ep.poidsRefG&&<ChampCodeBalance value={ep.codeBalance} onChange={v=>setEp(p=>({...p,codeBalance:v}))}/>}</div>
@@ -192,7 +192,7 @@ function ProductsScreen(){
 
     {/* Produits supprimes : remise au catalogue */}
     <Modal open={supprimes!==null} onClose={()=>setSupprimes(null)} title="Produits supprimés" wide>
-      <div style={{fontSize:11,color:C.textMuted,marginBottom:10}}>Produits retirés du catalogue. « Remettre au catalogue » les rend de nouveau vendables, avec leurs tailles/couleurs (stock à 0).</div>
+      <div style={{fontSize:11,color:C.textMuted,marginBottom:10}}>Produits retirés du catalogue. « Remettre au catalogue » les rend de nouveau vendables, avec leurs {epi?"contenances":"tailles/couleurs"} (stock à 0).</div>
       {supprimes&&supprimes.length===0&&<div style={{textAlign:"center",padding:20,color:C.textLight}}>Aucun produit supprimé</div>}
       <div style={{maxHeight:420,overflowY:"auto"}}>{(supprimes||[]).map((x,i)=>(<div key={x.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 4px",borderBottom:`1px solid ${C.border}`}}>
         <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:12}}>{x.name}</div>
@@ -213,7 +213,7 @@ function ProductsScreen(){
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>CATÉGORIE</label>
           <select value={np.category} onChange={e=>setNp(p=>({...p,category:e.target.value}))} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             {categories.filter(c=>c!=="Tous").map(c=>(<option key={c} value={c}>{c}</option>))}</select></div>
-        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SOUS-CATÉGORIE</label><Input list="sous-categories" data-testid="new-subcategory" value={np.subcategory||""} placeholder="Ex. Chino" onChange={e=>setNp(p=>({...p,subcategory:e.target.value}))}/></div>
+        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SOUS-CATÉGORIE</label><Input list="sous-categories" data-testid="new-subcategory" value={np.subcategory||""} placeholder={epi?"Ex. Thé vert":"Ex. Chino"} onChange={e=>setNp(p=>({...p,subcategory:e.target.value}))}/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>{libelleCollection(settings)}</label><Input value={np.collection} onChange={e=>setNp(p=>({...p,collection:e.target.value}))}/></div>
         {epi&&<ChoixVente value={np.poidsRefG} onChange={v=>setNp(p=>({...p,poidsRefG:v}))}/>}
         {epi&&np.poidsRefG&&<ChampCodeBalance value={np.codeBalance} onChange={v=>setNp(p=>({...p,codeBalance:v}))}/>}</div>

@@ -10,7 +10,7 @@ import { tauxMarque } from "../lib/formatters.js";
 import { sortSizes } from "./_shared.js";
 import VentesClassement from "./VentesClassement.jsx";
 import { affStock, venduAuPoids, quantiteValorisee, estEpicerie, etatLot, joursRestants, libelleDate, coffretsPossibles } from "../metier.js";
-import { detailVariante } from "../lib/formatters.js";
+import { detailVariante, SANS_COULEUR } from "../lib/formatters.js";
 import { indexerVariantes, trouverVariante } from "../stockCsvMatch.js";
 
 // Catalogue importe (gestlog/TIO : ~50 000 variantes chez MCS) : une liste deroulante de
@@ -46,6 +46,7 @@ function StockScreen(){
   if(!perm().canCreateProduct)return<div style={{padding:40,textAlign:"center",color:"#94a3b8",fontSize:16,fontWeight:600}}>Accès réservé aux administrateurs</div>;
   const[sel,setSel]=useState(products[0]?.id||"");const[tab,setTab]=useState("matrix");
   const epicerie=estEpicerie(settings);
+  const piece=epicerie?"article":"pièce";   // épicerie : pas de vocabulaire textile
   // Dates limites (epicerie) : lots encore en stock, du plus urgent au plus lointain
   const[datesTout,setDatesTout]=useState(false);
   useEffect(()=>{if(tab==="dates")loadLots();},[tab]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -188,7 +189,7 @@ function StockScreen(){
       setProducts(prev=>prev.map(p=>{const ls=trLines.filter(l=>l.productId===p.id);if(!ls.length)return p;
         return{...p,variants:(p.variants||[]).map(v=>{const l=ls.find(x=>x.variantId===v.id);return l?{...v,stock:Math.max(0,(v.stock||0)-l.quantity)}:v;})};}));
       setTrPreview(t);setTrLines([]);setTrDest("");setTrCible("");setTrRef("");loadTrHist();
-      notify(`Bon ${t.number} — ${t.totalQty} pièce(s) → ${t.destination}`,"success");
+      notify(`Bon ${t.number} — ${t.totalQty} ${piece}(s) → ${t.destination}`,"success");
       try{await thermalPrint("transfer",t);}catch(e){console.warn("Impression bon de transfert:",e.message);}
     }catch(e){notify("Transfert refusé : "+e.message,"error");}
     finally{setTrBusy(false);}
@@ -209,30 +210,30 @@ function StockScreen(){
       {stockValuation.unvalued>0&&<div style={{fontSize:10,color:C.warn||"#B45309",fontWeight:600,maxWidth:220}}>⚠ {stockValuation.unvalued} unité(s) sans prix d'achat renseigné (non valorisées). Complétez le coût à l'import.</div>}
     </div>}
     <div style={{display:"flex",gap:6,marginBottom:12}}>
-      {[{id:"matrix",l:"Matrice"},{id:"reception",l:"Réception"},{id:"alerts",l:"Alertes"},{id:"moves",l:"Mouvements"},{id:"inventory",l:"Inventaire"},{id:"adjust",l:"Ajustement"},{id:"defective",l:"Défectueux"},{id:"tenues",l:"Tenues"},{id:"transfers",l:"Transferts"},{id:"aging",l:"Vieillissement"},{id:"ventes",l:"Ventes"},...(epicerie?[{id:"dates",l:"Dates limites"},{id:"coffrets",l:"Coffrets"}]:[])].map(t=>(
+      {[{id:"matrix",l:"Matrice"},{id:"reception",l:"Réception"},{id:"alerts",l:"Alertes"},{id:"moves",l:"Mouvements"},{id:"inventory",l:"Inventaire"},{id:"adjust",l:"Ajustement"},{id:"defective",l:"Défectueux"},...(epicerie?[]:[{id:"tenues",l:"Tenues"}]),{id:"transfers",l:"Transferts"},{id:"aging",l:"Vieillissement"},{id:"ventes",l:"Ventes"},...(epicerie?[{id:"dates",l:"Dates limites"},{id:"coffrets",l:"Coffrets"}]:[])].map(t=>(
         <button key={t.id} data-tour={`stock-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
     {tab==="matrix"&&<><Input data-tour="stock-matrice-recherche" value={stSearchMatrix} onChange={e=>{setStSearchMatrix(e.target.value);}} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:6,height:32,fontSize:11,padding:"4px 10px"}}
-        onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(stSearchMatrix.trim());if(r){setSel(r.productId);setStSearchMatrix("");notify(`${r.product.name} — ${r.variant.color}/${r.variant.size}`,"info");}}}}/>
+        onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(stSearchMatrix.trim());if(r){setSel(r.productId);setStSearchMatrix("");notify(`${r.product.name} — ${epicerie?detailVariante(r.variant.color,r.variant.size):`${r.variant.color}/${r.variant.size}`}`,"info");}}}}/>
       <select data-tour="stock-matrice-produit" value={sel} onChange={e=>setSel(e.target.value)} style={{padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:12,marginBottom:12,fontFamily:"inherit"}}>
       {optionsProduits(filtrerProduits(products,stSearchMatrix,sel))}</select>
     {p&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,overflowX:"auto"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
-        <thead><tr><th style={{padding:8,textAlign:"left",borderBottom:`2px solid ${C.border}`,fontSize:10}}>Couleur\Taille</th>
+        <thead><tr><th style={{padding:8,textAlign:"left",borderBottom:`2px solid ${C.border}`,fontSize:10}}>{epicerie?"Contenance":"Couleur\\Taille"}</th>
           {sizes.map(s=>(<th key={s} style={{padding:8,textAlign:"center",borderBottom:`2px solid ${C.border}`,fontWeight:700}}>{s}</th>))}</tr></thead>
-        <tbody>{colors.map(c=>(<tr key={c}><td style={{padding:8,fontWeight:600,borderBottom:`1px solid ${C.border}`}}>{c}</td>
+        <tbody>{colors.map(c=>(<tr key={c}><td style={{padding:8,fontWeight:600,borderBottom:`1px solid ${C.border}`}}>{epicerie&&c===SANS_COULEUR?"Stock":c}</td>
           {sizes.map(s=>{const v=p.variants.find(v=>v.color===c&&v.size===s);const st=v?.stock||0;
             const bg=st===0?C.dangerLight:st<=(v?.stockAlert||5)?C.warnLight:C.primaryLight;
             return(<td key={s} style={{padding:8,textAlign:"center",borderBottom:`1px solid ${C.border}`,background:bg,fontWeight:700,
               color:st===0?C.danger:st<=(v?.stockAlert||5)?C.warn:C.primary}}>{v?st:"—"}</td>);})}</tr>))}</tbody></table>
-      <div style={{marginTop:10,fontSize:11,color:C.textMuted}}>Prix: {p.price.toFixed(2)}€ — Coût: {p.costPrice?.toFixed(2)||"—"}€ — Marge: {tauxMarque(p,settings?.pricingMode||"TTC")!=null?tauxMarque(p,settings?.pricingMode||"TTC").toFixed(1)+"%":"—"} — TVA: {(p.taxRate*100).toFixed(0)}% — Collection: {p.collection||"—"}</div>
+      <div style={{marginTop:10,fontSize:11,color:C.textMuted}}>Prix: {p.price.toFixed(2)}€ — Coût: {p.costPrice?.toFixed(2)||"—"}€ — Marge: {tauxMarque(p,settings?.pricingMode||"TTC")!=null?tauxMarque(p,settings?.pricingMode||"TTC").toFixed(1)+"%":"—"} — TVA: {(p.taxRate*100).toFixed(0)}% — {epicerie?"Type / origine":"Collection"}: {p.collection||"—"}</div>
     </div>}</>}
 
     {tab==="reception"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
         <h3 style={{fontSize:14,fontWeight:700,margin:0}}>Réception réassort</h3>
-        <Badge color={C.primary}>{batchItems.reduce((s,i)=>s+i.qty,0)} pièces — {batchItems.length} réf</Badge>
+        <Badge color={C.primary}>{batchItems.reduce((s,i)=>s+i.qty,0)} {piece}s — {batchItems.length} réf</Badge>
         <div style={{flex:1}}/>
         {/* Import d'un fichier de stock (ajout ou remplacement, par EAN/SKU) : la fenetre n'etait plus
             ouverte par aucun bouton depuis le passage de la Reception au scan en continu */}
@@ -297,7 +298,7 @@ function StockScreen(){
       {/* Summary + validate */}
       {batchItems.length>0&&<div style={{display:"flex",alignItems:"center",gap:12,padding:12,borderRadius:10,background:C.primaryLight,border:`1.5px solid ${C.primary}33`}}>
         <div style={{flex:1}}>
-          <div style={{fontSize:13,fontWeight:700,color:C.primary}}>{batchItems.reduce((s,i)=>s+i.qty,0)} pièces — {batchItems.length} référence{batchItems.length>1?"s":""}</div>
+          <div style={{fontSize:13,fontWeight:700,color:C.primary}}>{batchItems.reduce((s,i)=>s+i.qty,0)} {piece}s — {batchItems.length} référence{batchItems.length>1?"s":""}</div>
           <div style={{fontSize:10,color:C.textMuted}}>{batchSupplier?`Fournisseur: ${batchSupplier}`:"Aucun fournisseur renseigné"}</div></div>
         <Btn onClick={async()=>{
           setBatchSaving(true);
@@ -305,7 +306,7 @@ function StockScreen(){
               ...(epicerie&&i.dateLimite?{dateLimite:i.dateLimite,typeDate:i.typeDate||"DDM",lot:i.lot||""}:{})}));
             const res=await receiveBatchStock(payload,batchSupplier||"Non spécifié");
             const totalQty=batchItems.reduce((s,i)=>s+i.qty,0);
-            notify(`Réception validée: ${totalQty} pièces, ${batchItems.length} réf`,"success");
+            notify(`Réception validée: ${totalQty} ${piece}s, ${batchItems.length} réf`,"success");
             setBatchItems([]);setBatchSupplier("");
             if(batchScanRef.current)batchScanRef.current.focus();
           }catch(e){}finally{setBatchSaving(false);}
@@ -575,9 +576,9 @@ function StockScreen(){
             style={{width:"100%",padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit"}}>
             <option value="ean">Code-barres EAN</option>
             <option value="sku">Reference / SKU</option>
-            <option value="name_color_size">Nom produit + Couleur + Taille</option></select>
+            <option value="name_color_size">{epicerie?"Nom produit + Contenance":"Nom produit + Couleur + Taille"}</option></select>
           <div style={{fontSize:9,color:C.textLight,marginTop:3}}>Le champ utilise pour faire correspondre les lignes CSV avec les variantes existantes</div>
-          {csvStMatchField==="sku"&&<div style={{fontSize:9,color:C.warn,marginTop:3}}>La reference est commune a toutes les tailles d'un produit : ajoutez les colonnes Couleur et Taille pour viser la bonne variante.</div>}</div>
+          {csvStMatchField==="sku"&&<div style={{fontSize:9,color:C.warn,marginTop:3}}>{epicerie?"La reference est commune a toutes les contenances d'un produit : ajoutez la colonne Contenance pour viser la bonne.":"La reference est commune a toutes les tailles d'un produit : ajoutez les colonnes Couleur et Taille pour viser la bonne variante."}</div>}</div>
         <div data-tour="stock-csv-fichier" style={{textAlign:"center",padding:14,border:`2px dashed ${C.border}`,borderRadius:12,marginBottom:8}}>
           <Upload size={28} color={C.primary} style={{marginBottom:6}}/>
           <p style={{fontSize:11,color:C.textMuted,marginBottom:8}}>CSV avec colonnes correspondant au champ choisi + quantite</p>
@@ -592,8 +593,8 @@ function StockScreen(){
                 else if(["ean","ean13","barcode","codebarre","codebarres","gtin"].includes(hl))map[h]="ean";
                 else if(["quantity","quantite","qty","qte","stock","stockqty","enstock","quantiteenstock"].includes(hl))map[h]="stock";
                 else if(["nom","name","produit","product","designation","libelle","article","nomproduit"].includes(hl))map[h]="name";
-                else if(["couleur","color","colour","coloris"].includes(hl))map[h]="color";
-                else if(["taille","size","pointure","dimension"].includes(hl))map[h]="size";
+                else if(!epicerie&&["couleur","color","colour","coloris"].includes(hl))map[h]="color";
+                else if(["taille","size","pointure","dimension",...(epicerie?["contenance","poids","conditionnement","format"]:[])].includes(hl))map[h]="size";
                 else if(["supplier","fournisseur","source"].includes(hl))map[h]="supplier";});
               setCsvStMapping(map);setCsvStStep(1);}});}} style={{fontSize:11}}/></div></div>}
 
@@ -603,7 +604,7 @@ function StockScreen(){
           <div style={{fontSize:12,fontWeight:700}}>Associer les colonnes ({csvStData.length} lignes)</div>
           <div style={{display:"flex",gap:6,alignItems:"center"}}>
             <Badge color={csvStMode==="add"?C.primary:"#D97706"}>{csvStMode==="add"?"Ajout":"Remplacement"}</Badge>
-            <Badge color={C.info}>{csvStMatchField==="ean"?"EAN":csvStMatchField==="sku"?"SKU":"Nom+Couleur+Taille"}</Badge></div></div>
+            <Badge color={C.info}>{csvStMatchField==="ean"?"EAN":csvStMatchField==="sku"?"SKU":epicerie?"Nom+Contenance":"Nom+Couleur+Taille"}</Badge></div></div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:12}}>
           {csvStHeaders.map(h=>(<div key={h} style={{display:"flex",alignItems:"center",gap:6,padding:8,borderRadius:8,background:csvStMapping[h]?`${C.primary}08`:C.surfaceAlt,
             border:`1.5px solid ${csvStMapping[h]?C.primary+"30":C.border}`}}>
@@ -614,8 +615,8 @@ function StockScreen(){
               <option value="ean">EAN / Code-barres</option>
               <option value="sku">SKU / Reference</option>
               <option value="name">Nom produit</option>
-              <option value="color">Couleur</option>
-              <option value="size">Taille</option>
+              {!epicerie&&<option value="color">Couleur</option>}
+              <option value="size">{epicerie?"Contenance":"Taille"}</option>
               <option value="stock">Quantite / Stock</option>
               <option value="supplier">Fournisseur</option></select></div>))}</div>
         {/* Apercu premiere ligne */}
@@ -632,15 +633,15 @@ function StockScreen(){
             const matchField=csvStMatchField;
             if(matchField==="ean"&&!Object.values(csvStMapping).includes("ean")){notify("Associez une colonne EAN (mode matching EAN)","error");return;}
             if(matchField==="sku"&&!Object.values(csvStMapping).includes("sku")){notify("Associez une colonne SKU (mode matching SKU)","error");return;}
-            if(matchField==="name_color_size"&&(!Object.values(csvStMapping).includes("name")||!Object.values(csvStMapping).includes("color")||!Object.values(csvStMapping).includes("size"))){
-              notify("Associez les colonnes Nom, Couleur et Taille (mode matching Nom+Couleur+Taille)","error");return;}
+            if(matchField==="name_color_size"&&(!Object.values(csvStMapping).includes("name")||(!epicerie&&!Object.values(csvStMapping).includes("color"))||!Object.values(csvStMapping).includes("size"))){
+              notify(epicerie?"Associez les colonnes Nom et Contenance (mode matching Nom+Contenance)":"Associez les colonnes Nom, Couleur et Taille (mode matching Nom+Couleur+Taille)","error");return;}
             // Build preview
             const getF=(row,f)=>{const h=Object.entries(csvStMapping).find(([,v])=>v===f);return h?(row[h[0]]??"").toString().trim():"";};
             // Index construit UNE fois (catalogue ~50 000 variantes). En mode SKU, la reference est celle du
             // PRODUIT : Couleur/Taille departagent ses variantes (sinon ligne « a preciser »), cf. stockCsvMatch.js.
             const index=indexerVariantes(products,matchField);
             const rows=csvStData.map(row=>{
-              const ean=getF(row,"ean");const sku=getF(row,"sku");const name=getF(row,"name");const color=getF(row,"color");const size=getF(row,"size");
+              const ean=getF(row,"ean");const sku=getF(row,"sku");const name=getF(row,"name");const color=epicerie?SANS_COULEUR:getF(row,"color");const size=getF(row,"size");
               const stockVal=parseInt(getF(row,"stock"));const qty=isNaN(stockVal)?null:stockVal;const sup=getF(row,"supplier");
               // Matching
               const{match,ambigu}=trouverVariante(index,matchField,{ean,sku,name,color,size});
@@ -659,7 +660,7 @@ function StockScreen(){
           <div style={{display:"flex",gap:6}}>
             <Badge color="#059669">{csvStPreview.filter(r=>r.status==="found").length} trouves</Badge>
             <Badge color={C.danger}>{csvStPreview.filter(r=>r.status==="not_found").length} non trouves</Badge>
-            {csvStPreview.some(r=>r.status==="ambiguous")&&<Badge color={C.warn}>{csvStPreview.filter(r=>r.status==="ambiguous").length} a preciser (taille)</Badge>}
+            {csvStPreview.some(r=>r.status==="ambiguous")&&<Badge color={C.warn}>{csvStPreview.filter(r=>r.status==="ambiguous").length} a preciser ({epicerie?"contenance":"taille"})</Badge>}
             {csvStPreview.some(r=>r.status==="no_qty")&&<Badge color={C.warn}>{csvStPreview.filter(r=>r.status==="no_qty").length} sans qte</Badge>}</div></div>
         {csvStMode==="replace"&&<div style={{padding:8,background:"#FEF3C7",border:"1.5px solid #D97706",borderRadius:8,marginBottom:8,fontSize:10,color:"#92400E",display:"flex",alignItems:"center",gap:6}}>
           <AlertTriangle size={14} color="#D97706"/> Le stock existant sera ecrase par les valeurs du CSV pour les lignes trouvees.</div>}
@@ -678,7 +679,7 @@ function StockScreen(){
                 <td style={{padding:4,fontFamily:"monospace",textAlign:"center",fontWeight:700,color:csvStMode==="add"?C.primary:"#D97706"}}>{r.qty!==null?(csvStMode==="add"?`+${r.qty}`:r.qty):"—"}</td>
                 <td style={{padding:4,fontFamily:"monospace",textAlign:"center",fontWeight:700}}>
                   {r.newStock!==null?<span style={{color:r.diff>0?"#059669":r.diff<0?C.danger:C.text}}>{r.newStock} ({r.diff>0?"+":""}{r.diff})</span>:"—"}</td>
-                <td style={{padding:4}}>{r.status==="found"?<Badge color="#059669">OK</Badge>:r.status==="no_qty"?<Badge color={C.warn}>Sans qte</Badge>:r.status==="ambiguous"?<span title={`${r.ambigu} tailles/couleurs pour cette reference : associez les colonnes Couleur et Taille`}><Badge color={C.warn}>Preciser taille</Badge></span>:<Badge color={C.danger}>Non trouve</Badge>}</td>
+                <td style={{padding:4}}>{r.status==="found"?<Badge color="#059669">OK</Badge>:r.status==="no_qty"?<Badge color={C.warn}>Sans qte</Badge>:r.status==="ambiguous"?<span title={epicerie?`${r.ambigu} contenances pour cette reference : associez la colonne Contenance`:`${r.ambigu} tailles/couleurs pour cette reference : associez les colonnes Couleur et Taille`}><Badge color={C.warn}>{epicerie?"Preciser contenance":"Preciser taille"}</Badge></span>:<Badge color={C.danger}>Non trouve</Badge>}</td>
               </tr>);})}</tbody></table></div>
         <div style={{display:"flex",gap:6}}>
           <Btn variant="outline" onClick={()=>setCsvStStep(1)} style={{flex:1}}>Retour</Btn>
@@ -744,17 +745,17 @@ function StockScreen(){
           <input type="number" min="1" value={l.quantity} onChange={e=>{const q=Math.max(1,parseInt(e.target.value)||1);setTrLines(prev=>prev.map(x=>x.variantId===l.variantId?{...x,quantity:q}:x));}}
             style={{width:56,padding:5,borderRadius:6,border:`1.5px solid ${l.quantity>l.stock?C.danger:C.border}`,fontSize:12,textAlign:"center",fontFamily:"inherit"}}/>
           <button onClick={()=>setTrLines(prev=>prev.filter(x=>x.variantId!==l.variantId))} style={{border:"none",background:"none",cursor:"pointer",color:C.danger,padding:4}}><Trash2 size={14}/></button></div>))}
-        <div style={{display:"flex",justifyContent:"space-between",padding:"8px 10px",background:C.surfaceAlt,fontWeight:700,fontSize:12}}><span>Total</span><span>{trTotal} pièce{trTotal>1?"s":""}</span></div></div>}
+        <div style={{display:"flex",justifyContent:"space-between",padding:"8px 10px",background:C.surfaceAlt,fontWeight:700,fontSize:12}}><span>Total</span><span>{trTotal} {piece}{trTotal>1?"s":""}</span></div></div>}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
         <div data-tour="trf-destination"><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>DESTINATION *</label>
           {autresMagasins.length>0&&<select value={trCible} onChange={e=>setTrCible(e.target.value)} style={{width:"100%",padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit",marginBottom:6}}>
             <option value="">Autre destination (site web, dépôt…) — sortie seule</option>
             {autresMagasins.map(st=>(<option key={st.id} value={st.id}>Magasin {st.name} — stock ajouté à l'arrivée</option>))}</select>}
           {!trCible&&<Input value={trDest} onChange={e=>setTrDest(e.target.value)} placeholder="Site web, Dépôt, autre enseigne…" style={{height:36}}/>}
-          {trCible&&<div style={{fontSize:10,color:"#059669",fontWeight:600}}>Les pièces seront retirées d'ici ET ajoutées au stock du magasin destinataire.</div>}</div>
+          {trCible&&<div style={{fontSize:10,color:"#059669",fontWeight:600}}>{epicerie?"Les articles seront retirés d'ici ET ajoutés":"Les pièces seront retirées d'ici ET ajoutées"} au stock du magasin destinataire.</div>}</div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>RÉFÉRENCE / MOTIF *</label>
           <Input data-tour="trf-reference" value={trRef} onChange={e=>setTrRef(e.target.value)} placeholder="N° bon, motif du transfert…" style={{height:36}}/></div></div>
-      <Btn onClick={trSubmit} data-tour="trf-valider" disabled={trBusy} style={{width:"100%",height:44,background:C.info}}><Printer size={15}/> {trBusy?"Transfert en cours…":`Valider le transfert et imprimer (${trTotal} pièce${trTotal>1?"s":""})`}</Btn>
+      <Btn onClick={trSubmit} data-tour="trf-valider" disabled={trBusy} style={{width:"100%",height:44,background:C.info}}><Printer size={15}/> {trBusy?"Transfert en cours…":`Valider le transfert et imprimer (${trTotal} ${piece}${trTotal>1?"s":""})`}</Btn>
       <div data-tour="trf-historique" style={{marginTop:18,fontSize:12,fontWeight:700,marginBottom:8}}>Historique des bons de transfert</div>
       {trHist.length===0&&<div style={{color:C.textLight,fontSize:11}}>Aucun bon de transfert</div>}
       {trHist.map(t=>(<div key={t.number} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 4px",borderBottom:`1px solid ${C.border}`,fontSize:11}}>
@@ -817,7 +818,7 @@ function CoffretsTab({products,notify,refreshProducts}){
   useEffect(()=>{if(!sel)return;setLignes((compos||[]).filter(c=>c.product_id===sel).map(c=>({variant_id:c.variant_id,quantite:c.quantite})));
     setModifie(false);setVarCoffret(products.find(p=>p.id===sel)?.variants?.[0]?.id||"");},[sel,compos]);// eslint-disable-line react-hooks/exhaustive-deps
   const possibles=coffretsPossibles(lignes,stockDe);
-  const unite=(p)=>venduAuPoids(p)?"g":"pièce(s)";
+  const unite=(p)=>venduAuPoids(p)?"g":"unité(s)";
   const ajouter=()=>{const n=parseInt(ajQ,10);if(!ajV||!(n>0))return;
     if(products.find(p=>p.id===sel)?.variants?.some(v=>v.id===ajV)){notify("Un coffret ne peut pas se contenir lui-même","warn");return;}
     setLignes(prev=>{const i=prev.findIndex(l=>l.variant_id===ajV);if(i>=0){const n2=[...prev];n2[i]={...n2[i],quantite:n2[i].quantite+n};return n2;}return[...prev,{variant_id:ajV,quantite:n}];});

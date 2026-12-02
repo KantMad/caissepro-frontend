@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { TUTORIELS, FICHES, THEMES } from "./tutoriels.js";
+import { TUTORIELS, FICHES, THEMES, pourInstance, selonMetier } from "./tutoriels.js";
 
 const SRC = path.resolve(__dirname, "..");
 function fichiers(dir) {
@@ -56,6 +56,22 @@ describe("contenu de l'aide", () => {
       if (f.si) expect(["epicerie", "textile", "tit"], f.id).toContain(f.si);
     }
     expect(THEMES.length).toBeGreaterThan(0);
+  });
+  // Happy Blue Tea (épicerie) : « rien qui touche au textile ». Les couleurs de l'interface (thème,
+  // écran client, image de marque) ne sont pas du vocabulaire textile.
+  it("métier épicerie : aucun vocabulaire textile dans les textes affichés", () => {
+    const s = { metier: "epicerie", titEnabled: true };
+    const TEXTILE = /(?<!\p{L})(tailles?|couleurs?|coloris|robes?|chinos?|pantalons?|jeans?|t-shirts?|vêtements?|retouches?|tenues?|prestataires?|ourlets?|textile|collections?)(?!\p{L})/iu;
+    const INTERFACE = /couleurs? (de l'interface|de la caisse|de l'écran|du thème|de marque|des boutons|principale|d'accent|de fond)|couleur (de l'écran|de fond)|tailles? (des|de vos|d'une) étiquettes?|^Taille, contenu/giu;
+    const COULEURS_INTERFACE = new Set(["reglages-ecran2", "ecran-client-ecran-2", "reglages-marque-categories"]); // thème, écran client
+    const textes = [...pourInstance(TUTORIELS, s).map(t => [t.id, t.titre, t.resume, ...t.etapes.map(e => e.texte)]),
+      ...pourInstance(FICHES, s).map(f => [f.id, f.title, f.desc, ...f.steps])];
+    const fautes = textes.filter(([id]) => !COULEURS_INTERFACE.has(id))
+      .flatMap(([id, ...l]) => l.filter(x => TEXTILE.test(String(x).replace(INTERFACE, ""))).map(x => `${id} : ${x}`));
+    expect(fautes).toEqual([]);
+  });
+  it("métier textile : textes inchangés (variantes épicerie ignorées)", () => {
+    for (const x of [...TUTORIELS, ...FICHES]) expect(selonMetier(x, { metier: "textile" })).toBe(x);
   });
   it("aucune mention de gestlog (outil interne MCS)", () => {
     const tout = JSON.stringify([TUTORIELS, FICHES]).toLowerCase();
