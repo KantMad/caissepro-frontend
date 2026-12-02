@@ -11,6 +11,7 @@ import { sortSizes } from "./_shared.js";
 import VentesClassement from "./VentesClassement.jsx";
 import { affStock, venduAuPoids, quantiteValorisee, estEpicerie, etatLot, joursRestants, libelleDate, coffretsPossibles } from "../metier.js";
 import { detailVariante } from "../lib/formatters.js";
+import { indexerVariantes, trouverVariante } from "../stockCsvMatch.js";
 
 // Catalogue importe (gestlog/TIO : ~50 000 variantes chez MCS) : une liste deroulante de
 // 10 000 articles ou un tableau de 50 000 lignes figeait la tablette (Inventaire : 20 s a
@@ -590,7 +591,8 @@ function StockScreen(){
             <option value="ean">Code-barres EAN</option>
             <option value="sku">Reference / SKU</option>
             <option value="name_color_size">Nom produit + Couleur + Taille</option></select>
-          <div style={{fontSize:9,color:C.textLight,marginTop:3}}>Le champ utilise pour faire correspondre les lignes CSV avec les variantes existantes</div></div>
+          <div style={{fontSize:9,color:C.textLight,marginTop:3}}>Le champ utilise pour faire correspondre les lignes CSV avec les variantes existantes</div>
+          {csvStMatchField==="sku"&&<div style={{fontSize:9,color:C.warn,marginTop:3}}>La reference est commune a toutes les tailles d'un produit : ajoutez les colonnes Couleur et Taille pour viser la bonne variante.</div>}</div>
         <div data-tour="stock-csv-fichier" style={{textAlign:"center",padding:14,border:`2px dashed ${C.border}`,borderRadius:12,marginBottom:8}}>
           <Upload size={28} color={C.primary} style={{marginBottom:6}}/>
           <p style={{fontSize:11,color:C.textMuted,marginBottom:8}}>CSV avec colonnes correspondant au champ choisi + quantite</p>
@@ -647,24 +649,19 @@ function StockScreen(){
               notify("Associez les colonnes Nom, Couleur et Taille (mode matching Nom+Couleur+Taille)","error");return;}
             // Build preview
             const getF=(row,f)=>{const h=Object.entries(csvStMapping).find(([,v])=>v===f);return h?(row[h[0]]??"").toString().trim():"";};
-            // Index construit UNE fois : avant, chaque ligne reparcourait les ~50 000 variantes du
-            // catalogue MCS (1 767 lignes -> ~90 millions de comparaisons, tablette figee).
-            const cleNcs=(n,c,t)=>`${n.toLowerCase().trim()}|${c.toLowerCase().trim()}|${t.toLowerCase().trim()}`;
-            const index=new Map();
-            for(const p of products){for(const v of (p.variants||[])){
-              const k=matchField==="ean"?(v.ean||"").toLowerCase():matchField==="sku"?(p.sku||"").toLowerCase():cleNcs(p.name||"",v.color||"",v.size||"");
-              if(k&&!index.has(k))index.set(k,{product:p,variant:v});}}
+            // Index construit UNE fois (catalogue ~50 000 variantes). En mode SKU, la reference est celle du
+            // PRODUIT : Couleur/Taille departagent ses variantes (sinon ligne « a preciser »), cf. stockCsvMatch.js.
+            const index=indexerVariantes(products,matchField);
             const rows=csvStData.map(row=>{
               const ean=getF(row,"ean");const sku=getF(row,"sku");const name=getF(row,"name");const color=getF(row,"color");const size=getF(row,"size");
               const stockVal=parseInt(getF(row,"stock"));const qty=isNaN(stockVal)?null:stockVal;const sup=getF(row,"supplier");
               // Matching
-              const cle=matchField==="ean"?ean.toLowerCase():matchField==="sku"?sku.toLowerCase():(name&&color&&size?cleNcs(name,color,size):"");
-              const match=(cle&&index.get(cle))||null;
+              const{match,ambigu}=trouverVariante(index,matchField,{ean,sku,name,color,size});
               const currentStock=match?match.variant.stock:null;
               const newStock=match&&qty!==null?(csvStMode==="add"?currentStock+qty:qty):null;
               const diff=match&&newStock!==null?newStock-currentStock:null;
               return{ean,sku,name:name||match?.product.name||"",color:color||match?.variant.color||"",size:size||match?.variant.size||"",
-                qty,supplier:sup,match,currentStock,newStock,diff,status:match?(qty!==null?"found":"no_qty"):"not_found"};});
+                qty,supplier:sup,match,ambigu,currentStock,newStock,diff,status:match?(qty!==null?"found":"no_qty"):ambigu?"ambiguous":"not_found"};});
             setCsvStPreview(rows);setCsvStStep(2);}}
             style={{flex:2,height:36,background:C.primary}}><Search size={12}/> Analyser et previsualiser</Btn></div></div>}
 
@@ -675,6 +672,7 @@ function StockScreen(){
           <div style={{display:"flex",gap:6}}>
             <Badge color="#059669">{csvStPreview.filter(r=>r.status==="found").length} trouves</Badge>
             <Badge color={C.danger}>{csvStPreview.filter(r=>r.status==="not_found").length} non trouves</Badge>
+            {csvStPreview.some(r=>r.status==="ambiguous")&&<Badge color={C.warn}>{csvStPreview.filter(r=>r.status==="ambiguous").length} a preciser (taille)</Badge>}
             {csvStPreview.some(r=>r.status==="no_qty")&&<Badge color={C.warn}>{csvStPreview.filter(r=>r.status==="no_qty").length} sans qte</Badge>}</div></div>
         {csvStMode==="replace"&&<div style={{padding:8,background:"#FEF3C7",border:"1.5px solid #D97706",borderRadius:8,marginBottom:8,fontSize:10,color:"#92400E",display:"flex",alignItems:"center",gap:6}}>
           <AlertTriangle size={14} color="#D97706"/> Le stock existant sera ecrase par les valeurs du CSV pour les lignes trouvees.</div>}
@@ -693,7 +691,7 @@ function StockScreen(){
                 <td style={{padding:4,fontFamily:"monospace",textAlign:"center",fontWeight:700,color:csvStMode==="add"?C.primary:"#D97706"}}>{r.qty!==null?(csvStMode==="add"?`+${r.qty}`:r.qty):"—"}</td>
                 <td style={{padding:4,fontFamily:"monospace",textAlign:"center",fontWeight:700}}>
                   {r.newStock!==null?<span style={{color:r.diff>0?"#059669":r.diff<0?C.danger:C.text}}>{r.newStock} ({r.diff>0?"+":""}{r.diff})</span>:"—"}</td>
-                <td style={{padding:4}}>{r.status==="found"?<Badge color="#059669">OK</Badge>:r.status==="no_qty"?<Badge color={C.warn}>Sans qte</Badge>:<Badge color={C.danger}>Non trouve</Badge>}</td>
+                <td style={{padding:4}}>{r.status==="found"?<Badge color="#059669">OK</Badge>:r.status==="no_qty"?<Badge color={C.warn}>Sans qte</Badge>:r.status==="ambiguous"?<span title={`${r.ambigu} tailles/couleurs pour cette reference : associez les colonnes Couleur et Taille`}><Badge color={C.warn}>Preciser taille</Badge></span>:<Badge color={C.danger}>Non trouve</Badge>}</td>
               </tr>);})}</tbody></table></div>
         <div style={{display:"flex",gap:6}}>
           <Btn variant="outline" onClick={()=>setCsvStStep(1)} style={{flex:1}}>Retour</Btn>
