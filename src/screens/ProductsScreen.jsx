@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Trash2, Plus, Download, Save, Upload, Zap, ScanLine, Edit, X, Camera, Image } from "lucide-react";
+import { Trash2, Plus, Download, Save, Upload, Zap, ScanLine, Edit, X, Camera, Image, RotateCcw } from "lucide-react";
 import * as API from "../api.js";
 import { DEFAULT_TVA_RATES, C } from "../constants.jsx";
 import { norm, printBarcodeLabels } from "../utils.jsx";
@@ -36,6 +36,13 @@ function ProductsScreen(){
   const[editModal,setEditModal]=useState(null);
   const[addVarModal,setAddVarModal]=useState(null);
   const[confirmDel,setConfirmDel]=useState(null);
+  // Produits supprimes (retires du catalogue, gardes pour les anciens tickets) : liste + « Remettre au catalogue »
+  const[supprimes,setSupprimes]=useState(null);const[reactivation,setReactivation]=useState(null);
+  const ouvrirSupprimes=async()=>{setSupprimes([]);try{setSupprimes(await API.products.supprimes()||[]);}catch(e){notify("Erreur: "+e.message,"error");setSupprimes(null);}};
+  const reactiver=async(prod)=>{setReactivation(prod.id);
+    try{await API.products.reactiver(prod.id);addAudit("PRODUCT",`Remis au catalogue: ${prod.name} (${prod.sku||"—"})`);
+      setSupprimes(l=>(l||[]).filter(x=>x.id!==prod.id));await refreshProducts();notify(`« ${prod.name} » est de retour dans le catalogue`,"success");}
+    catch(e){notify("Erreur: "+e.message,"error");}finally{setReactivation(null);}};
   const[np,setNp]=useState(npVide);
   const[nv,setNv]=useState({color:"",colorCode:"",size:"",ean:"",stock:"",stockAlert:"5"});
   const[ep,setEp]=useState({});
@@ -65,6 +72,7 @@ function ProductsScreen(){
           if(count>0){await refreshProducts();notify(`${count} produit(s) réordonné(s)`,"success");}
           else notify("Tous les produits sont déjà dans le bon ordre","info");
         }} data-tour="produits-reordonner" style={{fontSize:11,color:C.info,borderColor:C.info+"44"}}><Zap size={12}/> Réordonner tailles</Btn>}
+        {p().canCreateProduct&&<Btn variant="outline" data-tour="produits-supprimes" onClick={ouvrirSupprimes} style={{fontSize:11}}><RotateCcw size={12}/> Supprimés</Btn>}
         {p().canCreateProduct&&<Btn data-tour="produits-nouveau" onClick={()=>{setNp(npVide());setCreateModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau</Btn>}</div></div>
     <Input data-tour="produits-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par nom ou SKU…" style={{marginBottom:12,height:36,maxWidth:300}}/>
     <div style={{background:C.surface,borderRadius:14,border:`1.5px solid ${C.border}`,overflow:"hidden"}}>
@@ -180,7 +188,17 @@ function ProductsScreen(){
 
     {/* Delete confirmation */}
     <ConfirmDialog open={!!confirmDel} onClose={()=>setConfirmDel(null)} onConfirm={()=>{if(confirmDel)deleteProduct(confirmDel.id);}}
-      title="Supprimer ce produit ?" message={`Êtes-vous sûr de supprimer "${confirmDel?.name}" (${confirmDel?.sku}) ? Cette action est irréversible. Le stock doit être à 0.`}/>
+      title="Supprimer ce produit ?" message={`Retirer "${confirmDel?.name}" (${confirmDel?.sku}) du catalogue ? Il disparaît de la vente, des recherches et du scan ; les anciens tickets restent intacts. Le stock doit être à 0. Vous pourrez le remettre avec le bouton « Supprimés ».`}/>
+
+    {/* Produits supprimes : remise au catalogue */}
+    <Modal open={supprimes!==null} onClose={()=>setSupprimes(null)} title="Produits supprimés" wide>
+      <div style={{fontSize:11,color:C.textMuted,marginBottom:10}}>Produits retirés du catalogue. « Remettre au catalogue » les rend de nouveau vendables, avec leurs tailles/couleurs (stock à 0).</div>
+      {supprimes&&supprimes.length===0&&<div style={{textAlign:"center",padding:20,color:C.textLight}}>Aucun produit supprimé</div>}
+      <div style={{maxHeight:420,overflowY:"auto"}}>{(supprimes||[]).map((x,i)=>(<div key={x.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 4px",borderBottom:`1px solid ${C.border}`}}>
+        <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:12}}>{x.name}</div>
+          <div style={{fontSize:10,color:C.textMuted}}>{x.sku||"—"}{x.category?` · ${x.category}`:""} · {x.variantes} déclinaison(s){x.updated_at?` · retiré le ${new Date(x.updated_at).toLocaleDateString("fr-FR")}`:""}</div></div>
+        <Btn data-tour={i===0?"produits-reactiver":undefined} variant="outline" disabled={reactivation===x.id} onClick={()=>reactiver(x)} style={{fontSize:11,color:C.primary,borderColor:C.primary+"44"}}><RotateCcw size={12}/> Remettre au catalogue</Btn></div>))}</div>
+    </Modal>
 
     {/* Create product modal */}
     <Modal open={createModal} onClose={()=>setCreateModal(false)} title="Nouveau produit" wide>
@@ -207,7 +225,11 @@ function ProductsScreen(){
         <div><label style={{fontSize:9,color:C.textMuted}}>EAN</label><Input value={nv.ean} placeholder="Vide = code interne généré" onChange={e=>setNv(v=>({...v,ean:e.target.value}))}/></div>
         <div><label style={{fontSize:9,color:C.textMuted}}>{np.poidsRefG?"STOCK (g)":"STOCK"}</label><Input type="number" value={nv.stock} onChange={e=>setNv(v=>({...v,stock:e.target.value}))}/></div>
         <div><label style={{fontSize:9,color:C.textMuted}}>{np.poidsRefG?"ALERTE (g)":"ALERTE"}</label><Input type="number" value={nv.stockAlert} onChange={e=>setNv(v=>({...v,stockAlert:e.target.value}))}/></div></div>
-      <Btn onClick={()=>{if(np.name&&np.sku&&np.price){
+      <Btn onClick={()=>{
+        // Avant : rien ne se passait (sans message) quand un champ obligatoire manquait.
+        const manque=[!String(np.name||"").trim()&&"Nom",!String(np.sku||"").trim()&&"SKU",!np.price&&"Prix de vente"].filter(Boolean);
+        if(manque.length){notify(`À remplir avant de créer : ${manque.join(", ")}`,"error");return;}
+        {
         addProduct({name:np.name,sku:np.sku,price:parseFloat(np.price),costPrice:parseFloat(np.costPrice)||0,
           taxRate:parseFloat(np.taxRate),category:np.category,subcategory:(np.subcategory||"").trim(),collection:np.collection,poidsRefG:parseInt(np.poidsRefG)||null,
           ...(epi&&np.poidsRefG&&codeBalanceEnvoye(np.codeBalance)?{codeBalance:codeBalanceEnvoye(np.codeBalance)}:{}),

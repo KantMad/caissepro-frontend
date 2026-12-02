@@ -389,7 +389,22 @@ export const TUTORIELS = [
       "produit obsolete", "plus vendu", "archiver"],
     etapes: [
       OUVRIR_PRODUITS,
-      { cible: "produits-supprimer", texte: "« Supprimer » retire l'article de la caisse, des recherches et du scan, après confirmation. Le stock total doit être à 0 (sinon, faites d'abord un ajustement). Les anciens tickets restent intacts." },
+      { cible: "produits-supprimer", texte: "« Supprimer » retire l'article de la caisse, des recherches et du scan, après confirmation. Le stock total doit être à 0 (sinon, faites d'abord un ajustement). Les anciens tickets restent intacts, et le bouton « Supprimés » permet de le remettre au catalogue." },
+    ],
+  },
+  {
+    id: "produit-reactiver",
+    titre: "Remettre au catalogue un produit supprimé",
+    mode: "gestion",
+    icone: "♻️",
+    droit: "canCreateProduct",
+    resume: "Retrouver un article supprimé par erreur et le rendre de nouveau vendable.",
+    motsCles: ["reactiver produit", "restaurer produit", "annuler suppression", "produit supprime", "remettre en vente",
+      "recuperer article", "produit disparu", "supprime par erreur", "reference deja utilisee"],
+    etapes: [
+      OUVRIR_PRODUITS,
+      { cible: "produits-supprimes", action: "clic", texte: "Cliquez sur « Supprimés » : la liste des produits retirés du catalogue s'ouvre." },
+      { cible: "produits-reactiver", texte: "« Remettre au catalogue » sur la ligne voulue : le produit revient avec ses tailles/couleurs, stock à 0. Faites ensuite une réception pour le réapprovisionner." },
     ],
   },
   {
@@ -982,14 +997,15 @@ export const FICHES = [
     mode: "gestion",
     icon: "❌",
     title: "Supprimer un produit",
-    desc: "Retirer un article du catalogue.",
+    desc: "Retirer un article du catalogue (et le remettre si besoin).",
     tutoriel: "produit-supprimer",
     steps: [
       "Produits → « Supprimer » sur la ligne (ou dans la fiche, bouton rouge « Supprimer »), puis confirmez.",
       "⚠️ Le stock total doit être à 0, sinon : « Impossible: stock restant > 0 ». Faites d'abord un ajustement (Stock → Ajustement).",
       "Le produit disparaît de la caisse, des recherches et du scan.",
       "✅ Les anciens tickets qui le contiennent restent intacts et lisibles (ils sont définitifs).",
-      "Il n'y a pas de bouton « désactiver » : pour garder un article sans le vendre, laissez son stock à 0.",
+      "✅ Supprimé par erreur ? Produits → « Supprimés » → « Remettre au catalogue » : il revient avec ses tailles/couleurs (stock à 0).",
+      "✅ Message « Référence déjà utilisée (produit supprimé) » en créant un produit : remettez plutôt l'ancien au catalogue.",
     ],
   },
   {

@@ -23,6 +23,14 @@ describe("recherche dans l'aide", () => {
     expect(ids("réimprimer un ticket")[0]).toBe("reimprimer");
     expect(ids("ajouter une vendeuse")[0]).toBe("utilisateur");
   });
+  it("fautes de frappe tolérées (lettres inversées, oubliées, en trop)", () => {
+    expect(ids("Comment faire une pormo ?")).toContain("promo");
+    expect(ids("inventiare")[0]).toBe("inventaire");
+    expect(ids("etiqettes")[0]).toBe("etiquettes");
+    expect(ids("remboursser un client")[0]).toBe("retour");
+    expect(ids("payer en especes")[0]).toBe("payer-especes");
+    expect(ids("xqzt")).toEqual([]);
+  });
   it("les mots vides seuls ne trouvent rien", () => {
     expect(motsRecherche("comment je fais pour")).toEqual([]);
     expect(ids("comment faire")).toEqual([]);

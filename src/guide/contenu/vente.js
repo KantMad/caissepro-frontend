@@ -53,7 +53,7 @@ export const TUTORIELS = [
   },
   {
     id: "payer-especes",
-    titre: "Encaisser en espèces et rendre la monnaie",
+    titre: "Payer en espèces (rendu de monnaie)",
     mode: "caisse",
     icone: "💶",
     resume: "Saisir la somme donnée par le client : la caisse calcule le rendu.",

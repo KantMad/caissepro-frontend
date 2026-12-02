@@ -99,6 +99,9 @@ export const products = {
   create: (data) => api('/api/products', { method: 'POST', body: JSON.stringify(data) }),
   update: (id, data) => api(`/api/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   remove: (id) => api(`/api/products/${id}`, { method: 'DELETE' }),
+  // Produits retires du catalogue (suppression logique) et remise au catalogue
+  supprimes: () => api('/api/products/supprimes'),
+  reactiver: (id) => api(`/api/products/${id}/reactiver`, { method: 'POST' }),
   duplicate: (id) => api(`/api/products/${id}/duplicate`, { method: 'POST' }),
   addVariant: (id, data) => api(`/api/products/${id}/variants`, { method: 'POST', body: JSON.stringify(data) }),
   removeVariant: (id, variantId) => api(`/api/products/${id}/variants/${variantId}`, { method: 'DELETE' }),

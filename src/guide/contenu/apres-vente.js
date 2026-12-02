@@ -268,7 +268,7 @@ export const TUTORIELS = [
   // ───────────── CLÔTURE ─────────────
   {
     id: "cloture",
-    titre: "Fermer la caisse : clôture de la journée (Z)",
+    titre: "Clôturer la journée (Z) et fermer la caisse",
     mode: "caisse",
     icone: "🔐",
     droit: "canCloseZ",

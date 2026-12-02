@@ -70,6 +70,26 @@ export const motsRecherche = (q) => normaliser(q).split(" ").filter(m => m && !M
 
 const correspond = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
 
+// Fautes de frappe : « pormo » → promo, « inventiare » → inventaire, « etiqettes » → étiquettes.
+// Distance d'édition (lettres inversées comptées 1) ≤ 1 dès 4 lettres, ≤ 2 dès 8 lettres.
+export function distance(a, b, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    const c = a[i - 1] === b[j - 1] ? 0 : 1;
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+const proche = (q, w) => {
+  if (q.length < 4 || w.length < 4) return false;
+  const tol = q.length >= 8 ? 2 : 1;
+  // compare aussi au début du mot (« promo » dans « promotion »)
+  return distance(q, w, tol) <= tol || (w.length > q.length && distance(q, w.slice(0, q.length), tol) <= tol);
+};
+
 // Score d'une liste de champs pondérés { texte, poids } pour les mots de la requête.
 function scorer(mots, champs) {
   if (!mots.length) return 0;
@@ -78,11 +98,17 @@ function scorer(mots, champs) {
   for (const q of mots) {
     let meilleur = 0;
     for (const s of sacs) if (s.poids > meilleur && s.mots.some(w => correspond(q, w))) meilleur = s.poids;
+    // Pas trouvé tel quel : on tente avec une faute de frappe (un peu moins de points).
+    if (!meilleur) for (const s of sacs) if (s.poids * 0.8 > meilleur && s.mots.some(w => proche(q, w))) meilleur = s.poids * 0.8;
     if (meilleur) { total += meilleur; trouves++; }
   }
   if (!trouves) return 0;
+  // Départage des ex æquo (moins d'un point) : titre court qui colle à la question
+  // (« Client » devant « CB déjà passée… le client »).
+  const titre = normaliser(champs[0].texte).split(" ").filter(w => w && !MOTS_VIDES.has(w)).map(racine);
+  const couverture = titre.length ? titre.filter(w => mots.some(q => correspond(q, w))).length / titre.length : 0;
   // Bonus quand TOUS les mots de la question sont trouvés ; pénalité sinon.
-  return total * (trouves === mots.length ? 1.5 : trouves / mots.length);
+  return total * (trouves === mots.length ? 1.5 : trouves / mots.length) + 0.6 * couverture;
 }
 
 export function chercherTutoriels(q, tutoriels = TUTORIELS) {

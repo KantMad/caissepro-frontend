@@ -78,7 +78,6 @@ function StockScreen(){
       return{...p,totalStock,totalValue:quantiteValorisee(p,totalStock)*coutHT(p),daysSinceLastSale};})
       .filter(p=>p.totalStock>0).sort((a,b)=>b.daysSinceLastSale-a.daysSinceLastSale||b.totalValue-a.totalValue);
   },[derniereVente,products,stockAging,settings?.pricingMode]);// eslint-disable-line react-hooks/exhaustive-deps
-  const[rcModal,setRcModal]=useState(false);const[rcProd,setRcProd]=useState("");const[rcVar,setRcVar]=useState("");const[rcQty,setRcQty]=useState("");const[rcSup,setRcSup]=useState("");
   // Batch reception state
   const[batchItems,setBatchItems]=useState([]);const[batchSupplier,setBatchSupplier]=useState("");const[batchSaving,setBatchSaving]=useState(false);
   const batchScanRef=useRef(null);const batchLastScan=useRef(0);
@@ -124,7 +123,7 @@ function StockScreen(){
       setInvCounts(c);setInvVu(vu);}).catch(()=>{});
     return()=>{annule=true;invEnvoyer();};},[tab]);// eslint-disable-line react-hooks/exhaustive-deps
   const[rechDef,setRechDef]=useState("");const[rechDefAdj,setRechDefAdj]=useState("");const[rechTr,setRechTr]=useState("");
-  const[stSearchMatrix,setStSearchMatrix]=useState("");const[stSearchReceipt,setStSearchReceipt]=useState("");const[stSearchAdj,setStSearchAdj]=useState("");
+  const[stSearchMatrix,setStSearchMatrix]=useState("");const[stSearchAdj,setStSearchAdj]=useState("");
   const[csvStockModal,setCsvStockModal]=useState(false);const[csvStStep,setCsvStStep]=useState(0);const[csvStData,setCsvStData]=useState([]);const[csvStHeaders,setCsvStHeaders]=useState([]);const[csvStMapping,setCsvStMapping]=useState({});const[csvStPreview,setCsvStPreview]=useState([]);
   const[csvStMode,setCsvStMode]=useState("add");// "add" = ajouter au stock, "replace" = remplacer
   const[csvStMatchField,setCsvStMatchField]=useState("ean");// champ de matching: ean, sku, name_color_size
@@ -365,7 +364,7 @@ function StockScreen(){
           <td data-label="Qté" style={{padding:6,fontWeight:700,color:m.qty>0?"#059669":C.danger}}>{m.qty>0?"+":""}{m.qty}</td>
           <td data-label="Réf" style={{padding:6,color:C.textMuted,fontSize:9}}>{m.ref}</td>
           <td data-label="User" style={{padding:6,color:C.textMuted}}>{m.user}</td></tr>))}</tbody></table>
-      {stockMoves.length===0&&<div style={{textAlign:"center",padding:20,color:C.textLight}}>Aucun mouvement</div>}
+      {mouvementsAffiches.length===0&&<div style={{textAlign:"center",padding:20,color:C.textLight}}>Aucun mouvement</div>}
     </div>}
 
     {tab==="ventes"&&<VentesClassement/>}
@@ -555,20 +554,6 @@ function StockScreen(){
         data-tour="inv-valider" style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> Valider l'inventaire</Btn>
     </div>}
 
-    {/* Stock receipt modal */}
-    <Modal open={rcModal} onClose={()=>setRcModal(false)} title="Réception de marchandise">
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>
-        <div style={{display:"flex",gap:6,justifyContent:"flex-end"}}><Btn variant="outline" onClick={ouvrirImportCsv} style={{fontSize:10,padding:"4px 10px"}}><Upload size={11}/> Import CSV stock</Btn></div>
-        <Input value={stSearchReceipt} onChange={e=>setStSearchReceipt(e.target.value)} placeholder="Rechercher produit..." style={{height:28,fontSize:10,padding:"2px 8px"}}/>
-        <select value={rcProd} onChange={e=>{setRcProd(e.target.value);setRcVar("");}} style={{padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
-          <option value="">Sélectionner un produit</option>{optionsProduits(filtrerProduits(products,stSearchReceipt,rcProd))}</select>
-        {rcProd&&<select value={rcVar} onChange={e=>setRcVar(e.target.value)} style={{padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
-          <option value="">Variante</option>{products.find(x=>x.id===rcProd)?.variants.map(v=>(<option key={v.id} value={v.id}>{detailVariante(v.color,v.size)||"—"} (stock: {affStock(products.find(x=>x.id===rcProd),v.stock)})</option>))}</select>}
-        <Input type="number" value={rcQty} onChange={e=>setRcQty(e.target.value)} placeholder="Quantité reçue"/>
-        <Input value={rcSup} onChange={e=>setRcSup(e.target.value)} placeholder="Fournisseur"/></div>
-      <Btn onClick={()=>{if(rcProd&&rcVar&&rcQty){receiveStock(rcProd,rcVar,parseInt(rcQty),rcSup||"Non spécifié");setRcModal(false);setRcQty("");setRcSup("");}}}
-        style={{width:"100%",height:40,background:C.primary}}><Upload size={14}/> Enregistrer la réception</Btn></Modal>
-
     {/* CSV Stock Import Modal — matching configurable + mode add/replace */}
     <Modal open={csvStockModal} onClose={()=>{setCsvStockModal(false);setCsvStStep(0);setCsvStResult(null);}} title="Import CSV stock" wide>
       {/* STEP 0: Upload + config */}
@@ -596,7 +581,9 @@ function StockScreen(){
         <div data-tour="stock-csv-fichier" style={{textAlign:"center",padding:14,border:`2px dashed ${C.border}`,borderRadius:12,marginBottom:8}}>
           <Upload size={28} color={C.primary} style={{marginBottom:6}}/>
           <p style={{fontSize:11,color:C.textMuted,marginBottom:8}}>CSV avec colonnes correspondant au champ choisi + quantite</p>
-          <input type="file" accept=".csv,.txt,.xls,.xlsx" onChange={e=>{const file=e.target.files[0];if(!file)return;
+          <input type="file" accept=".csv,.txt" onChange={e=>{const file=e.target.files[0];if(!file)return;
+            // Un classeur Excel n'est pas lisible ici (avant : accepte puis lu comme du texte -> colonnes illisibles).
+            if(/\.(xlsx?|ods)$/i.test(file.name)){e.target.value="";notify("Fichier Excel : dans Excel, faites Fichier > Enregistrer sous > CSV, puis choisissez ce fichier CSV.","error");return;}
             Papa.parse(file,{header:true,skipEmptyLines:true,complete:(r)=>{if(!r.data.length){notify("Fichier vide","error");return;}
               setCsvStHeaders(r.meta.fields||[]);setCsvStData(r.data);
               // Auto-mapping intelligent
