@@ -58,7 +58,7 @@ export default function RegisterSessionsScreen() {
         <Btn variant="outline" onClick={load} disabled={loading} style={{ marginLeft: "auto", gap: 6 }}><RefreshCw size={14} /> Actualiser</Btn>
       </div>
 
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 16 }}>
+      <div data-tour="sessions-filtres" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 16 }}>
         <div><label style={{ fontSize: 10, fontWeight: 600, color: C.textMuted, display: "block", marginBottom: 3 }}>Du</label>
           <Input type="date" value={from} onChange={e => setFrom(e.target.value)} style={{ width: 160 }} /></div>
         <div><label style={{ fontSize: 10, fontWeight: 600, color: C.textMuted, display: "block", marginBottom: 3 }}>Au</label>
@@ -69,7 +69,7 @@ export default function RegisterSessionsScreen() {
         {openCount > 0 && <div style={{ marginLeft: "auto" }}><Badge color="#059669">{openCount} caisse(s) ouverte(s)</Badge></div>}
       </div>
 
-      <div style={{ background: C.surface, borderRadius: 14, padding: 12, border: `1.5px solid ${C.border}` }}>
+      <div data-tour="sessions-liste" style={{ background: C.surface, borderRadius: 14, padding: 12, border: `1.5px solid ${C.border}` }}>
         {rows.length === 0 ? (
           <div style={{ textAlign: "center", color: C.textMuted, padding: 30 }}>{loading ? "Chargement…" : "Aucune session sur cette période"}</div>
         ) : (
@@ -88,7 +88,7 @@ export default function RegisterSessionsScreen() {
                 <td data-label="CB comptées" style={{ padding: 8 }}>{s.closing_card != null ? `${num(s.closing_card).toFixed(2)}€` : "—"}</td>
                 <td data-label="Statut" style={{ padding: 8 }}>{closed ? <Badge color={C.textMuted}>Fermée</Badge> : <Badge color="#059669">Ouverte</Badge>}</td>
                 <td data-label="" style={{ padding: 8, whiteSpace: "nowrap" }}>
-                  <Btn variant="ghost" onClick={() => printOpen(s)} style={{ padding: "4px 6px" }} title="Réimprimer le ticket d'ouverture"><LockOpen size={13} /></Btn>
+                  <Btn variant="ghost" data-tour={i === 0 ? "sessions-ticket-ouverture" : undefined} onClick={() => printOpen(s)} style={{ padding: "4px 6px" }} title="Réimprimer le ticket d'ouverture"><LockOpen size={13} /></Btn>
                   {closed && <Btn variant="ghost" onClick={() => printClose(s)} style={{ padding: "4px 6px" }} title="Réimprimer le ticket de fermeture"><Lock size={13} /></Btn>}
                 </td>
               </tr>);

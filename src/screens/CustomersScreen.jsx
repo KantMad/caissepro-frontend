@@ -68,16 +68,16 @@ function CustomersScreen(){
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
       <h2 style={{fontSize:22,fontWeight:800,margin:0}}>Clients & Fidélité ({customers.length})</h2>
       <div style={{display:"flex",gap:6}}>
-        <Btn variant="outline" onClick={()=>{setCsvModal(true);setCsvStep(0);setCsvData([]);}} style={{fontSize:11}}><Upload size={12}/> Import CSV</Btn>
-        {perm?.().canExport&&<Btn variant="outline" data-testid="exporter-clients" onClick={()=>exporterClients("xlsx")} style={{fontSize:11}} title="Tous les clients avec toutes les infos de leur fiche (Excel)"><Download size={12}/> Exporter (Excel)</Btn>}
+        <Btn variant="outline" data-tour="clients-import" onClick={()=>{setCsvModal(true);setCsvStep(0);setCsvData([]);}} style={{fontSize:11}}><Upload size={12}/> Import CSV</Btn>
+        {perm?.().canExport&&<Btn variant="outline" data-testid="exporter-clients" data-tour="clients-export" onClick={()=>exporterClients("xlsx")} style={{fontSize:11}} title="Tous les clients avec toutes les infos de leur fiche (Excel)"><Download size={12}/> Exporter (Excel)</Btn>}
         {perm?.().canExport&&<Btn variant="outline" data-testid="exporter-clients-csv" onClick={()=>exporterClients("csv")} style={{fontSize:11}} title="Même fichier au format CSV"><Download size={12}/> CSV</Btn>}
         <Btn data-tour="clients-nouveau" onClick={()=>setNewCustModal(true)} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau client</Btn></div></div>
     <div style={{display:"flex",gap:10}}>
       <div style={{flex:sel?`0 0 280px`:"1",transition:"flex 0.3s ease",maxHeight:"calc(100vh - 140px)",overflowY:"auto"}}>
-        <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher nom, email, téléphone…" style={{marginBottom:10,height:36}}/>
+        <Input data-tour="clients-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher nom, email, téléphone…" style={{marginBottom:10,height:36}}/>
         <div style={{display:sel?"flex":"grid",flexDirection:"column",gridTemplateColumns:sel?"1fr":"repeat(auto-fill,minmax(260px,1fr))",gap:sel?4:8}}>
         {filtered.map(c=>{const tier=getLoyaltyTier(c.points);return(
-          <div key={c.id} onClick={()=>{setSel(c);setEditMode(false);setCorrPts(null);}} style={{display:"flex",alignItems:"center",gap:8,padding:sel?8:12,borderRadius:sel?8:12,
+          <div key={c.id} data-tour={c.id===filtered[0]?.id?"clients-fiche":undefined} onClick={()=>{setSel(c);setEditMode(false);setCorrPts(null);}} style={{display:"flex",alignItems:"center",gap:8,padding:sel?8:12,borderRadius:sel?8:12,
             background:sel?.id===c.id?C.primaryLight:C.surface,border:`1.5px solid ${sel?.id===c.id?C.primary:C.border}`,cursor:"pointer",transition:"all 0.15s"}}
             onMouseEnter={e=>{if(sel?.id!==c.id)e.currentTarget.style.borderColor=C.primary+"66";}} onMouseLeave={e=>{if(sel?.id!==c.id)e.currentTarget.style.borderColor=C.border;}}>
             <div style={{width:sel?30:36,height:sel?30:36,borderRadius:sel?15:18,background:C.primary,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:700,fontSize:sel?10:12}}>{estPro(c)?<Building2 size={sel?14:16}/>:<>{c.firstName?.[0]}{c.lastName?.[0]}</>}</div>
@@ -96,12 +96,12 @@ function CustomersScreen(){
             :<div style={{flex:1,marginRight:10}}><ChampsClient v={editData} set={setEditData}/></div>}
             <div style={{display:"flex",gap:4}}>
               {!editMode?<>
-                <Btn variant="outline" onClick={startEdit} style={{fontSize:12,padding:"0 12px",minHeight:30}}><Edit size={13}/> Modifier</Btn>
-                <Btn variant="outline" onClick={()=>exportCustomerRGPD(sel.id)} style={{fontSize:10,padding:"4px 10px"}}><Download size={11}/> RGPD</Btn>
+                <Btn variant="outline" data-tour="clients-modifier" onClick={startEdit} style={{fontSize:12,padding:"0 12px",minHeight:30}}><Edit size={13}/> Modifier</Btn>
+                <Btn variant="outline" data-tour="clients-rgpd" onClick={()=>exportCustomerRGPD(sel.id)} style={{fontSize:10,padding:"4px 10px"}}><Download size={11}/> RGPD</Btn>
                 {/* Gerant et admin seulement (le serveur refuse le caissier) */}
-                {["admin","manager"].includes(currentUser?.role)&&<Btn variant="ghost" onClick={()=>setConfirmDel(true)} title="Supprimer ce client" style={{color:C.danger,padding:"4px 8px"}}><Trash2 size={11}/></Btn>}
+                {["admin","manager"].includes(currentUser?.role)&&<Btn variant="ghost" data-tour="clients-supprimer" onClick={()=>setConfirmDel(true)} title="Supprimer ce client" style={{color:C.danger,padding:"4px 8px"}}><Trash2 size={11}/></Btn>}
               </>:<>
-                <Btn variant="success" onClick={saveEdit} style={{fontSize:10,padding:"4px 10px"}}><Save size={11}/> Sauver</Btn>
+                <Btn variant="success" data-tour="clients-sauver" onClick={saveEdit} style={{fontSize:10,padding:"4px 10px"}}><Save size={11}/> Sauver</Btn>
                 <Btn variant="outline" onClick={()=>setEditMode(false)} style={{fontSize:10,padding:"4px 10px"}}>Annuler</Btn>
               </>}
             </div></div>
@@ -112,7 +112,7 @@ function CustomersScreen(){
             <SC icon={Receipt} label="Panier moy." value={`${custAvg.toFixed(1)}€`} color={C.info}/></div>
           <div style={{marginBottom:8}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>NOTES</label>
             {/* Notes : enregistrées sur le serveur en quittant le champ (avant : perdues au rechargement) */}
-            <textarea value={sel.notes||""} onChange={e=>{const v=e.target.value;setSel(s=>({...s,notes:v}));}}
+            <textarea data-tour="clients-notes" value={sel.notes||""} onChange={e=>{const v=e.target.value;setSel(s=>({...s,notes:v}));}}
               onBlur={async e=>{const v=e.target.value;const avant=customers.find(c=>c.id===sel.id)?.notes||"";if(v===avant)return;
                 if(await updateCustomer(sel.id,{notes:v}))notify("Notes enregistrées","success");}}
               style={{width:"100%",height:50,padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit",resize:"vertical"}}
@@ -121,10 +121,10 @@ function CustomersScreen(){
           <div style={{display:"flex",gap:6,marginBottom:10}}>
             {((settings?.loyaltyTiers?.length?settings.loyaltyTiers:LOYALTY_TIERS)).map(t=>(<Badge key={t.name} color={sel.points>=t.minPoints?C.primary:C.textLight}>{t.name} ({t.minPoints}pts)</Badge>))}</div>
           {perm?.().canVoid&&<div style={{marginBottom:10}}>
-            {!corrPts?<Btn variant="outline" data-testid="corriger-points" onClick={()=>setCorrPts({delta:"",motif:""})} style={{fontSize:10,padding:"4px 10px"}}><Star size={11}/> Corriger les points</Btn>
+            {!corrPts?<Btn variant="outline" data-testid="corriger-points" data-tour="clients-points" onClick={()=>setCorrPts({delta:"",motif:""})} style={{fontSize:10,padding:"4px 10px"}}><Star size={11}/> Corriger les points</Btn>
             :<div style={{display:"flex",gap:6,alignItems:"center"}}>
               <Input data-testid="corriger-points-delta" type="number" value={corrPts.delta} onChange={e=>setCorrPts(c=>({...c,delta:e.target.value}))} placeholder="+50 / -50" style={{width:90}}/>
-              <Input data-testid="corriger-points-motif" value={corrPts.motif} onChange={e=>setCorrPts(c=>({...c,motif:e.target.value}))} placeholder="Motif (obligatoire)" style={{flex:1}}/>
+              <Input data-testid="corriger-points-motif" data-tour="clients-points-motif" value={corrPts.motif} onChange={e=>setCorrPts(c=>({...c,motif:e.target.value}))} placeholder="Motif (obligatoire)" style={{flex:1}}/>
               <Btn disabled={corrBusy} onClick={async()=>{const d=parseInt(corrPts.delta,10);
                 if(!d){notify("Nombre de points : par ex. 50 ou -50","error");return;}
                 if(!corrPts.motif.trim()){notify("Motif obligatoire","error");return;}
@@ -136,7 +136,7 @@ function CustomersScreen(){
               <Btn variant="ghost" onClick={()=>setCorrPts(null)} style={{fontSize:11,padding:"6px 8px"}}>Annuler</Btn></div>}</div>}
         </div>
         <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
-          <div style={{fontSize:14,fontWeight:700,marginBottom:8}}>Historique d'achat ({custTickets.length})</div>
+          <div data-tour="clients-historique" style={{fontSize:14,fontWeight:700,marginBottom:8}}>Historique d'achat ({custTickets.length})</div>
           {loadingHist&&<div style={{color:C.textLight,fontSize:11}}>Chargement…</div>}
           {!loadingHist&&custTickets.length===0&&<div style={{color:C.textLight,fontSize:11}}>Aucun achat</div>}
           <div style={{maxHeight:400,overflowY:"auto"}}>
@@ -180,17 +180,17 @@ function CustomersScreen(){
 
     {/* New customer modal */}
     <Modal open={newCustModal} onClose={()=>setNewCustModal(false)} title="Nouveau client">
-      <div style={{marginBottom:12}}><ChampsClient v={nc} set={setNc} notes/></div>
+      <div data-tour="clients-formulaire" style={{marginBottom:12}}><ChampsClient v={nc} set={setNc} notes/></div>
       <Btn onClick={async()=>{const err=erreurClient(nc);if(err){notify(err,"error");return;}
         const c=await addCustomer(corpsClient(nc));if(c){setSel(c);setNewCustModal(false);setNc(CLIENT_VIDE);}}}
-        style={{width:"100%",height:40,background:C.primary}}>Créer le client</Btn></Modal>
+        data-tour="clients-creer" style={{width:"100%",height:40,background:C.primary}}>Créer le client</Btn></Modal>
 
     {/* CSV Import Modal */}
     <Modal open={csvModal} onClose={()=>setCsvModal(false)} title="Import CSV clients" wide>
       {csvStep===0&&<div style={{textAlign:"center",padding:20}}>
         <Upload size={32} color={C.primary} style={{marginBottom:10}}/>
         <p style={{fontSize:12,color:C.textMuted,marginBottom:12}}>Sélectionnez un fichier CSV avec les colonnes: prénom, nom, email, téléphone, ville, notes</p>
-        <input type="file" accept=".csv,.txt" onChange={handleCustCSV} style={{fontSize:12}}/></div>}
+        <input data-tour="clients-import-fichier" type="file" accept=".csv,.txt" onChange={handleCustCSV} style={{fontSize:12}}/></div>}
       {csvStep===1&&<div>
         <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>Associer les colonnes ({csvHeaders.length} colonnes détectées)</div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:12}}>

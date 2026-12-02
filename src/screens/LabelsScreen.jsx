@@ -105,7 +105,7 @@ function LabelsScreen() {
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
           <div style={{ flex: 1, position: "relative" }}>
             <ScanLine size={14} style={{ position: "absolute", left: 10, top: 12, color: C.textMuted }} />
-            <Input ref={scanRef} placeholder="Scanner un code-barres…" style={{ paddingLeft: 30, height: 38 }}
+            <Input data-tour="etiq-scan" ref={scanRef} placeholder="Scanner un code-barres…" style={{ paddingLeft: 30, height: 38 }}
               onKeyDown={e => { if (e.key === "Enter") { onScan(e.target.value); e.target.value = ""; } }} />
           </div>
         </div>
@@ -119,8 +119,8 @@ function LabelsScreen() {
         {!busy && q && !results.length && <div style={{ fontSize: 11, color: C.textLight }}>Aucun article trouvé</div>}
 
         <div style={{ maxHeight: 220, overflowY: "auto" }}>
-          {results.map(p => (
-            <button key={p.id} onClick={() => setSel(sel?.id === p.id ? null : p)}
+          {results.map((p, idx) => (
+            <button key={p.id} data-tour={idx === 0 ? "etiq-resultat" : undefined} onClick={() => setSel(sel?.id === p.id ? null : p)}
               style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "7px 8px", borderRadius: 8,
                 border: "none", background: sel?.id === p.id ? `${C.primary}10` : "transparent", cursor: "pointer",
                 textAlign: "left", fontFamily: "inherit", borderBottom: `1px solid ${C.border}` }}>
@@ -134,10 +134,10 @@ function LabelsScreen() {
         {sel && <div style={{ marginTop: 12, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <div style={{ flex: 1, fontSize: 12, fontWeight: 700 }}>{sel.name}</div>
-            <Btn variant="outline" style={{ height: 28, fontSize: 10 }}
+            <Btn variant="outline" data-tour="etiq-tout-1" style={{ height: 28, fontSize: 10 }}
               onClick={() => { (sel.variants || []).forEach(v => isValidEAN13(v.ean) && addLine(sel, v, 1)); }}>
               <Plus size={11} /> Tout à 1</Btn>
-            <Btn variant="outline" style={{ height: 28, fontSize: 10 }}
+            <Btn variant="outline" data-tour="etiq-selon-stock" style={{ height: 28, fontSize: 10 }}
               onClick={() => { (sel.variants || []).forEach(v => isValidEAN13(v.ean) && v.stock > 0 && addLine(sel, v, v.stock)); }}
               title="Une étiquette par pièce en stock">
               <Plus size={11} /> Selon le stock</Btn>
@@ -159,7 +159,7 @@ function LabelsScreen() {
       {/* ── Colonne droite : planche à imprimer ── */}
       <div style={box}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700 }}>À imprimer — {total} étiquette{total > 1 ? "s" : ""}</div>
+          <div data-tour="etiq-liste" style={{ fontSize: 12, fontWeight: 700 }}>À imprimer — {total} étiquette{total > 1 ? "s" : ""}</div>
           {lines.length > 0 && <Btn variant="ghost" style={{ height: 26, fontSize: 10, color: C.danger }} onClick={() => setLines([])}>Tout retirer</Btn>}
         </div>
 
@@ -183,7 +183,7 @@ function LabelsScreen() {
 
         <div style={{ marginTop: 12, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
           <label style={{ fontSize: 10, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>IMPRIMANTE</label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 10 }}>
+          <div data-tour="etiq-mode" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 10 }}>
             {[["roll", "Rouleau", "1 étiquette par page"], ["sheet", "Planche A4", "plusieurs par page"]].map(([id, l, sub]) => (
               <button key={id} onClick={() => setMode(id)} style={{ padding: "7px 8px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit",
                 border: `1.5px solid ${mode === id ? C.primary : C.border}`, background: mode === id ? `${C.primary}08` : "transparent", textAlign: "left" }}>
@@ -192,7 +192,7 @@ function LabelsScreen() {
           </div>
 
           <label style={{ fontSize: 10, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>FORMAT</label>
-          <select value={format} onChange={e => setFormat(e.target.value)}
+          <select data-tour="etiq-format" value={format} onChange={e => setFormat(e.target.value)}
             style={{ width: "100%", height: 34, fontSize: 11, padding: "0 8px", borderRadius: 8, border: `1.5px solid ${C.border}`, fontFamily: "inherit", background: C.surface, color: C.text, marginBottom: format === "custom" ? 6 : 10 }}>
             {LABEL_FORMATS.map(f => <option key={f.id} value={f.id}>{f.l}</option>)}
             <option value="custom">Personnalisé…</option>
@@ -207,7 +207,7 @@ function LabelsScreen() {
           </div>}
 
           <label style={{ fontSize: 10, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>CONTENU</label>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+          <div data-tour="etiq-contenu" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
             {[["name", "Nom"], ["colorSize", "Couleur / taille"], ["sku", "Référence"], ["price", "Prix"]].map(([k, l]) => (
               <label key={k} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, cursor: "pointer" }}>
                 <input type="checkbox" checked={opts[k]} onChange={e => setOpts(o => ({ ...o, [k]: e.target.checked }))} />{l}</label>))}
@@ -225,7 +225,7 @@ function LabelsScreen() {
 
           <Btn data-tour="etiq-imprimer" onClick={doPrint} disabled={!total} style={{ width: "100%", height: 44, background: C.primary, gap: 8 }}>
             <Printer size={16} /> Imprimer {total || ""} étiquette{total > 1 ? "s" : ""}</Btn>
-          <Btn variant="outline" onClick={saveDefaults} style={{ width: "100%", height: 34, fontSize: 11, marginTop: 8 }}>
+          <Btn variant="outline" data-tour="etiq-reglages" onClick={saveDefaults} style={{ width: "100%", height: 34, fontSize: 11, marginTop: 8 }}>
             Enregistrer ces réglages pour ce magasin</Btn>
           <div style={{ fontSize: 10, color: C.textLight, marginTop: 8, textAlign: "center", lineHeight: 1.5 }}>
             {mode === "roll"

@@ -37,7 +37,7 @@ function FootfallScreen(){
         <div style={{fontSize:10,fontWeight:600,color:C.textMuted,marginBottom:4}}>VENTES AUJOURD'HUI</div>
         <div style={{fontSize:32,fontWeight:900,color:C.info}}>{todayTickets}</div></div>
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,textAlign:"center"}}>
-        <div style={{fontSize:10,fontWeight:600,color:C.textMuted,marginBottom:4}}>TAUX DE CONVERSION</div>
+        <div data-tour="entrees-conversion" style={{fontSize:10,fontWeight:600,color:C.textMuted,marginBottom:4}}>TAUX DE CONVERSION</div>
         <div style={{fontSize:32,fontWeight:900,color:conversionRate>=20?"#059669":conversionRate>=10?C.warn:C.danger}}>{conversionRate.toFixed(1)}%</div></div>
     </div>
 
@@ -48,8 +48,8 @@ function FootfallScreen(){
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>DATE</label>
             <Input type="date" value={manualDate} onChange={e=>setManualDate(e.target.value)} style={{height:36}}/></div>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>NB ENTRÉES</label>
-            <Input type="number" value={manualCount} onChange={e=>setManualCount(e.target.value)} placeholder="0" style={{height:36}}/></div></div>
-        <Btn onClick={()=>{const c=parseInt(manualCount);if(c>0&&manualDate){addFootfall(c,manualDate);notify(`${c} entrées enregistrées pour le ${manualDate}`,"success");setManualCount("");}}}
+            <Input data-tour="entrees-nombre" type="number" value={manualCount} onChange={e=>setManualCount(e.target.value)} placeholder="0" style={{height:36}}/></div></div>
+        <Btn data-tour="entrees-enregistrer" onClick={()=>{const c=parseInt(manualCount);if(c>0&&manualDate){addFootfall(c,manualDate);notify(`${c} entrées enregistrées pour le ${manualDate}`,"success");setManualCount("");}}}
           style={{width:"100%",height:40,background:C.primary}}>Enregistrer</Btn>
       </div>
 
@@ -64,7 +64,7 @@ function FootfallScreen(){
     </div>
 
     <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginTop:14}}>
-      <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Historique (7 derniers jours)</h3>
+      <h3 data-tour="entrees-historique" style={{fontSize:14,fontWeight:700,marginBottom:10}}>Historique (7 derniers jours)</h3>
       {last7.length===0&&<div style={{color:C.textLight,fontSize:11}}>Aucune donnée</div>}
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
         {last7.length>0&&<thead><tr style={{borderBottom:`2px solid ${C.border}`}}>

@@ -87,7 +87,7 @@ function ClosureScreen(){
     {/* Ventes hors-ligne pas encore reçues par le serveur : elles BLOQUENT le Z (il les oublierait).
         Avant : un simple message au clic, sans la cause ni moyen de relancer (MCS, 27/10/2026). */}
     {(()=>{const enFile=(pendingSync||[]).filter(a=>a.type==="offlineSale");if(!enFile.length)return null;
-      return(<div data-testid="ventes-en-attente" style={{background:"#FEF2F2",border:`1.5px solid ${C.danger}55`,borderRadius:12,padding:14,marginBottom:14}}>
+      return(<div data-testid="ventes-en-attente" data-tour="z-ventes-attente" style={{background:"#FEF2F2",border:`1.5px solid ${C.danger}55`,borderRadius:12,padding:14,marginBottom:14}}>
         <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:8}}>
           <div style={{flex:1,minWidth:220}}>
             <div style={{fontSize:13,fontWeight:800,color:C.danger}}>{enFile.length} vente(s) hors-ligne pas encore envoyée(s) au serveur</div>
@@ -116,7 +116,7 @@ function ClosureScreen(){
         (Z tardif, sans comptage du tiroir) — à valider avec votre expert‑comptable.</div>
       {anciennes.map(d=><div key={d.day} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderTop:`1px solid ${C.border}`,fontSize:12}}>
         <span style={{flex:1}}>{fmtJour(d.day)} {d.day.slice(0,4)} — {d.ticket_count} ticket(s), {Number(d.total_ttc).toFixed(2)} € TTC</span>
-        <Btn variant="outline" onClick={()=>zTardif(d)} style={{height:30,fontSize:11}}>Z tardif</Btn></div>)}
+        <Btn variant="outline" data-tour={d===anciennes[0]?"z-tardif":undefined} onClick={()=>zTardif(d)} style={{height:30,fontSize:11}}>Z tardif</Btn></div>)}
     </div>}
     <h2 style={{fontSize:22,fontWeight:800,marginBottom:14}}>Clôture Z</h2>
     {trainingMode&&<div style={{background:"#FEF3C7",border:"2px dashed #D97706",borderRadius:12,padding:12,marginBottom:12,display:"flex",alignItems:"center",gap:10}}>
@@ -143,7 +143,7 @@ function ClosureScreen(){
         <div style={{display:"flex",gap:6,marginLeft:"auto"}}>
           <button onClick={()=>setDenomMode(false)} style={{padding:"0 16px",minHeight:36,borderRadius:8,border:`1.5px solid ${!denomMode?C.accent:C.border}`,background:!denomMode?C.accentLight:"transparent",
             cursor:"pointer",fontSize:13,fontWeight:600,color:!denomMode?C.accent:C.textMuted}}>Montant rapide</button>
-          <button onClick={()=>{setDenomMode(true);const o={};[...bills,...coins].forEach(d=>o[d]=0);setDenomCounts(o);}} style={{padding:"0 16px",minHeight:36,borderRadius:8,border:`1.5px solid ${denomMode?C.accent:C.border}`,background:denomMode?C.accentLight:"transparent",
+          <button data-tour="z-coupures" onClick={()=>{setDenomMode(true);const o={};[...bills,...coins].forEach(d=>o[d]=0);setDenomCounts(o);}} style={{padding:"0 16px",minHeight:36,borderRadius:8,border:`1.5px solid ${denomMode?C.accent:C.border}`,background:denomMode?C.accentLight:"transparent",
             cursor:"pointer",fontSize:13,fontWeight:600,color:denomMode?C.accent:C.textMuted}}>Compter les coupures</button></div></div>
 
       {denomMode?<>
@@ -180,7 +180,7 @@ function ClosureScreen(){
           {cashDiff!==null&&<div style={{fontSize:10,fontWeight:600,marginTop:3,color:Math.abs(cashDiff)<0.01?"#059669":C.danger}}>
             Écart: {cashDiff>=0?"+":""}{cashDiff.toFixed(2)}€ {Math.abs(cashDiff)<0.01?"(OK)":"(attention)"}</div>}</div>
       </>}
-      <div style={{marginBottom:12}}>
+      <div data-tour="z-carte" style={{marginBottom:12}}>
         <label style={{fontSize:9,fontWeight:600,color:C.textMuted}}>CARTE COMPTÉE (attendu: {card.toFixed(2)}€)</label>
         <Input type="number" step="0.01" value={aCard} onChange={e=>setACard(e.target.value)} placeholder={card.toFixed(2)}/>
         {cardDiff!==null&&<div style={{fontSize:10,fontWeight:600,marginTop:3,color:Math.abs(cardDiff)<0.01?"#059669":C.danger}}>
@@ -213,18 +213,18 @@ function ClosureScreen(){
         const cl=await createClosure("daily",aCash?parseFloat(aCash):null,aCard?parseFloat(aCard):null,today);chargerPending();if(cl){closeReg(aCash?parseFloat(aCash):null,aCard?parseFloat(aCard):null,{ticketCount:cl.ticketCount,totalHT:cl.totalHT,totalTVA:cl.totalTVA,totalTTC:cl.totalTTC,byPayment:cl.byPayment,byPaymentCount:cl.byPaymentCount,tvaByRate:cl.tvaByRate,bySeller:cl.bySeller,byCategory:cl.byCategory,discounts:cl.discounts,cancellations:cl.cancellations,returns:cl.returns,itemCount:cl.itemCount,avgItemsPerSale:cl.avgItemsPerSale,avgBasketHT:cl.avgBasketHT,avgBasketTTC:cl.avgBasketTTC,expectedCash:cl.expectedCash,cashIn:cl.cashIn,cashOut:cl.cashOut,returnCount:cl.returns?.count??todayAvoirs.length,totalReturns:cl.returns?.totalTTC??totalReturns,netRevenue:(cl.totalTTC||0)-(cl.returns?.totalTTC??totalReturns),grandTotal:cl.grandTotal});setReportModal(cl);}else{notify("Erreur lors de la clôture","danger");}}}
         style={{width:"100%",height:44,marginBottom:8}}><Lock size={16}/> {zDuJourFait&&ciblePending?`Z complémentaire (${ciblePending.ticket_count} vente(s) après le Z)`:"Clôture journalière (Z)"}</Btn>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-        <Btn variant="outline" onClick={async()=>{const d=new Date();const mp=new Date(d.getFullYear(),d.getMonth()-1,1);
+        <Btn variant="outline" data-tour="z-mensuel" onClick={async()=>{const d=new Date();const mp=new Date(d.getFullYear(),d.getMonth()-1,1);
           // Z mensuel = mois PRECEDENT, termine (le serveur le garantit). Irreversible (NF525) : confirmation.
           if(!confirm(`Clôture mensuelle de ${mp.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})} ?\n\nOpération définitive (NF525). À faire une fois le mois terminé, après le dernier Z journalier.`))return;
           await clotureAvecComplement("monthly");}} style={{height:36,fontSize:11}}><Calendar size={14}/> Clôture mensuelle</Btn>
-        <Btn variant="outline" onClick={async()=>{const an=new Date().getFullYear()-1;
+        <Btn variant="outline" data-tour="z-annuel" onClick={async()=>{const an=new Date().getFullYear()-1;
           if(!confirm(`Clôture annuelle de l'exercice ${an} ?\n\nOpération définitive (NF525). À faire une fois l'année terminée et le Z mensuel de décembre effectué.`))return;
           await clotureAvecComplement("annual");}} style={{height:36,fontSize:11}}><Archive size={14}/> Clôture annuelle</Btn>
       </div></div>
 
     {/* Closure history */}
     <div style={{fontSize:14,fontWeight:700,marginBottom:8}}>Historique des clôtures ({closures.length})</div>
-    {closures.map(c=>(<div key={c.id} onClick={()=>setReportModal(c)} style={{display:"flex",alignItems:"center",gap:10,padding:8,borderRadius:8,background:C.surface,border:`1px solid ${C.border}`,marginBottom:4,cursor:"pointer"}}>
+    {closures.map((c,idxZ)=>(<div key={c.id} data-tour={idxZ===0?"z-historique":undefined} onClick={()=>setReportModal(c)} style={{display:"flex",alignItems:"center",gap:10,padding:8,borderRadius:8,background:C.surface,border:`1px solid ${C.border}`,marginBottom:4,cursor:"pointer"}}>
       <Archive size={12} color={C.fiscal}/>
       <span style={{fontSize:11,fontWeight:700,flex:1}}>Z {c.type==="daily"?"Journalière":c.type==="monthly"?"Mensuelle":"Annuelle"}{c.complementIndex>0?` complémentaire ${c.complementIndex}`:""} — {c.period} ({c.ticketCount} tickets)</span>
       <span style={{fontSize:10,color:C.textMuted}}>{new Date(c.date).toLocaleString("fr-FR")}</span>
@@ -301,7 +301,7 @@ function ClosureScreen(){
           <div style={{fontSize:11,fontWeight:700,color:C.fiscal,letterSpacing:2}}>{reportModal.fingerprint}</div></div>
         <div style={{textAlign:"center",fontSize:8,color:C.textMuted}}>{CO.sw} v{CO.ver} — Document non modifiable</div>
       </div>}
-      {reportModal&&<Btn variant="outline" onClick={()=>thermalPrint("closure",reportModal)} style={{width:"100%",marginTop:10}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer le rapport"}</Btn>}
+      {reportModal&&<Btn variant="outline" data-tour="z-imprimer-rapport" onClick={()=>thermalPrint("closure",reportModal)} style={{width:"100%",marginTop:10}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer le rapport"}</Btn>}
     </Modal>
   </div>);
 }

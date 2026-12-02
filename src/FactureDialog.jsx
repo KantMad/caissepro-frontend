@@ -88,7 +88,7 @@ export default function FactureDialog({ ticket, onClose }) {
             <button onClick={() => setClient(null)} title="Changer de client" style={{background:"none",border:"none",cursor:"pointer"}}><X size={15} color={C.textMuted}/></button></div>
           : <div>
             <div style={{display:"flex",gap:6,marginBottom:6}}>
-              <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher : société, nom, SIREN, téléphone…" style={{flex:1}}/>
+              <Input data-tour="facture-client" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher : société, nom, SIREN, téléphone…" style={{flex:1}}/>
               <Btn variant="outline" onClick={() => setNouveau({ ...CLIENT_VIDE, customerType: "pro" })} style={{gap:4,whiteSpace:"nowrap"}}><Plus size={14}/> Nouveau</Btn></div>
             <div style={{maxHeight:220,overflowY:"auto",border:`1px solid ${C.border}`,borderRadius:10}}>
               {liste.map(c => <button key={c.id} onClick={() => { setClient(c); setEmail(c.email || ""); }}
@@ -104,7 +104,7 @@ export default function FactureDialog({ ticket, onClose }) {
         <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Bon de commande n°…, référence chantier…"
           style={{width:"100%",height:54,padding:8,borderRadius:10,border:`1.5px solid ${C.border}`,fontSize:12,fontFamily:"inherit",resize:"vertical"}}/></div>
       <div style={{fontSize:10,color:C.textMuted}}>Une seule facture par ticket : son numéro est définitif. La redemander redonne la même facture.</div>
-      <Btn onClick={emettre} disabled={enCours || !client} style={{height:46,background:C.primary,gap:6}}><FileText size={15}/> Émettre la facture</Btn>
+      <Btn data-tour="facture-emettre" onClick={emettre} disabled={enCours || !client} style={{height:46,background:C.primary,gap:6}}><FileText size={15}/> Émettre la facture</Btn>
       {!client && <div style={{fontSize:10,color:C.textMuted,textAlign:"center",marginTop:-6}}>Choisissez ou créez le client à facturer.</div>}
     </div>}
 

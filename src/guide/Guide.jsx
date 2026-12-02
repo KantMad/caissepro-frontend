@@ -144,7 +144,7 @@ function Visite({ actif, setActif }) {
   else if (vue.masque) texte = `${etape.texte}\n\nUne fenêtre est ouverte par-dessus. Terminez ce que vous y faites ou fermez-la (✕) : le guide reprendra ici tout seul.`;
   else if (vue.repli) { texte = "Ouvrez le menu en touchant ce bouton."; consigneClic = true; }
   else if (!vue.rect && etape.nav) texte = `${etape.texte} (Changement d'écran en cours…)`;
-  else if (!vue.rect && etape.cible) texte = `${etape.texte}\n\nCe bouton n'est pas visible ici (autre écran ouvert, étape précédente pas faite, panier vide ou fonction réservée).${idxReprise >= 0 ? " « Reprendre » vous ramène au bon endroit, ou passez à la suite." : " Vous pouvez passer à la suite."}`;
+  else if (!vue.rect && etape.cible) texte = `${etape.texte}\n\nL'élément à montrer n'est pas encore à l'écran : faites d'abord ce qui est indiqué (ou l'étape précédente), il apparaîtra et le guide le montrera. S'il ne vient pas (autre écran ouvert, panier vide, fonction réservée)${idxReprise >= 0 ? ", « Reprendre » vous ramène au bon endroit" : ""}, ou passez à la suite.`;
   else { texte = etape.texte; consigneClic = !!(etape.action === "clic" || etape.nav); }
   const sansDroit = tuto.droit && !(perm?.() || {})[tuto.droit];
 

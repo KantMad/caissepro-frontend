@@ -98,7 +98,7 @@ export default function VentesClassement() {
   return (<div data-testid="ventes-classement" style={{ background: C.surface, borderRadius: 14, padding: 16, border: `1.5px solid ${C.border}` }}>
     <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>Produits vendus</div>
 
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+    <div data-tour="classement-periodes" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
       {PERIODES.map(p => (<button key={p.id} data-testid={`periode-${p.id}`} onClick={() => choisirPeriode(p.id)} style={puce(periode === p.id)}>{p.l}</button>))}
     </div>
     <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 14 }}>
@@ -107,7 +107,7 @@ export default function VentesClassement() {
         <label style={{ fontSize: 10, fontWeight: 700, color: C.textMuted }}>AU<Input type="date" data-testid="classement-au" value={au} min={du || undefined} onChange={e => setAu(e.target.value)} style={{ height: 34, fontSize: 12, padding: "4px 8px", marginTop: 3 }} /></label>
       </>}
       <label style={{ fontSize: 10, fontWeight: 700, color: C.textMuted, display: "flex", flexDirection: "column", gap: 3 }}>CATÉGORIE
-        <select data-testid="classement-categorie" value={categorie} onChange={e => { setCategorie(e.target.value); setSousCategorie(""); }} style={sel}>
+        <select data-testid="classement-categorie" data-tour="classement-categorie" value={categorie} onChange={e => { setCategorie(e.target.value); setSousCategorie(""); }} style={sel}>
           <option value="">Toutes</option>
           {cats.map(c => (<option key={c} value={c}>{c}</option>))}
         </select></label>
@@ -116,7 +116,7 @@ export default function VentesClassement() {
           <option value="">{sousCategories.length ? "Toutes" : "Aucune renseignée"}</option>
           {sousCategories.map(c => (<option key={c} value={c}>{c}</option>))}
         </select></label>
-      <button data-testid="classement-ordre" onClick={() => setOrdre(o => o === "desc" ? "asc" : "desc")}
+      <button data-testid="classement-ordre" data-tour="classement-ordre" onClick={() => setOrdre(o => o === "desc" ? "asc" : "desc")}
         style={{ ...puce(false), minHeight: 34, display: "inline-flex", alignItems: "center", gap: 6 }}>
         {ordre === "desc" ? <ArrowDownWideNarrow size={15} /> : <ArrowUpNarrowWide size={15} />}
         {ordre === "desc" ? "Plus vendus d'abord" : "Moins vendus d'abord"}</button>

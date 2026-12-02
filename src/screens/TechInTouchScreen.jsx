@@ -10,7 +10,7 @@ export default function TechInTouchScreen() {
   if (!settings.titEnabled) return <div style={{ padding: 40, textAlign: "center", color: C.textMuted }}>Liaison Tech in touch non activée sur cette caisse</div>;
   if (!perm?.().canVoid) return <div style={{ padding: 40, textAlign: "center", color: C.textMuted }}>Réservé au gérant ou à l'administrateur</div>;
   return (<div style={{ height: "100%", overflowY: "auto", padding: 20, background: C.bg }}>
-    <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 14px" }}>Tech in touch</h2>
+    <h2 data-tour="tit-titre" style={{ fontSize: 22, fontWeight: 800, margin: "0 0 14px" }}>Tech in touch</h2>
     <TechInTouchPanel />
   </div>);
 }

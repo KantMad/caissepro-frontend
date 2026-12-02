@@ -43,14 +43,14 @@ function GiftCardScreen(){
             `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}}
           }}}
           data-tour="cadeau-creer" disabled={!amount} style={{flex:1,height:40,background:C.accent}}><Gift size={14}/> Créer + Étiquette</Btn>
-        <Btn variant="outline" onClick={async()=>{if(amount){const gc=await createGiftCard(parseFloat(amount),custName,payMode);setAmount("");setCustName("");if(gc&&wallet)setWalletCode(gc.code);}}}
+        <Btn variant="outline" data-tour="cadeau-sans-impression" onClick={async()=>{if(amount){const gc=await createGiftCard(parseFloat(amount),custName,payMode);setAmount("");setCustName("");if(gc&&wallet)setWalletCode(gc.code);}}}
           disabled={!amount} style={{height:40}}><Plus size={14}/> Sans impression</Btn>
         </div>
       </div>
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
         <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}><Search size={16} style={{verticalAlign:"middle"}}/> Vérifier le solde</h3>
         <div style={{display:"flex",gap:6,marginBottom:10}}>
-          <Input value={checkCode} onChange={e=>setCheckCode(e.target.value)} placeholder="Code carte (ex: GC-…)" style={{flex:1}}/>
+          <Input data-tour="cadeau-solde" value={checkCode} onChange={e=>setCheckCode(e.target.value)} placeholder="Code carte (ex: GC-…)" style={{flex:1}}/>
           <Btn variant="info" onClick={async()=>{const gc=await checkGiftCard(checkCode);setCheckResult(gc?{found:true,gc}:{found:false});}} style={{height:42}}>Vérifier</Btn></div>
         {checkResult&&(checkResult.found?
           <div style={{padding:12,borderRadius:10,background:C.primaryLight,border:`1.5px solid ${C.primary}33`}}>
@@ -66,7 +66,7 @@ function GiftCardScreen(){
       <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Historique ({giftCards.length})</h3>
       {giftCards.length===0&&<div style={{textAlign:"center",padding:20,color:C.textLight}}>Aucune carte cadeau créée</div>}
       <div style={{display:"flex",flexDirection:"column",gap:4}}>
-        {giftCards.map(gc=>(<div key={gc.id} style={{display:"flex",alignItems:"center",gap:10,padding:8,borderRadius:8,border:`1px solid ${C.border}`}}>
+        {giftCards.map((gc,idxG)=>(<div key={gc.id} data-tour={idxG===0?"cadeau-historique":undefined} style={{display:"flex",alignItems:"center",gap:10,padding:8,borderRadius:8,border:`1px solid ${C.border}`}}>
           <Gift size={14} color={gc.balance>0?C.accent:C.textLight}/>
           <div style={{flex:1}}><div style={{fontSize:11,fontWeight:600,fontFamily:"monospace"}}>{gc.code}</div>
             <div style={{fontSize:9,color:C.textMuted}}>{gc.customerName||"Sans nom"} — {new Date(gc.createdDate).toLocaleDateString("fr-FR")}</div></div>

@@ -46,11 +46,11 @@ export default function RechercheVentesProduit({ dateFrom, dateTo }) {
   const th = { padding: "6px 8px", textAlign: "left", fontSize: 10, fontWeight: 700, color: C.textMuted, whiteSpace: "nowrap" };
   const num = { padding: "6px 8px", textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
-  return (<div data-testid="recherche-ventes-produit" style={{ background: C.surface, borderRadius: 14, padding: 14, border: `1.5px solid ${C.border}`, marginBottom: 16 }}>
+  return (<div data-testid="recherche-ventes-produit" data-tour="stats-produit" style={{ background: C.surface, borderRadius: 14, padding: 14, border: `1.5px solid ${C.border}`, marginBottom: 16 }}>
     <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>Ventes d'un produit</div>
     <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
       <div style={{ position: "relative", flex: "1 1 260px" }}>
-        <Input value={q} onChange={e => setQ(e.target.value)} onFocus={surFocus} onBlur={surBlur}
+        <Input data-tour="stats-produit-recherche" value={q} onChange={e => setQ(e.target.value)} onFocus={surFocus} onBlur={surBlur}
           onKeyDown={e => { if (e.key === "Enter") lancer(); }}
           placeholder="Nom du produit, référence ou EAN (ou scannez)" style={{ height: 36, fontSize: 12, padding: "4px 30px 4px 10px", width: "100%" }} />
         {q && <button aria-label="Effacer" onClick={() => { setQ(""); setCherche(""); setRes(null); setEtat(""); setErreur(""); }}

@@ -345,14 +345,14 @@ function ExportsScreen(){
         <h2 style={{fontSize:22,fontWeight:800,margin:0,letterSpacing:"-0.4px"}}>Exports & Factures</h2>
         <p style={{fontSize:12,color:C.textMuted,margin:"4px 0 0"}}>Exportez vos données en CSV/Excel et générez des factures clients</p></div>
       <div style={{display:"flex",gap:8,flexWrap:"wrap",justifyContent:"flex-end"}}>
-        <Btn variant="outline" onClick={()=>setInvoiceModal(true)} style={{gap:6}}><FileText size={14}/> Générer une facture</Btn>
-        <Btn variant="outline" onClick={()=>{const url=API.exports.invoiceEanUrl({from:dateFrom+"T00:00:00",to:dateTo+"T23:59:59"});window.open(url,"_blank");addAudit&&addAudit("EXPORT",`Facturation EAN ${dateFrom} → ${dateTo}`);}} style={{gap:6,color:C.fiscal,borderColor:C.fiscal+"44"}} title="Excel : ventes + avoirs par EAN (2 onglets)"><Grid size={14}/> Facturation EAN (Excel)</Btn>
-        {SERVER_EXPORT[tab]&&<Btn variant="outline" onClick={()=>downloadServerExport("csv")} style={{gap:6}} title="CSV séparé par ; — s'ouvre directement en colonnes dans Excel FR"><Download size={14}/> CSV (Excel FR)</Btn>}
-        <Btn onClick={doExport} disabled={!SERVER_EXPORT[tab]&&(selectedCount===0||currentCount===0)} style={{background:C.primary,gap:6}}><Download size={14}/> {SERVER_EXPORT[tab]?"Exporter Excel":`Exporter CSV (${currentCount})`}</Btn></div></div>
+        <Btn variant="outline" data-tour="exports-facture" onClick={()=>setInvoiceModal(true)} style={{gap:6}}><FileText size={14}/> Générer une facture</Btn>
+        <Btn variant="outline" data-tour="exports-facturation-ean" onClick={()=>{const url=API.exports.invoiceEanUrl({from:dateFrom+"T00:00:00",to:dateTo+"T23:59:59"});window.open(url,"_blank");addAudit&&addAudit("EXPORT",`Facturation EAN ${dateFrom} → ${dateTo}`);}} style={{gap:6,color:C.fiscal,borderColor:C.fiscal+"44"}} title="Excel : ventes + avoirs par EAN (2 onglets)"><Grid size={14}/> Facturation EAN (Excel)</Btn>
+        {SERVER_EXPORT[tab]&&<Btn variant="outline" data-tour="exports-csv" onClick={()=>downloadServerExport("csv")} style={{gap:6}} title="CSV séparé par ; — s'ouvre directement en colonnes dans Excel FR"><Download size={14}/> CSV (Excel FR)</Btn>}
+        <Btn data-tour="exports-excel" onClick={doExport} disabled={!SERVER_EXPORT[tab]&&(selectedCount===0||currentCount===0)} style={{background:C.primary,gap:6}}><Download size={14}/> {SERVER_EXPORT[tab]?"Exporter Excel":`Exporter CSV (${currentCount})`}</Btn></div></div>
 
     {/* Tabs */}
     <div style={{display:"flex",gap:4,marginBottom:16,background:C.surfaceAlt,borderRadius:12,padding:4}}>
-      {tabs.map(t=>{const I=t.icon;return(<button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 14px",borderRadius:9,border:"none",cursor:"pointer",
+      {tabs.map(t=>{const I=t.icon;return(<button key={t.id} data-tour={`exports-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 14px",borderRadius:9,border:"none",cursor:"pointer",
         background:tab===t.id?C.surface:"transparent",color:tab===t.id?C.text:C.textMuted,fontSize:12,fontWeight:tab===t.id?700:500,fontFamily:"inherit",
         boxShadow:tab===t.id?`0 1px 3px ${C.shadow}, 0 0 0 1px ${C.border}`:"none",transition:"all 0.15s"}}>
         <I size={14}/>{t.label}<span style={{background:tab===t.id?`${C.primary}15`:C.surfaceAlt,color:tab===t.id?C.primary:C.textLight,
@@ -369,7 +369,7 @@ function ExportsScreen(){
             <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>RECHERCHE</label>
               <Input value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="Ticket, client, vendeur..." style={{fontSize:11,padding:"8px 10px"}}/></div>
             {tab!=="clients"&&<>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+              <div data-tour="exports-dates" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
                 <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>DATE DÉBUT</label>
                   <Input type="date" value={dateFrom} onChange={e=>setDateFrom(e.target.value)} style={{fontSize:11,padding:"7px 8px"}}/></div>
                 <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>DATE FIN</label>

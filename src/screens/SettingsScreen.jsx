@@ -1101,14 +1101,14 @@ export function EnvoiEmail(){
     try{await API.settings.emailTest(dest.trim());setRes({ok:true,m:`Mail d'essai envoyé à ${dest.trim()}. Vérifiez la boîte de réception (et les indésirables).`});}
     catch(e){setRes({ok:false,m:e.message||"Échec de l'envoi"});}
     finally{setEnvoi(false);}};
-  return(<div data-testid="envoi-email" style={{marginTop:16,padding:12,borderRadius:10,background:C.surfaceAlt,border:`1px solid ${C.border}`}}>
+  return(<div data-testid="envoi-email" data-tour="param-email" style={{marginTop:16,padding:12,borderRadius:10,background:C.surfaceAlt,border:`1px solid ${C.border}`}}>
     <div style={{fontSize:12,fontWeight:700,marginBottom:6}}>Envoi des tickets par e-mail</div>
     {etat.configured
       ?<div style={{fontSize:11,color:"#047857",marginBottom:8}}>Activé. Les mails partent de <strong>{etat.from}</strong>, au nom de la boutique.</div>
       :<div style={{fontSize:11,color:C.danger,marginBottom:8,lineHeight:1.5}}>Pas encore activé sur le serveur : l'adresse d'envoi doit être réglée par Tech in Cash.</div>}
     {etat.configured&&<div style={{display:"flex",gap:6}}>
       <Input data-testid="email-essai" type="email" value={dest} onChange={e=>setDest(e.target.value)} placeholder="Votre adresse, pour un mail d'essai" style={{flex:1,height:36}}/>
-      <Btn onClick={tester} disabled={!dest.trim()||envoi} style={{height:36,background:C.primary}}>{envoi?"Envoi…":"Tester l'envoi"}</Btn></div>}
+      <Btn data-tour="param-email-tester" onClick={tester} disabled={!dest.trim()||envoi} style={{height:36,background:C.primary}}>{envoi?"Envoi…":"Tester l'envoi"}</Btn></div>}
     {res&&<div style={{fontSize:11,marginTop:6,color:res.ok?"#047857":C.danger}}>{res.m}</div>}
   </div>);
 }
@@ -1127,26 +1127,26 @@ function SettingsScreen(){
     <h2 style={{fontSize:20,fontWeight:800,marginBottom:10}}>Paramètres</h2>
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
       {[{id:"general",l:"Général"},...(estEpicerie(settings)?[]:[{id:"retouche",l:"✂️ Retouches"}]),{id:"pricing",l:"💰 Prix HT/TTC"},{id:"commission",l:"Commission"},{id:"printer",l:"Imprimante"},{id:"tpe",l:"Terminal paiement"},{id:"receipt",l:"Ticket"},{id:"invoice",l:"Facture"},{id:"marque",l:"🎨 Image de marque"},...(estEpicerie(settings)?[{id:"balance",l:"⚖️ Balances"}]:[]),{id:"screen2",l:"📺 Écran 2"},{id:"caticons",l:"🏷️ Catégories"},{id:"return",l:"Retours"},...(settings.titEnabled?[{id:"tit",l:"Tech in touch"}]:[]),{id:"sizes",l:estEpicerie(settings)?"📏 Ordre contenances":"📏 Ordre tailles"},{id:"clock",l:"Pointages"},{id:"prices",l:"Historique prix"},{id:"backup",l:"Backup"},{id:"debug",l:"Diagnostic"}].map(t=>(
-        <button key={t.id} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:32,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
+        <button key={t.id} data-tour={`param-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:32,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
-    {tab==="general"&&<div style={{maxWidth:500}}>
+    {tab==="general"&&<div data-tour="param-general" style={{maxWidth:500}}>
       {[{l:"Nom boutique",k:"name"},{l:"Adresse",k:"address"},{l:"Code postal",k:"postalCode"},{l:"Ville",k:"city"},{l:"SIRET",k:"siret"},{l:"N° TVA Intra",k:"tvaIntra"},{l:"Téléphone",k:"phone"},{l:"E-mail de la boutique (les clients y répondent)",k:"replyEmail"},{l:"Forme juridique (factures)",k:"legalForm"},{l:"Capital social (factures)",k:"capital"},{l:"Message ticket",k:"footerMsg"}].map(f=>(
         <div key={f.k} style={{marginBottom:10}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>{f.l}</label>
           <Input value={settings[f.k]||""} onChange={e=>setSettings(s=>({...s,[f.k]:e.target.value}))}/></div>))}
       {/* Borne basse des stats, FEC, exports et journees a cloturer (ventes d'essai d'avant).
           Les tickets anterieurs restent en base ; chaque changement est journalise cote serveur. */}
-      <div style={{marginBottom:10,padding:10,borderRadius:10,background:C.surfaceAlt,border:`1px solid ${C.border}`}}>
+      <div data-tour="param-mise-en-service" style={{marginBottom:10,padding:10,borderRadius:10,background:C.surfaceAlt,border:`1px solid ${C.border}`}}>
         <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>Date de mise en service de la caisse</label>
         <Input type="date" value={(settings.serviceStartDate||"").slice(0,10)} onChange={e=>setSettings(s=>({...s,serviceStartDate:e.target.value}))}/>
         <div style={{fontSize:10,color:C.textMuted,marginTop:4,lineHeight:1.5}}>Premier jour d'utilisation réelle. Les ventes d'essai antérieures sont
           écartées des statistiques, du FEC, des exports et des clôtures (elles restent conservées). Ne la changez pas sans l'accord de votre expert‑comptable.</div></div>
-      <Btn onClick={()=>{saveSettingsNotify(settings,"Paramètres");addAudit("CONFIG","Paramètres mis à jour");}} style={{width:"100%",height:40,marginTop:8,background:C.primary}}><Save size={14}/> Enregistrer</Btn>
+      <Btn data-tour="param-enregistrer-general" onClick={()=>{saveSettingsNotify(settings,"Paramètres");addAudit("CONFIG","Paramètres mis à jour");}} style={{width:"100%",height:40,marginTop:8,background:C.primary}}><Save size={14}/> Enregistrer</Btn>
       <EnvoiEmail/></div>}
 
     {/* Facture A4 : identite du vendeur. Copiee sur chaque facture A SON EMISSION (API migration 048) :
         un changement ici ne modifie pas les factures deja emises. */}
-    {tab==="invoice"&&<div style={{maxWidth:560}}>
+    {tab==="invoice"&&<div data-tour="param-facture" style={{maxWidth:560}}>
       <div style={{fontSize:11,color:C.textMuted,lineHeight:1.6,marginBottom:12}}>Mentions des factures A4 (clients professionnels et particuliers).
         Laissez vide pour utiliser les informations du magasin (onglet Général). Les factures déjà émises ne changent pas.</div>
       {[{l:"Raison sociale (vendeur et pied de page)",k:"invoiceCompanyName",ph:settings.name||"Nom de la société"},
@@ -1167,7 +1167,7 @@ function SettingsScreen(){
       <div style={{background:C.primaryLight,borderRadius:16,padding:20,border:`1.5px solid ${C.primary}22`,marginBottom:16}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
           <Scissors size={20} color={C.primary}/>
-          <div><h3 style={{fontSize:16,fontWeight:800,margin:0}}>Types de retouches</h3>
+          <div data-tour="param-retouches-types"><h3 style={{fontSize:16,fontWeight:800,margin:0}}>Types de retouches</h3>
             <p style={{fontSize:11,color:C.textMuted,margin:0}}>Configurez les prestations de retouche proposées en caisse. Ces types apparaissent comme boutons rapides dans le bon de retouche.</p></div></div></div>
 
       <TypesRetouche settings={settings} setSettings={setSettings}/>
@@ -1277,7 +1277,7 @@ function SettingsScreen(){
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.primary}22`,marginBottom:14}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
           <Monitor size={18} color={C.primary}/>
-          <div><h3 style={{fontSize:14,fontWeight:700,margin:0}}>Type de caisse</h3>
+          <div data-tour="param-type-caisse"><h3 style={{fontSize:14,fontWeight:700,margin:0}}>Type de caisse</h3>
             <p style={{fontSize:10,color:C.textMuted,margin:0}}>Selectionnez votre materiel pour activer les bons drivers (imprimante, ecran client, tiroir-caisse)</p></div></div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
           {Object.entries(hardwareProfiles||{}).map(([id,p])=>(
@@ -1310,7 +1310,7 @@ function SettingsScreen(){
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
           <Activity size={18} color={C.info}/>
-          <div><h3 style={{fontSize:14,fontWeight:700,margin:0}}>Diagnostic imprimante</h3>
+          <div data-tour="param-imprimante-diagnostic"><h3 style={{fontSize:14,fontWeight:700,margin:0}}>Diagnostic imprimante</h3>
             <p style={{fontSize:10,color:C.textMuted,margin:0}}>Verifiez la detection, connexion et fonctionnement</p></div></div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:10}}>
           <Btn onClick={async()=>{
@@ -1407,7 +1407,7 @@ function SettingsScreen(){
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginTop:14}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
           <ScanLine size={18} color={C.accent}/>
-          <div><h3 style={{fontSize:14,fontWeight:700,margin:0}}>Imprimante étiquettes / Code-barres</h3>
+          <div data-tour="param-etiquettes"><h3 style={{fontSize:14,fontWeight:700,margin:0}}>Imprimante étiquettes / Code-barres</h3>
             <p style={{fontSize:10,color:C.textMuted,margin:0}}>Imprimez des étiquettes code-barres EAN pour vos produits</p></div></div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>FORMAT ÉTIQUETTE</label>
@@ -1465,7 +1465,7 @@ function SettingsScreen(){
       </div>
 
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
-        <h4 style={{fontSize:13,fontWeight:700,marginBottom:12}}>Modes de remboursement autorisés</h4>
+        <h4 data-tour="param-retours-modes" style={{fontSize:13,fontWeight:700,marginBottom:12}}>Modes de remboursement autorisés</h4>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
           {[{k:"allowAvoir",l:"Avoir / Crédit magasin",d:"Émettre un bon d'avoir utilisable en magasin"},
             {k:"allowCashRefund",l:"Remboursement espèces",d:"Rembourser en espèces au client"},
@@ -1530,7 +1530,7 @@ function SettingsScreen(){
         </div>
       </div>
 
-      <Btn onClick={()=>{saveSettingsNotify(settings,"Paramètres de retour");addAudit("CONFIG","Politique de retour mise à jour");}} style={{width:"100%",height:44,background:C.primary}}><Save size={14}/> Enregistrer les paramètres de retour</Btn>
+      <Btn data-tour="param-retours-enregistrer" onClick={()=>{saveSettingsNotify(settings,"Paramètres de retour");addAudit("CONFIG","Politique de retour mise à jour");}} style={{width:"100%",height:44,background:C.primary}}><Save size={14}/> Enregistrer les paramètres de retour</Btn>
     </div>}
 
     {tab==="tit"&&settings.titEnabled&&<TechInTouchPanel/>}
@@ -1694,7 +1694,7 @@ function SettingsScreen(){
         <textarea value={settings.ticketFreeText||""} onChange={e=>setSettings(s=>({...s,ticketFreeText:e.target.value}))} placeholder={"Ex: Échange sous 30 jours sur présentation du ticket.\nSuivez-nous sur Instagram @maboutique"}
           style={{width:"100%",minHeight:70,padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit",resize:"vertical"}}/></div>
       <div style={{marginBottom:14}}>
-        <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>Champs affichés sur le ticket</div>
+        <div data-tour="param-ticket-champs" style={{fontSize:12,fontWeight:700,marginBottom:8}}>Champs affichés sur le ticket</div>
         {[{k:"showShopName",l:"Nom de la boutique"},{k:"showAddress",l:"Adresse"},{k:"showSiret",l:"SIRET"},{k:"showPhone",l:"Téléphone"},{k:"showTvaDetails",l:"Détails TVA"},{k:"showSellerName",l:"Nom du vendeur"},{k:"showDateTime",l:"Date et heure"}].map(f=>{
           const rf=settings.receiptFields||{showShopName:true,showAddress:true,showSiret:true,showPhone:true,showTvaDetails:true,showSellerName:true,showDateTime:true};
           const checked=rf[f.k]!==false;
@@ -1708,7 +1708,7 @@ function SettingsScreen(){
 
     {tab==="marque"&&<div style={{maxWidth:560}}>
       <div style={{background:C.primaryLight,borderRadius:16,padding:20,border:`1.5px solid ${C.primary}22`,marginBottom:16}}>
-        <h3 style={{fontSize:16,fontWeight:800,margin:"0 0 4px"}}>Image de marque</h3>
+        <h3 data-tour="param-marque" style={{fontSize:16,fontWeight:800,margin:"0 0 4px"}}>Image de marque</h3>
         <p style={{fontSize:11,color:C.textMuted,margin:0}}>Logo de la boutique affiché sur le panier, et couleurs de la caisse. Laisser vide pour garder les couleurs Tech in Cash.</p></div>
       <div style={{marginBottom:12}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>Logo (panier)</label>
         <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -1758,7 +1758,7 @@ function SettingsScreen(){
     </div>}
     {tab==="screen2"&&<div style={{maxWidth:600}}>
       <div style={{background:C.primaryLight,borderRadius:16,padding:20,border:`1.5px solid ${C.primary}22`,marginBottom:16}}>
-        <h3 style={{fontSize:16,fontWeight:800,margin:"0 0 4px"}}>Personnalisation Écran 2</h3>
+        <h3 data-tour="param-ecran2" style={{fontSize:16,fontWeight:800,margin:"0 0 4px"}}>Personnalisation Écran 2</h3>
         <p style={{fontSize:11,color:C.textMuted,margin:0}}>Configurez l'apparence de l'écran client (affichage secondaire).</p></div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>Couleur de fond</label>

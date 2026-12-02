@@ -162,9 +162,9 @@ function StatsScreen(){
       <h2 style={{fontSize:20,fontWeight:800,margin:0}}>Statistiques</h2>
       <div style={{display:"flex",alignItems:"center",gap:12}}>
         <span style={{fontSize:12,fontWeight:600,color:C.textMuted,fontVariantNumeric:"tabular-nums"}}>{new Date().toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})} {new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span>
-        <Btn variant="outline" onClick={()=>exportCSVReport(fBestSellers,"best-sellers.csv")} style={{fontSize:11}}><Download size={12}/> Export CSV</Btn></div></div>
+        <Btn variant="outline" data-tour="stats-export" onClick={()=>exportCSVReport(fBestSellers,"best-sellers.csv")} style={{fontSize:11}}><Download size={12}/> Export CSV</Btn></div></div>
     {/* Filters */}
-    <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
+    <div data-tour="stats-periodes" style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
       <span style={{fontSize:10,fontWeight:600,color:C.textMuted}}>Période:</span>
       {[{id:"all",l:"Tout"},{id:"today",l:"Aujourd'hui"},{id:"week",l:"Semaine"},{id:"month",l:"Ce mois"},{id:"lastmonth",l:"Mois dernier"},{id:"year",l:"Année"}].map(p=>(
         <button key={p.id} onClick={()=>setPreset(p.id)} aria-pressed={presetActif===p.id} style={{padding:"0 12px",minHeight:34,borderRadius:8,border:`1.5px solid ${presetActif===p.id?C.primary:C.border}`,
@@ -178,7 +178,7 @@ function StatsScreen(){
       {srvTronque?"Période très longue : seuls les 20 000 tickets les plus récents sont détaillés. Réduisez la période pour un détail complet."
        :srvErreur?"Totaux indisponibles côté serveur — chiffres calculés sur les 200 derniers tickets chargés."
        :"Chargement du détail de la période… (en attendant : 200 derniers tickets)"}</div>}
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10,marginBottom:16}}>
+    <div data-tour="stats-indicateurs" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10,marginBottom:16}}>
       <div data-testid="carte-ca"><SC icon={Euro} label={stats.retoursTTC?"CA TTC net":"CA TTC"} value={`${formatAmount(stats.tTTC)}€`} color={C.primary} sub={<span>
         {stats.retoursTTC>0&&<span data-testid="detail-ca" style={{display:"block",marginBottom:2}}>Ventes {formatAmount(stats.brutTTC)}€ · Retours −{formatAmount(stats.retoursTTC)}€</span>}
         <PctBadge cur={stats.tTTC} prev={prevStats.tTTC}/></span>}/></div>
@@ -195,7 +195,7 @@ function StatsScreen(){
 
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
       {[{id:"ca",l:"Évolution CA"},{id:"compare",l:"Comparaison"},{id:"hour",l:"CA par heure"},{id:"dow",l:"CA par jour"},{id:"best",l:"Best-sellers"},{id:"variantDetail",l:"Détail variantes"},{id:"seller",l:"Par vendeur"},{id:"variant",l:"Tailles/Couleurs"},{id:"collection",l:"Collections"},{id:"customers",l:"Clients"},{id:"returns",l:"Retours"},{id:"pay",l:"Paiements"},{id:"discounts",l:"Remises"}].map(t=>(
-        <button key={t.id} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
+        <button key={t.id} data-tour={`stats-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
     {tab==="ca"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>

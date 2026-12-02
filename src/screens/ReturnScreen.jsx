@@ -169,7 +169,7 @@ function ReturnScreen(){
       {[{id:"ticket",l:"Par ticket de caisse",i:Receipt},
         ...(rp.requireReceipt===true?[]:[{id:"scan",l:"Par scan / recherche produit",i:ScanLine},{id:"free",l:"Retour libre (sans ticket)",i:Edit}])
       ].map(m=>(
-        <button key={m.id} onClick={()=>{setMode(m.id);setSelectedTk(null);setReturnItems([]);setFreeItem(null);setFreeReason("");if(m.id==="ticket")setManagerApproved(false);setManagerPinInput("");setManagerPinError("");}}
+        <button key={m.id} data-tour={`retour-mode-${m.id}`} onClick={()=>{setMode(m.id);setSelectedTk(null);setReturnItems([]);setFreeItem(null);setFreeReason("");if(m.id==="ticket")setManagerApproved(false);setManagerPinInput("");setManagerPinError("");}}
           style={{flex:1,padding:"12px 14px",borderRadius:12,border:`2px solid ${mode===m.id?C.primary:C.border}`,
             background:mode===m.id?C.primaryLight:"transparent",cursor:"pointer",transition:"all 0.15s",textAlign:"left"}}>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
@@ -183,8 +183,8 @@ function ReturnScreen(){
         {mode==="ticket"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>RECHERCHER UN TICKET</label>
           <Input data-tour="retour-recherche" value={searchTk} onChange={e=>setSearchTk(e.target.value)} placeholder="N° ticket, nom client…" style={{marginBottom:8,height:40}}/>
-          {!selectedTk&&foundTickets.map(t=>{const expired=isExpired(t);return(
-            <div key={t.ticketNumber} onClick={()=>{setSelectedTk(t);setReturnItems([]);}}
+          {!selectedTk&&foundTickets.map((t,idxT)=>{const expired=isExpired(t);return(
+            <div key={t.ticketNumber} data-tour={idxT===0?"retour-ticket-trouve":undefined} onClick={()=>{setSelectedTk(t);setReturnItems([]);}}
               style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,border:`1.5px solid ${expired?C.danger+"44":C.border}`,
                 marginBottom:4,cursor:"pointer",background:expired?C.dangerLight+"20":"transparent"}}>
               <Receipt size={14} color={expired?C.danger:C.primary}/>
@@ -201,7 +201,7 @@ function ReturnScreen(){
             <div style={{fontSize:10,fontWeight:600,color:C.textMuted,marginBottom:6}}>SÉLECTIONNEZ LES ARTICLES À RETOURNER</div>
             {(selectedTk.items||[]).map((item,idx)=>{const key=`${item.product?.id||item.product_id}-${item.variant?.id||item.variant_id}`;
               const selected=returnItems.find(r=>r.key===key);
-              return(<div key={idx} onClick={()=>toggleItem(item,item.variant||{id:item.variant_id,color:item.variant_color,size:item.variant_size},item.quantity)}
+              return(<div key={idx} data-tour={idx===0?"retour-article":undefined} onClick={()=>toggleItem(item,item.variant||{id:item.variant_id,color:item.variant_color,size:item.variant_size},item.quantity)}
                 style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,border:`2px solid ${selected?C.primary:C.border}`,
                   marginBottom:4,cursor:"pointer",background:selected?C.primaryLight+"50":"transparent",transition:"all 0.15s"}}>
                 {selected?<CheckCircle2 size={18} color={C.primary}/>:<div style={{width:18,height:18,borderRadius:9,border:`2px solid ${C.border}`}}/>}
@@ -212,7 +212,7 @@ function ReturnScreen(){
           </div>}
         </div>}
 
-        {besoinValidation&&<div style={{background:C.surface,borderRadius:14,padding:20,border:`1.5px solid ${C.warn}44`,textAlign:"center",marginTop:mode==="ticket"?12:0}}>
+        {besoinValidation&&<div data-tour="retour-validation-gerant" style={{background:C.surface,borderRadius:14,padding:20,border:`1.5px solid ${C.warn}44`,textAlign:"center",marginTop:mode==="ticket"?12:0}}>
           <Shield size={32} color={C.warn} style={{marginBottom:10}}/>
           <div style={{fontSize:14,fontWeight:700,marginBottom:4}}>Approbation manager requise</div>
           <div style={{fontSize:11,color:C.textMuted,marginBottom:14}}>{motifValidation}</div>
@@ -223,7 +223,7 @@ function ReturnScreen(){
 
         {mode==="scan"&&(managerApproved||estResponsable)&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>SCANNER OU RECHERCHER UN PRODUIT</label>
-          <Input value={searchProd} onChange={e=>setSearchProd(e.target.value)} placeholder="Nom, SKU ou scanner code-barres…" style={{marginBottom:8,height:40}}/>
+          <Input data-tour="retour-scan-recherche" value={searchProd} onChange={e=>setSearchProd(e.target.value)} placeholder="Nom, SKU ou scanner code-barres…" style={{marginBottom:8,height:40}}/>
           {foundProducts.map(p=>(<div key={p.id}>
             {p.variants.map(v=>{const key=`${p.id}-${v.id}`;const selected=returnItems.find(r=>r.key===key);
               return(<div key={v.id} onClick={()=>toggleItem({product:p,variant:v,quantity:1,lineTTC:p.price,unit_price:p.price},v,99)}
@@ -237,7 +237,7 @@ function ReturnScreen(){
 
         {mode==="free"&&(managerApproved||estResponsable)&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>RETOUR LIBRE — RECHERCHER DANS LE CATALOGUE</label>
-          <Input value={searchProd} onChange={e=>setSearchProd(e.target.value)} placeholder="Nom, SKU ou scanner…" style={{marginBottom:8,height:40}}/>
+          <Input data-tour="retour-libre-recherche" value={searchProd} onChange={e=>setSearchProd(e.target.value)} placeholder="Nom, SKU ou scanner…" style={{marginBottom:8,height:40}}/>
           <div style={{padding:8,background:C.warnLight,borderRadius:8,marginBottom:10,fontSize:11,color:"#92400E",border:`1px solid ${C.warn}33`}}>
             <AlertTriangle size={12} style={{verticalAlign:"middle",marginRight:4}}/> Retour sans ticket — approbation manager recommandée</div>
           {foundProducts.map(p=>(<div key={p.id}>
@@ -256,10 +256,10 @@ function ReturnScreen(){
           <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
             <div style={{fontSize:14,fontWeight:700,flex:1}}>Avoirs ({avoirs.length})</div>
             <div style={{position:"relative",flex:1,maxWidth:260}}><Search size={13} style={{position:"absolute",left:8,top:9,color:C.textMuted}}/>
-              <Input value={avoirLookup} onChange={e=>setAvoirLookup(e.target.value)} placeholder="Rechercher avoir, client, ticket..." style={{paddingLeft:28,height:34,fontSize:11}}/></div></div>
+              <Input data-tour="retour-avoirs-recherche" value={avoirLookup} onChange={e=>setAvoirLookup(e.target.value)} placeholder="Rechercher avoir, client, ticket..." style={{paddingLeft:28,height:34,fontSize:11}}/></div></div>
           {filteredAvoirs.length===0&&<div style={{color:C.textLight,fontSize:11,textAlign:"center",padding:14}}>Aucun avoir{avoirLookup?" pour cette recherche":""}</div>}
           {filteredAvoirs.map(a=>{const expired=isAvoirExpired?.(a);const isAvoirType=a.refundMethod==="avoir";
-            return(<div key={a.avoirNumber||a.id} onClick={()=>setAvoirDetail(a)} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderBottom:`1px solid ${C.border}`,opacity:expired?0.5:1,cursor:"pointer"}}>
+            return(<div key={a.avoirNumber||a.id} data-tour={a===filteredAvoirs[0]?"retour-avoir":undefined} onClick={()=>setAvoirDetail(a)} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderBottom:`1px solid ${C.border}`,opacity:expired?0.5:1,cursor:"pointer"}}>
             <div style={{width:30,height:30,borderRadius:8,background:expired?C.surfaceAlt:isAvoirType&&!a.used?C.fiscalLight:C.dangerLight,
               display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
               <RotateCcw size={13} color={expired?C.textMuted:isAvoirType&&!a.used?C.fiscal:C.danger}/></div>
@@ -278,7 +278,7 @@ function ReturnScreen(){
       </div>
 
       {/* Right — Return summary */}
-      {returnItems.length>0&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,alignSelf:"start",position:"sticky",top:20}}>
+      {returnItems.length>0&&<div data-tour="retour-resume" style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,alignSelf:"start",position:"sticky",top:20}}>
         <div style={{fontSize:14,fontWeight:700,marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
           <RotateCcw size={16} color={C.fiscal}/> Résumé du retour</div>
 
@@ -299,12 +299,12 @@ function ReturnScreen(){
             <span style={{fontSize:16,fontWeight:800}}>Total retour</span>
             <span style={{fontSize:20,fontWeight:900,color:C.danger}}>-{returnTotal.toFixed(2)}€</span></div></div>
 
-        {mode==="free"?<div style={{marginBottom:10}}>
+        {mode==="free"?<div data-tour="retour-motif" style={{marginBottom:10}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>MOTIF DU RETOUR LIBRE (obligatoire)</label>
           <select data-testid="motif-retour-libre" value={freeReason} onChange={e=>setFreeReason(e.target.value)} style={{width:"100%",padding:8,borderRadius:8,border:`1.5px solid ${freeReason?C.border:C.warn}`,fontSize:11,fontFamily:"inherit"}}>
             <option value="">— Choisir le motif —</option>
             {FREE_REASONS.map(r=>(<option key={r} value={r}>{r}</option>))}</select></div>
-        :<div style={{marginBottom:10}}>
+        :<div data-tour="retour-motif" style={{marginBottom:10}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>MOTIF DU RETOUR</label>
           <select value={reason} onChange={e=>setReason(e.target.value)} style={{width:"100%",padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit"}}>
             {REASONS.map(r=>(<option key={r} value={r}>{r}</option>))}</select></div>}
@@ -320,10 +320,10 @@ function ReturnScreen(){
                 <div style={{fontSize:9,color:C.textMuted}}>{m.d}</div></div>
             </button>))}</div></div>
 
-        <label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:600,color:C.textMuted,marginBottom:6,cursor:"pointer"}}>
+        <label data-tour="retour-stock" style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:600,color:C.textMuted,marginBottom:6,cursor:"pointer"}}>
           <input type="checkbox" checked={restock} onChange={e=>setRestock(e.target.checked)}
             style={{width:16,height:16,accentColor:C.primary}}/> Remettre en stock</label>
-        {restock&&<label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:600,color:C.danger,marginBottom:12,cursor:"pointer",paddingLeft:22}}>
+        {restock&&<label data-tour="retour-defectueux" style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:600,color:C.danger,marginBottom:12,cursor:"pointer",paddingLeft:22}}>
           <input type="checkbox" checked={defective} onChange={e=>setDefective(e.target.checked)}
             style={{width:16,height:16,accentColor:C.danger}}/> Produit défectueux (stock défectueux)</label>}
         {!restock&&<div style={{marginBottom:12}}/>}
@@ -343,7 +343,7 @@ function ReturnScreen(){
         <div style={{fontSize:12,color:C.textMuted,marginBottom:4}}>Motif: {lastAvoir.reason} — Mode: {lastAvoir.refundMethod}</div>
         <div style={{fontSize:11,color:C.textMuted,marginBottom:14}}>Réf. ticket: {lastAvoir.originalTicket}</div>
         <div style={{display:"flex",gap:8}}>
-          <Btn variant="outline" onClick={()=>thermalPrint("avoir",lastAvoir)} style={{flex:1}}><Printer size={14}/> Imprimer</Btn>
+          <Btn variant="outline" data-tour="retour-avoir-imprimer" onClick={()=>thermalPrint("avoir",lastAvoir)} style={{flex:1}}><Printer size={14}/> Imprimer</Btn>
           <Btn variant="success" onClick={()=>setLastAvoir(null)} style={{flex:1}}><CheckCircle2 size={14}/> Terminé</Btn></div>
       </div>}</Modal>
 
@@ -395,7 +395,7 @@ function ReturnScreen(){
           <div style={{fontSize:11,fontWeight:700,color:C.danger,letterSpacing:2}}>{avFp}</div></div>}
         {(av.barcode)&&<div style={{marginTop:6,display:"flex",justifyContent:"center"}}><EAN13Svg code={av.barcode} width={160} height={45}/></div>}
       </div>
-      <Btn variant="outline" onClick={()=>thermalPrint("avoir",av)} style={{width:"100%",marginTop:10}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
+      <Btn variant="outline" data-tour="retour-avoir-reimprimer" onClick={()=>thermalPrint("avoir",av)} style={{width:"100%",marginTop:10}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
       </>);
       }catch(err){return(<div style={{padding:20,color:C.danger}}><div style={{fontWeight:700,marginBottom:8}}>Erreur d affichage</div><Btn variant="danger" onClick={()=>setAvoirDetail(null)} style={{marginTop:10}}>Fermer</Btn></div>);}})()}
     </Modal>

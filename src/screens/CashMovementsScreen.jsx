@@ -48,18 +48,18 @@ export default function CashMovementsScreen() {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
         <Wallet size={22} color={C.primary} />
         <h2 style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>Tiroir-caisse — Mouvements & transferts de fond</h2>
-        <Btn variant="primary" onClick={exportXLSX} style={{ marginLeft: "auto", gap: 6 }}><Download size={15} /> Export Excel</Btn>
+        <Btn variant="primary" data-tour="mvts-export" onClick={exportXLSX} style={{ marginLeft: "auto", gap: 6 }}><Download size={15} /> Export Excel</Btn>
         <Btn variant="outline" onClick={load} disabled={loading} style={{ gap: 6 }}><RefreshCw size={14} /> Actualiser</Btn>
       </div>
 
       {/* Filtres */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 16 }}>
+      <div data-tour="mvts-filtres" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 16 }}>
         <div><label style={{ fontSize: 10, fontWeight: 600, color: C.textMuted, display: "block", marginBottom: 3 }}>Du</label>
           <Input type="date" value={from} onChange={e => setFrom(e.target.value)} style={{ width: 160 }} /></div>
         <div><label style={{ fontSize: 10, fontWeight: 600, color: C.textMuted, display: "block", marginBottom: 3 }}>Au</label>
           <Input type="date" value={to} onChange={e => setTo(e.target.value)} style={{ width: 160 }} /></div>
         <div><label style={{ fontSize: 10, fontWeight: 600, color: C.textMuted, display: "block", marginBottom: 3 }}>Type</label>
-          <select value={kind} onChange={e => setKind(e.target.value)} style={{ height: 40, borderRadius: 10, border: `1.5px solid ${C.border}`, padding: "0 10px", fontFamily: "inherit", background: C.surface }}>
+          <select data-tour="mvts-type" value={kind} onChange={e => setKind(e.target.value)} style={{ height: 40, borderRadius: 10, border: `1.5px solid ${C.border}`, padding: "0 10px", fontFamily: "inherit", background: C.surface }}>
             <option value="">Tous</option><option value="transfer">Transferts de fond</option><option value="standard">Apports / prélèvements</option></select></div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 16, fontSize: 13 }}>
           <span style={{ color: "#059669", fontWeight: 700 }}>Entrées +{totalIn.toFixed(2)}€</span>
@@ -67,7 +67,7 @@ export default function CashMovementsScreen() {
         </div>
       </div>
 
-      <div style={{ background: C.surface, borderRadius: 14, padding: 12, border: `1.5px solid ${C.border}` }}>
+      <div data-tour="mvts-liste" style={{ background: C.surface, borderRadius: 14, padding: 12, border: `1.5px solid ${C.border}` }}>
         {rows.length === 0 ? (
           <div style={{ textAlign: "center", color: C.textMuted, padding: 30 }}>{loading ? "Chargement…" : "Aucun mouvement sur cette période"}</div>
         ) : (

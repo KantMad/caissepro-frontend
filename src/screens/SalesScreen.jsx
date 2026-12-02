@@ -229,7 +229,7 @@ function SalesScreen(){
         <div data-tour="vente-recherche" style={{position:"relative",flex:1}}>
           <Search size={14} color={C.textMuted} style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)"}}/>
           <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher produit, SKU ou scanner…" style={{paddingLeft:34,height:38,fontSize:"var(--font-base,13px)",borderRadius:"var(--radius,14px)"}}/></div>
-        {scanCameraPossible&&<Btn variant="outline" data-testid="bouton-scan-camera" onClick={()=>setScanCamera(true)} style={{height:38,padding:"0 12px",borderRadius:"var(--radius,14px)"}} title="Scanner avec l'appareil photo" aria-label="Scanner avec l'appareil photo">
+        {scanCameraPossible&&<Btn variant="outline" data-testid="bouton-scan-camera" data-tour="vente-scan-camera" onClick={()=>setScanCamera(true)} style={{height:38,padding:"0 12px",borderRadius:"var(--radius,14px)"}} title="Scanner avec l'appareil photo" aria-label="Scanner avec l'appareil photo">
           <ScanLine size={16}/></Btn>}
         <Btn variant="outline" data-tour="vente-paniers-attente" onClick={()=>setParkedModal(true)} style={{height:38,padding:"0 12px",position:"relative",borderRadius:"var(--radius,14px)"}} title="Paniers en attente">
           <Pause size={14}/>{parked.length>0&&<span style={{position:"absolute",top:-5,right:-5,width:16,height:16,borderRadius:8,
@@ -239,13 +239,13 @@ function SalesScreen(){
       {activePromos.length>0&&<div style={{background:C.warnLight,borderRadius:10,padding:"6px 12px",marginBottom:8,
         display:"flex",alignItems:"center",gap:8,fontSize:11,border:`1px solid ${C.warn}18`}}>
         <Zap size={13} color={C.warn}/><span style={{fontWeight:600,color:"#92720E"}}>Promos actives:</span>{activePromos.map(p=><Badge key={p.id} color={C.warn}>{p.name}</Badge>)}</div>}
-      <div style={{display:"flex",gap:4,marginBottom:"var(--gap,10px)",overflowX:"auto",flexShrink:0,paddingBottom:2}}>
+      <div data-tour="vente-categories" style={{display:"flex",gap:4,marginBottom:"var(--gap,10px)",overflowX:"auto",flexShrink:0,paddingBottom:2}}>
         {categories.map(c=>{const cc=CAT_COLORS[c]||C.primary;const ic=c!=="Tous"?catIcon(c,settings.categoryIcons):"";return(
           <button key={c} onClick={()=>setCat(c)} style={{padding:"0 14px",minHeight:36,borderRadius:18,border:"none",
             background:cat===c?(c==="Tous"?C.primary:cc):"transparent",
             color:cat===c?"#fff":C.textMuted,fontSize:13,fontWeight:cat===c?700:500,cursor:"pointer",whiteSpace:"nowrap",
             transition:"all 0.15s",boxShadow:cat===c?`0 2px 8px ${cc}30`:"none"}}>{ic?`${ic} `:""}{c}</button>);})}
-        <button onClick={()=>setCat("Favoris")} style={{padding:"0 14px",minHeight:36,borderRadius:18,border:"none",
+        <button data-tour="vente-favoris" onClick={()=>setCat("Favoris")} style={{padding:"0 14px",minHeight:36,borderRadius:18,border:"none",
           background:cat==="Favoris"?C.accent:"transparent",color:cat==="Favoris"?"#fff":C.textMuted,
           fontSize:13,fontWeight:cat==="Favoris"?700:500,cursor:"pointer",whiteSpace:"nowrap",marginLeft:4,transition:"all 0.15s",
           boxShadow:cat==="Favoris"?`0 2px 8px ${C.accent}30`:"none"}}>
@@ -263,7 +263,7 @@ function SalesScreen(){
                 <div style={{fontSize:12}}>{cat==="Favoris"?"Touchez l'étoile d'un article pour l'ajouter ici":"Ajoutez des articles depuis le tableau de bord (Produits) ou scannez un code-barres"}</div></>}</div>}
         {gridSource.length>=SRV_LIMIT&&<div style={{fontSize:11,color:C.textMuted,padding:"2px 2px 8px"}}>Premiers {SRV_LIMIT} résultats — affinez la recherche ou scannez le code-barres.</div>}
         <div data-tour="vente-grille" style={{display:"grid",gridTemplateColumns:"repeat(var(--prod-cols,4),1fr)",gap:"var(--gap,10px)"}}>
-        {gridSource.map(p=>{const ts=(p.variants||[]).reduce((s,v)=>s+v.stock,0);const ha=(p.variants||[]).some(v=>v.stock<=(v.stockAlert||5));
+        {gridSource.map((p,idx)=>{const ts=(p.variants||[]).reduce((s,v)=>s+v.stock,0);const ha=(p.variants||[]).some(v=>v.stock<=(v.stockAlert||5));
           const cc=CAT_COLORS[p.category]||C.primary;
           return(<div key={p.id} onClick={()=>p.variants.length===1?addToCart(p,p.variants[0]):setVm(p)}
           style={{background:C.surface,borderRadius:16,padding:0,cursor:"pointer",border:`1px solid ${C.border}`,transition:"all 0.2s ease",
@@ -280,7 +280,7 @@ function SalesScreen(){
               <Badge color={C.danger}>{ts<0?`Stock ${ts}`:"Rupture"}</Badge></div>}
             {ha&&ts>0&&<div style={{position:"absolute",top:6,left:6}}><div style={{width:8,height:8,borderRadius:4,background:C.warn,boxShadow:`0 0 0 2px ${C.surface}`}}/></div>}
             {p.collection&&<span style={{position:"absolute",top:6,right:6,fontSize:8,background:"rgba(255,255,255,0.9)",color:cc,padding:"2px 6px",borderRadius:8,fontWeight:700,backdropFilter:"blur(4px)",boxShadow:`0 1px 4px ${C.shadow}`}}>{p.collection}</span>}
-            <button onClick={e=>{e.stopPropagation();toggleFavorite(p.id);}} aria-label="Favori" style={{position:"absolute",bottom:6,right:6,background:"rgba(255,255,255,0.9)",border:"none",cursor:"pointer",padding:8,borderRadius:10,boxShadow:`0 1px 4px ${C.shadow}`,transition:"all 0.15s"}}>
+            <button data-tour={idx===0?"vente-etoile-favori":undefined} onClick={e=>{e.stopPropagation();toggleFavorite(p.id);}} aria-label="Favori" style={{position:"absolute",bottom:6,right:6,background:"rgba(255,255,255,0.9)",border:"none",cursor:"pointer",padding:8,borderRadius:10,boxShadow:`0 1px 4px ${C.shadow}`,transition:"all 0.15s"}}>
               <Star size={13} color={favorites.includes(p.id)?C.accent:C.textLight} fill={favorites.includes(p.id)?C.accent:"none"}/></button></div>
           <div style={{padding:"var(--pad-sm,10px) var(--pad-sm,10px) var(--pad-sm,10px)"}}>
             <div style={{fontSize:12,fontWeight:700,marginBottom:2,lineHeight:1.3,letterSpacing:"-0.2px"}}>{p.name}</div>
@@ -303,7 +303,7 @@ function SalesScreen(){
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:11,color:C.textMuted,fontWeight:600}}>{cart.reduce((s,i)=>s+i.quantity,0)} article{cart.reduce((s,i)=>s+i.quantity,0)>1?"s":""}</div>
           <div style={{fontSize:19,fontWeight:900,color:C.primary,letterSpacing:"-0.6px"}}>{totals.tTTC.toFixed(2)}€</div></div>
-        <Btn onClick={()=>setMobileCartOpen(true)} style={{height:48,padding:"0 18px",fontSize:14,borderRadius:12,background:C.primary}}><Wallet size={16}/> Encaisser</Btn>
+        <Btn data-tour="vente-encaisser-mobile" onClick={()=>setMobileCartOpen(true)} style={{height:48,padding:"0 18px",fontSize:14,borderRadius:12,background:C.primary}}><Wallet size={16}/> Encaisser</Btn>
       </div>)}
 
     {/* Cart — inline (desktop/tablette) ou panneau plein écran (téléphone) */}
@@ -322,12 +322,12 @@ function SalesScreen(){
           <div style={{flex:1,minWidth:0}}><div style={{fontSize:14,fontWeight:800,letterSpacing:"-0.3px"}}>Panier</div>
             <div style={{fontSize:11,color:C.text,fontWeight:800}}>{cart.reduce((s,i)=>s+i.quantity,0)} pièce{cart.reduce((s,i)=>s+i.quantity,0)>1?"s":""}</div></div>
           {logoMarque&&<img src={logoMarque} alt="" data-testid="logo-panier" style={{height:40,maxWidth:110,objectFit:"contain",flexShrink:0}}/>}
-          {perm().canVoid&&<Btn variant="ghost" onClick={()=>{if(cart.length)setConfirmVoid(true);}} disabled={!cart.length} style={{padding:"4px 6px",color:C.danger,borderRadius:8}} title="Annuler"><XOctagon size={12}/></Btn>}
+          {perm().canVoid&&<Btn variant="ghost" data-tour="vente-annuler" onClick={()=>{if(cart.length)setConfirmVoid(true);}} disabled={!cart.length} style={{padding:"4px 6px",color:C.danger,borderRadius:8}} title="Annuler"><XOctagon size={12}/></Btn>}
         </div>
 
         {/* Seller selection + Attente */}
         <div style={{display:"flex",gap:4,marginBottom:5}}>
-          <select value={selSeller||""} onChange={e=>setSelSeller(e.target.value||null)} style={{flex:1,height:34,fontSize:12,padding:"3px 8px",borderRadius:8,border:`1px solid ${C.border}`,fontFamily:"inherit",background:C.surface,color:selSeller?C.text:C.textMuted}}>
+          <select data-tour="vente-vendeur" value={selSeller||""} onChange={e=>setSelSeller(e.target.value||null)} style={{flex:1,height:34,fontSize:12,padding:"3px 8px",borderRadius:8,border:`1px solid ${C.border}`,fontFamily:"inherit",background:C.surface,color:selSeller?C.text:C.textMuted}}>
             <option value="">Vendeur: {currentUser?.name} (moi)</option>
             {/* Tous les comptes actifs du magasin, admins compris (avant : admins exclus) ; repli hors-ligne
                 sur la copie de l'appareil */}
@@ -398,18 +398,18 @@ function SalesScreen(){
                   {i.product.sku&&<span style={{fontSize:10,fontFamily:"monospace",color:C.textMuted}}>Réf: {i.product.sku}</span>}
                   {i.variant?.ean&&<span style={{fontSize:10,fontFamily:"monospace",color:C.textLight}}>EAN: {i.variant.ean}</span>}
                 </div></>}</div>
-              <button onClick={()=>removeFromCart(i.product.id,i.variant?.id)} style={{background:C.dangerLight,border:"none",cursor:"pointer",borderRadius:8,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,transition:"all 0.15s"}} aria-label="Retirer l'article"
+              <button data-tour={idx===0?"vente-ligne-supprimer":undefined} onClick={()=>removeFromCart(i.product.id,i.variant?.id)} style={{background:C.dangerLight,border:"none",cursor:"pointer",borderRadius:8,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,transition:"all 0.15s"}} aria-label="Retirer l'article"
                 onMouseEnter={e=>e.currentTarget.style.background=C.danger} onMouseLeave={e=>e.currentTarget.style.background=C.dangerLight}>
                 <Trash2 size={16} color={C.danger} style={{transition:"color 0.15s"}}/></button></div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
               {i.variant?.poidsG?<button data-testid="ligne-pesee" onClick={()=>{setPoidsSaisi("");setPesee({product:products.find(x=>x.id===i.product.id)||i.product,variant:i.variant});}}
                 title="Peser à nouveau : le poids s'ajoute à la ligne"
                 style={{padding:"0 12px",minHeight:36,borderRadius:18,border:`1px solid ${C.border}`,background:C.surfaceAlt,cursor:"pointer",fontSize:13,fontWeight:700}}>⚖️ {i.variant.poidsG} g +</button>
-              :<div style={{display:"flex",alignItems:"center",gap:2,background:C.surfaceAlt,borderRadius:20,padding:2}}>
+              :<div data-tour={idx===0?"vente-ligne-quantite":undefined} style={{display:"flex",alignItems:"center",gap:2,background:C.surfaceAlt,borderRadius:20,padding:2}}>
                 <button onClick={()=>updateQty(i.product.id,i.variant?.id,i.quantity-1)} style={{width:36,height:36,borderRadius:18,border:"none",background:C.surface,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:`0 1px 2px ${C.shadow}`,transition:"all 0.1s"}} aria-label="Diminuer la quantité"><Minus size={16}/></button>
                 <span style={{minWidth:28,textAlign:"center",fontSize:15,fontWeight:800}}>{i.quantity}</span>
                 <button onClick={()=>updateQty(i.product.id,i.variant?.id,i.quantity+1)} style={{width:36,height:36,borderRadius:18,border:"none",background:C.surface,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:`0 1px 2px ${C.shadow}`,transition:"all 0.1s"}} aria-label="Augmenter la quantité"><Plus size={16}/></button></div>}
-              <button onClick={()=>{setDm({pid:i.product.id,vid:i.variant?.id,item:i});
+              <button data-tour={idx===0?"vente-ligne-remise":undefined} onClick={()=>{setDm({pid:i.product.id,vid:i.variant?.id,item:i});
                 setDPct(String(i.discountPercent??(i.discountType==="amount"?0:i.discount)??""));
                 setDEur(String(i.discountAmount??(i.discountType==="amount"?(i.discount||0)*i.quantity:0)??""));}} style={{padding:"0 12px",minHeight:32,borderRadius:8,border:`1px solid ${d>0?cc:C.border}`,background:d>0?`${cc}08`:"transparent",cursor:"pointer",fontSize:12,fontWeight:700,color:d>0?cc:C.textMuted,transition:"all 0.15s"}}>
                 {d>0?[(i.discountPercent??(i.discountType==="amount"?0:i.discount))>0?`-${i.discountPercent??i.discount}%`:null,
@@ -421,7 +421,7 @@ function SalesScreen(){
 
       {/* Totals & Payment */}
       <div style={{padding:"0 var(--pad-sm,12px) var(--pad-sm,12px)",borderTop:`1px solid ${C.border}`}}>
-        <div style={{background:C.surfaceAlt,borderRadius:"var(--radius-sm,10px)",padding:"var(--total-pad,14px)",margin:"var(--gap-sm,6px) 0",fontSize:10}}>
+        <div data-tour="vente-total" style={{background:C.surfaceAlt,borderRadius:"var(--radius-sm,10px)",padding:"var(--total-pad,14px)",margin:"var(--gap-sm,6px) 0",fontSize:10}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}><span style={{color:C.textMuted}}>Sous-total HT</span><span style={{fontWeight:600}}>{totals.sHT.toFixed(2)}€</span></div>
           {totals.gdTTC>0&&<div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}><span style={{color:"#059669",display:"flex",alignItems:"center",gap:3}}><Percent size={9}/> Remises & promos</span><span style={{fontWeight:700,color:"#059669"}}>-{totals.gdTTC.toFixed(2)}€</span></div>}
           {totals.applied?.length>0&&<div style={{background:`${C.warn}10`,borderRadius:6,padding:"3px 6px",marginBottom:3,border:`1px solid ${C.warn}15`}}>{totals.applied.map((a,i)=><div key={i} style={{fontSize:11,color:"#92720E",fontWeight:600}}>✓ {a}</div>)}</div>}
@@ -454,12 +454,12 @@ function SalesScreen(){
             {busy?<span className="spin-loader"/>:<><CheckCircle2 size={16}/> Valider (avoir) — 0.00€</>}</Btn>
         :<Btn data-tour="vente-reglement" onClick={()=>setPayMethodModal(true)} disabled={!cart.length||busy} style={{width:"100%",height:"var(--btn-h,52px)",borderRadius:"var(--radius,14px)",background:C.primary,fontSize:"var(--btn-font,14px)",gap:6,boxShadow:`0 4px 16px ${C.primary}30`,marginBottom:5,letterSpacing:"-0.3px"}}>
           {busy?<span className="spin-loader"/>:<><Wallet size={16}/> Règlement — {totals.tTTC.toFixed(2)}€</>}</Btn>}
-        <Btn variant="outline" data-testid="bouton-cb-deja" onClick={ouvrirCbDeja} disabled={!cart.length||busy}
+        <Btn variant="outline" data-testid="bouton-cb-deja" data-tour="vente-cb-deja" onClick={ouvrirCbDeja} disabled={!cart.length||busy}
           style={{width:"100%",height:36,fontSize:12,borderRadius:8,gap:6,marginBottom:4,borderColor:"#D97706",color:"#92400E",background:"#FEF3C7"}}>
           <CreditCard size={14}/> CB déjà passée sur le TPE</Btn>
         <div style={{display:"flex",gap:4}}>
-          {!estEpicerie(settings)&&<Btn variant="outline" onClick={()=>setRetoucheModal(true)} style={{flex:1,height:36,fontSize:12,borderRadius:8,gap:4}}><Edit size={14}/> Retouche</Btn>}
-          <Btn variant="outline" onClick={()=>{if(!cart.length)return;if(!perm().canVoid){notify("Vider le panier : réservé au gérant (ou supprimez les lignes une à une)","error");return;}setConfirmClear(true);}} style={{flex:1,borderColor:`${C.danger}20`,color:C.danger,height:36,fontSize:12,borderRadius:8}}><RotateCcw size={9}/> Vider</Btn>
+          {!estEpicerie(settings)&&<Btn variant="outline" data-tour="vente-retouche" onClick={()=>setRetoucheModal(true)} style={{flex:1,height:36,fontSize:12,borderRadius:8,gap:4}}><Edit size={14}/> Retouche</Btn>}
+          <Btn variant="outline" data-tour="vente-vider" onClick={()=>{if(!cart.length)return;if(!perm().canVoid){notify("Vider le panier : réservé au gérant (ou supprimez les lignes une à une)","error");return;}setConfirmClear(true);}} style={{flex:1,borderColor:`${C.danger}20`,color:C.danger,height:36,fontSize:12,borderRadius:8}}><RotateCcw size={9}/> Vider</Btn>
         </div>
       </div>
     </div>
@@ -471,8 +471,8 @@ function SalesScreen(){
         À utiliser uniquement si le client <b>a déjà payé sur le TPE</b> (ticket TPE imprimé) mais que la vente n'est pas enregistrée dans la caisse (coupure).
         Le montant ne sera <b>pas</b> envoyé au TPE.</div>
       <label style={{fontSize:11,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>N° D'AUTORISATION (imprimé sur le ticket TPE)</label>
-      <Input value={cbDejaAuto} onChange={e=>setCbDejaAuto(e.target.value)} placeholder="Ex. 123456" style={{marginBottom:12}}/>
-      <Btn data-testid="valider-cb-deja" disabled={busy||!cbDejaAuto.trim()||!cart.length} onClick={async()=>{
+      <Input data-tour="vente-cbdeja-auto" value={cbDejaAuto} onChange={e=>setCbDejaAuto(e.target.value)} placeholder="Ex. 123456" style={{marginBottom:12}}/>
+      <Btn data-testid="valider-cb-deja" data-tour="vente-cbdeja-valider" disabled={busy||!cbDejaAuto.trim()||!cart.length} onClick={async()=>{
         const payments=[{method:"card",amount:totals.tTTC,alreadyCharged:true,authCode:cbDejaAuto.trim()}].filter(p=>p.amount>0);
         if(avoirPayment>0)payments.push({method:"avoir",amount:avoirPayment});
         setBusy(true);try{const t=await checkout(payments,selSeller);if(t){setLastTk(t);setCbDejaModal(false);setTkModal(true);setSelSeller(null);}}finally{setBusy(false);}}}
@@ -486,7 +486,7 @@ function SalesScreen(){
             <div style={{fontSize:11,color:C.textMuted}}>{vm.category} — {vm.collection||"Sans collection"} — TVA {(vm.taxRate*100).toFixed(0)}%</div>
             {vm.sku&&<div style={{fontSize:10,fontFamily:"monospace",color:C.textMuted,marginTop:1}}>Réf: {vm.sku}</div>}</div>
           <div style={{marginLeft:"auto",fontSize:18,fontWeight:800,color:CAT_COLORS[vm.category]||C.primary}}>{vm.price.toFixed(2)}€</div></div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:8}}>
+        <div data-tour="vente-variantes" style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:8}}>
           {vm.variants.map(v=>{const cc=CAT_COLORS[vm.category]||C.primary;return(
             <button key={v.id} onClick={()=>{addToCart(vm,v);setVm(null);}}
               style={{padding:12,borderRadius:14,border:`1.5px solid ${v.stock<=0?C.danger+"30":C.border}`,background:v.stock<=0?C.dangerLight+"15":"transparent",
@@ -521,7 +521,7 @@ function SalesScreen(){
         return(<>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
             <div><label style={{fontSize:10,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>REMISE %</label>
-              <Input type="number" value={dPct} onChange={e=>setDPct(e.target.value)} placeholder="0" style={{height:40}}/>
+              <Input data-tour="vente-remise-ligne-pct" type="number" value={dPct} onChange={e=>setDPct(e.target.value)} placeholder="0" style={{height:40}}/>
               <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:4,marginTop:6}}>
                 {[5,10,15,20].map(v=>(<Btn key={v} variant="outline" onClick={()=>setDPct(String(v))} style={{fontSize:11,padding:"4px 0"}}>{v}%</Btn>))}</div></div>
             <div><label style={{fontSize:10,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>PUIS REMISE € (sur la ligne)</label>
@@ -537,7 +537,7 @@ function SalesScreen(){
             Remise max autorisée : {maxDisc}% — ici {pctEffectif.toFixed(1)}% de la ligne</div>}
           <div style={{display:"grid",gridTemplateColumns:"1fr 2fr",gap:8}}>
             <Btn variant="outline" onClick={()=>{updateItemDisc(dm.pid,dm.vid,0,0);setDm(null);}} style={{height:40}}>Supprimer</Btn>
-            <Btn onClick={()=>{updateItemDisc(dm.pid,dm.vid,pct,eur);setDm(null);}} disabled={tropDeRemise}
+            <Btn data-tour="vente-remise-ligne-appliquer" onClick={()=>{updateItemDisc(dm.pid,dm.vid,pct,eur);setDm(null);}} disabled={tropDeRemise}
               style={{height:40,background:C.primary}}>Appliquer</Btn></div>
         </>);})()}
     </Modal>
@@ -551,7 +551,7 @@ function SalesScreen(){
         return(<>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
             <div><label style={{fontSize:10,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>REMISE %</label>
-              <Input type="number" value={gPct} onChange={e=>setGPct(e.target.value)} placeholder="0" style={{height:40}}/>
+              <Input data-tour="vente-remise-globale-pct" type="number" value={gPct} onChange={e=>setGPct(e.target.value)} placeholder="0" style={{height:40}}/>
               <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:4,marginTop:6}}>
                 {[5,10,15,20].map(v=>(<Btn key={v} variant="outline" onClick={()=>setGPct(String(v))} style={{fontSize:11,padding:"4px 0"}}>{v}%</Btn>))}</div></div>
             <div><label style={{fontSize:10,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>PUIS REMISE € (à payer en moins)</label>
@@ -568,7 +568,7 @@ function SalesScreen(){
             {/* Plafond du rôle sur la remise panier (% puis €) — avant : aucun contrôle (-100 % possible) */}
             {brutTTC>0&&round2(brutTTC-net)/brutTTC*100>maxDisc+0.01?
               <Btn variant="success" disabled style={{opacity:0.5}}>Plafond {maxDisc}% dépassé</Btn>:
-              <Btn variant="success" onClick={()=>{setCartGD(pct,eur);setGm(false);}}>Appliquer</Btn>}</div>
+              <Btn variant="success" data-tour="vente-remise-globale-appliquer" onClick={()=>{setCartGD(pct,eur);setGm(false);}}>Appliquer</Btn>}</div>
         </>);})()}
     </Modal>
 
@@ -592,7 +592,7 @@ function SalesScreen(){
         const othersExceptChq=(parseFloat(payCard)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
         const othersExceptVir=(parseFloat(payCard)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(avoirPayment||0);
         return(<>
-      <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
+      <div data-tour="vente-fractionne-champs" style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}>
           <CreditCard size={11} color={cardType==="amex"?"#006FCF":C.info}/>
           <span style={{display:"inline-flex",gap:2}}>
@@ -611,7 +611,7 @@ function SalesScreen(){
           <div key={x.l}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}><x.i size={11} color={x.c}/>{x.l}
             <button onClick={()=>x.s(String(remaining.toFixed(2)))} style={{marginLeft:"auto",background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>
             <Input type="number" step="0.01" value={x.v} onChange={e=>capPay(e.target.value,x.s,x.oth)} placeholder="0.00"/>
-            {x.l==="CARTE CADEAU"&&(parseFloat(payGC)||0)>0&&<div style={{marginTop:6,padding:8,borderRadius:8,background:C.surfaceAlt,border:`1px solid ${C.border}`}}>
+            {x.l==="CARTE CADEAU"&&(parseFloat(payGC)||0)>0&&<div data-tour="vente-carte-cadeau-code" style={{marginTop:6,padding:8,borderRadius:8,background:C.surfaceAlt,border:`1px solid ${C.border}`}}>
               {!gcExterne&&<div style={{display:"flex",gap:6}}>
                 <Input value={gcCode} onChange={e=>{setGcCode(e.target.value);setGcSolde(null);}} onKeyDown={e=>{if(e.key==="Enter")verifierCarte(gcCode);}}
                   onBlur={()=>verifierCarte(gcCode)} placeholder="Scanner ou saisir la carte (GC-… ou 202…)" style={{flex:1,fontSize:11}}/>
@@ -628,10 +628,10 @@ function SalesScreen(){
       </div>
       {overpaid&&<div style={{padding:"6px 12px",borderRadius:8,background:C.dangerLight||"#fee",marginBottom:8,textAlign:"center"}}>
         <span style={{fontSize:11,fontWeight:600,color:C.danger}}>Le total des paiements depasse le montant du</span></div>}
-      <div style={{display:"flex",justifyContent:"space-between",padding:"8px 12px",borderRadius:8,background:remaining>0.01?C.warnLight:C.primaryLight,marginBottom:10}}>
+      <div data-tour="vente-fractionne-reste" style={{display:"flex",justifyContent:"space-between",padding:"8px 12px",borderRadius:8,background:remaining>0.01?C.warnLight:C.primaryLight,marginBottom:10}}>
         <span style={{fontSize:11,fontWeight:600,color:remaining>0.01?C.warn:C.primary}}>Reste à payer</span>
         <span style={{fontSize:13,fontWeight:800,color:remaining>0.01?C.warn:C.primary}}>{remaining.toFixed(2)}€</span></div>
-      <Btn onClick={doSplitPay} disabled={busy||remaining>0.01||overpaid} style={{width:"100%",height:44,background:C.fiscal}}><Split size={16}/> Valider</Btn>
+      <Btn data-tour="vente-fractionne-valider" onClick={doSplitPay} disabled={busy||remaining>0.01||overpaid} style={{width:"100%",height:44,background:C.fiscal}}><Split size={16}/> Valider</Btn>
       </>);})()}</Modal>
 
     <Modal open={custModal} onClose={()=>{setCustModal(false);setCustQ("");}} title="Client">
@@ -639,10 +639,10 @@ function SalesScreen(){
         {/* Recherche : nom, prenom, societe, SIREN, email, telephone (chiffres seuls : « 06 12 » trouve 0612…) */}
         <div style={{position:"relative"}}>
           <Search size={15} color={C.textMuted} style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)"}}/>
-          <Input autoFocus value={custQ} onChange={e=>setCustQ(e.target.value)} placeholder="Rechercher : nom, téléphone, email, société…" style={{paddingLeft:36}}/></div>
+          <Input data-tour="vente-client-recherche" autoFocus value={custQ} onChange={e=>setCustQ(e.target.value)} placeholder="Rechercher : nom, téléphone, email, société…" style={{paddingLeft:36}}/></div>
         <div style={{display:"flex",gap:6}}>
-          <Btn variant="outline" onClick={()=>{setSelCust(null);setCustModal(false);setCustQ("");}} style={{flex:1,borderColor:C.danger+"44",color:C.danger}}>Aucun client</Btn>
-          <Btn variant="outline" onClick={()=>{setCustModal(false);setCustQ("");setNewCustModal(true);}} style={{flex:1}}><Plus size={14}/> Nouveau client</Btn></div>
+          <Btn variant="outline" data-tour="vente-client-aucun" onClick={()=>{setSelCust(null);setCustModal(false);setCustQ("");}} style={{flex:1,borderColor:C.danger+"44",color:C.danger}}>Aucun client</Btn>
+          <Btn variant="outline" data-tour="vente-client-nouveau" onClick={()=>{setCustModal(false);setCustQ("");setNewCustModal(true);}} style={{flex:1}}><Plus size={14}/> Nouveau client</Btn></div>
         {(()=>{const q=custQ.trim().toLowerCase();const qTel=q.replace(/[^0-9]/g,"");
           const trouves=customers.filter(c=>!q||texteRechercheClient(c).includes(q)||(qTel.length>=3&&String(c.phone||"").replace(/[^0-9]/g,"").includes(qTel)));
           return(<>{q&&!trouves.length&&<div style={{padding:12,fontSize:12,color:C.textMuted,textAlign:"center"}}>Aucun client pour « {custQ.trim()} »</div>}
@@ -659,23 +659,23 @@ function SalesScreen(){
     {/* New customer */}
     <Modal open={newCustModal} onClose={()=>setNewCustModal(false)} title="Nouveau client">
       <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>
-        <Input value={ncF} onChange={e=>setNcF(e.target.value)} placeholder="Prénom"/>
+        <Input data-tour="vente-client-prenom" value={ncF} onChange={e=>setNcF(e.target.value)} placeholder="Prénom"/>
         <Input value={ncL} onChange={e=>setNcL(e.target.value)} placeholder="Nom"/>
         <Input value={ncE} onChange={e=>setNcE(e.target.value)} placeholder="Email"/>
         <Input value={ncP} onChange={e=>setNcP(e.target.value)} placeholder="Téléphone"/></div>
       <Btn onClick={async()=>{if(ncF&&ncL){const c=await addCustomer({firstName:ncF,lastName:ncL,email:ncE,phone:ncP,city:"",notes:""});
         if(c){setSelCust(c);setNewCustModal(false);setNcF("");setNcL("");setNcE("");setNcP("");}}}}
-        style={{width:"100%",height:40,background:C.primary}}>Créer et associer</Btn></Modal>
+        data-tour="vente-client-creer" style={{width:"100%",height:40,background:C.primary}}>Créer et associer</Btn></Modal>
 
     {/* Custom item */}
 
     {/* Parked */}
     <Modal open={parkedModal} onClose={()=>setParkedModal(false)} title="Paniers en attente">
       {!parked.length?<div style={{textAlign:"center",padding:24,color:C.textLight,fontSize:12}}>Aucun panier en attente</div>
-      :parked.map(p=>(<div key={p.id} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,border:`1.5px solid ${C.border}`,marginBottom:6}}>
+      :parked.map((p,idx)=>(<div key={p.id} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,border:`1.5px solid ${C.border}`,marginBottom:6}}>
         <Pause size={14} color={C.textMuted}/><div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{p.items.length} art.{p.customer?` — ${p.customer.firstName}`:""}</div>
           <div style={{fontSize:10,color:C.textMuted}}>{new Date(p.date).toLocaleTimeString("fr-FR")}</div></div>
-        <Btn onClick={()=>{restoreCart(p.id);setParkedModal(false);}} style={{padding:"4px 10px",fontSize:11}}><Play size={12}/> Reprendre</Btn>
+        <Btn data-tour={idx===0?"vente-attente-reprendre":undefined} onClick={()=>{restoreCart(p.id);setParkedModal(false);}} style={{padding:"4px 10px",fontSize:11}}><Play size={12}/> Reprendre</Btn>
         <Btn variant="ghost" onClick={()=>{if(!perm().canVoid){notify("Suppression d'un panier en attente réservée au gérant","error");return;}removeParked(p.id);notify("Panier supprime","info");}} style={{padding:"4px 8px",color:C.danger}}><Trash2 size={12}/></Btn></div>))}</Modal>
 
     {/* Void confirmation */}
@@ -683,7 +683,7 @@ function SalesScreen(){
       <div style={{marginBottom:12}}><AlertTriangle size={20} color={C.danger} style={{marginRight:8,verticalAlign:"middle"}}/>
         <span style={{fontSize:13,color:C.textMuted}}>Annuler {cart.length} article(s) pour {totals.tTTC.toFixed(2)}€ ? Irréversible.</span></div>
       <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>MOTIF D'ANNULATION (obligatoire NF525)</label>
-      <select value={voidReason} onChange={e=>setVoidReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,marginBottom:14,fontFamily:"inherit"}}>
+      <select data-tour="vente-annuler-motif" value={voidReason} onChange={e=>setVoidReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,marginBottom:14,fontFamily:"inherit"}}>
         <option value="">Sélectionner un motif…</option>
         <option value="Erreur de saisie">Erreur de saisie</option>
         <option value="Client annule">Client annule l'achat</option>
@@ -776,8 +776,8 @@ function SalesScreen(){
       {/* Actions d'après-vente collées en BAS de la fenêtre : sous le long aperçu du ticket, elles
           sortaient de l'écran (768 px) et il fallait défiler pour imprimer ou passer au client suivant. */}
       <div style={{display:"flex",gap:8,marginTop:14,position:"sticky",bottom:-1,background:C.surface,paddingTop:10,paddingBottom:4,boxShadow:`0 -8px 12px -8px ${C.shadow}`,zIndex:2}}>
-        <Btn variant="outline" onClick={()=>emailTicket(lastTk)} style={{flex:1,borderRadius:12}}><Mail size={14}/> Email</Btn>
-        <Btn variant="outline" onClick={()=>thermalPrint("receipt",lastTk)} style={{flex:1,borderRadius:12}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
+        <Btn variant="outline" data-tour="vente-ticket-email" onClick={()=>emailTicket(lastTk)} style={{flex:1,borderRadius:12}}><Mail size={14}/> Email</Btn>
+        <Btn variant="outline" data-tour="vente-ticket-imprimer" onClick={()=>thermalPrint("receipt",lastTk)} style={{flex:1,borderRadius:12}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
         <Btn variant="outline" onClick={async()=>{
           const giftTk={...lastTk,_giftCard:true,_returnDays:settings.returnPolicy?.days||30};
           const printed=await thermalPrint("receipt",giftTk);
@@ -790,8 +790,8 @@ function SalesScreen(){
             `<div class="center" style="font-size:10px;margin-top:4px;">Échange possible sous ${settings.returnPolicy?.days||30} jours sur présentation de ce ticket</div>`+
             (lastTk.barcode?ean13SvgHtml(lastTk.barcode,160,45):"")+
             `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
-        }} style={{flex:1,borderRadius:12}}><Gift size={14}/> Cadeau</Btn>
-        <Btn variant="success" onClick={()=>setTkModal(false)} style={{flex:1,borderRadius:12}}><CheckCircle2 size={14}/> Terminé</Btn>
+        }} data-tour="vente-ticket-cadeau" style={{flex:1,borderRadius:12}}><Gift size={14}/> Cadeau</Btn>
+        <Btn variant="success" data-tour="vente-ticket-termine" onClick={()=>setTkModal(false)} style={{flex:1,borderRadius:12}}><CheckCircle2 size={14}/> Terminé</Btn>
       </div></>)}
     </Modal>
 
@@ -801,7 +801,7 @@ function SalesScreen(){
         <span style={{fontSize:13,fontWeight:700,color:C.primaryDark}}>À payer</span>
         <span data-testid="a-payer" style={{fontSize:30,fontWeight:900,color:C.primary,letterSpacing:"-0.5px"}}>{totals.tTTC.toFixed(2)} €</span></div>
       
-      <div style={{marginBottom:12}}>
+      <div data-tour="vente-especes-pave" style={{marginBottom:12}}>
         <Numpad value={numpadValue} onChange={setNumpadValue} label="Montant donné par le client"/>
         {parseFloat(numpadValue)-totals.tTTC>0.004&&<div data-testid="rendu-monnaie" style={{background:C.primaryLight,borderRadius:12,padding:14,marginTop:10,
           display:"flex",justifyContent:"space-between",alignItems:"center",border:`1px solid ${C.primary}15`}}>
@@ -812,7 +812,7 @@ function SalesScreen(){
             <Btn key={v} variant="outline" onClick={()=>setNumpadValue(String(v))} style={{flex:1,fontSize:11,borderRadius:10}}>{v.toFixed(2)}€</Btn>))}
         </div>
       </div>
-      <Btn onClick={async()=>{setCashNumpadModal(false);await quickPay("cash",numpadValue);}}
+      <Btn data-tour="vente-especes-encaisser" onClick={async()=>{setCashNumpadModal(false);await quickPay("cash",numpadValue);}}
         disabled={!numpadValue||parseFloat(numpadValue)<totals.tTTC}
         style={{width:"100%",height:50,fontSize:15,borderRadius:14,background:"#059669",boxShadow:`0 4px 16px ${C.primary}30`}}>
         <Banknote size={18}/> Encaisser {totals.tTTC.toFixed(2)}€</Btn>
@@ -825,37 +825,37 @@ function SalesScreen(){
         <span data-testid="a-payer" style={{fontSize:30,fontWeight:900,color:C.primary,letterSpacing:"-0.5px"}}>{totals.tTTC.toFixed(2)} €</span></div>
       
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
-        <button onClick={async()=>{setPayMethodModal(false);await quickPay("card");}} style={{padding:16,borderRadius:14,border:`2px solid ${C.info}25`,background:`${C.info}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        <button data-tour="vente-pay-carte" onClick={async()=>{setPayMethodModal(false);await quickPay("card");}} style={{padding:16,borderRadius:14,border:`2px solid ${C.info}25`,background:`${C.info}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.info} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.info}25`}>
           <CreditCard size={24} color={C.info} style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Carte bancaire</div><div style={{fontSize:10,color:C.textMuted}}>CB / Visa / Mastercard</div></button>
-        <button onClick={async()=>{setPayMethodModal(false);setCardType("amex");await quickPay("amex");}} style={{padding:16,borderRadius:14,border:`2px solid #006FCF25`,background:"#006FCF06",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        <button data-tour="vente-pay-amex" onClick={async()=>{setPayMethodModal(false);setCardType("amex");await quickPay("amex");}} style={{padding:16,borderRadius:14,border:`2px solid #006FCF25`,background:"#006FCF06",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor="#006FCF"} onMouseLeave={e=>e.currentTarget.style.borderColor="#006FCF25"}>
           <CreditCard size={24} color="#006FCF" style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>American Express</div><div style={{fontSize:10,color:C.textMuted}}>AMEX</div></button>
-        <button onClick={()=>{setPayMethodModal(false);setNumpadValue("");setCashNumpadModal(true);}} style={{padding:16,borderRadius:14,border:`2px solid ${C.primary}25`,background:`${C.primary}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        <button data-tour="vente-pay-especes" onClick={()=>{setPayMethodModal(false);setNumpadValue("");setCashNumpadModal(true);}} style={{padding:16,borderRadius:14,border:`2px solid ${C.primary}25`,background:`${C.primary}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.primary} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.primary}25`}>
           <Banknote size={24} color={C.primary} style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Espèces</div><div style={{fontSize:10,color:C.textMuted}}>Avec rendu monnaie</div></button>
-        <button onClick={async()=>{setPayMethodModal(false);await quickPay("cheque");}} style={{padding:16,borderRadius:14,border:`2px solid #7B879425`,background:"#7B879406",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        <button data-tour="vente-pay-cheque" onClick={async()=>{setPayMethodModal(false);await quickPay("cheque");}} style={{padding:16,borderRadius:14,border:`2px solid #7B879425`,background:"#7B879406",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor="#7B8794"} onMouseLeave={e=>e.currentTarget.style.borderColor="#7B879425"}>
           <FileText size={24} color="#7B8794" style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Chèque</div><div style={{fontSize:10,color:C.textMuted}}>Paiement par chèque</div></button>
         {/* Virement : reçu HORS caisse (rien n'est envoyé au TPE), la vente est simplement marquée « Virement ». */}
-        <button data-testid="payer-virement" onClick={async()=>{setPayMethodModal(false);await quickPay("transfer");}} style={{padding:16,borderRadius:14,border:"2px solid #0F766E25",background:"#0F766E06",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        <button data-testid="payer-virement" data-tour="vente-pay-virement" onClick={async()=>{setPayMethodModal(false);await quickPay("transfer");}} style={{padding:16,borderRadius:14,border:"2px solid #0F766E25",background:"#0F766E06",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor="#0F766E"} onMouseLeave={e=>e.currentTarget.style.borderColor="#0F766E25"}>
           <Landmark size={24} color="#0F766E" style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Virement</div><div style={{fontSize:10,color:C.textMuted}}>Reçu hors caisse (pas de TPE)</div></button>
-        <button onClick={()=>{setPayMethodModal(false);openPay();setPayGC(String(totals.tTTC.toFixed(2)));}} style={{padding:16,borderRadius:14,border:`2px solid ${C.accent}25`,background:`${C.accent}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        <button data-tour="vente-pay-cadeau" onClick={()=>{setPayMethodModal(false);openPay();setPayGC(String(totals.tTTC.toFixed(2)));}} style={{padding:16,borderRadius:14,border:`2px solid ${C.accent}25`,background:`${C.accent}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.accent} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.accent}25`}>
           <Gift size={24} color={C.accent} style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Carte cadeau</div><div style={{fontSize:10,color:C.textMuted}}>Scanner la carte (ou carte externe)</div></button>
-        <button onClick={()=>{setPayMethodModal(false);setAvoirSelectModal(true);}}
+        <button data-tour="vente-pay-avoir" onClick={()=>{setPayMethodModal(false);setAvoirSelectModal(true);}}
           style={{padding:16,borderRadius:14,border:`2px solid ${C.fiscal}25`,background:avoirs.filter(a=>!a.used&&getAvoirRemaining(a)>0).length?`${C.fiscal}06`:`${C.border}08`,cursor:"pointer",textAlign:"center",transition:"all 0.15s",opacity:avoirs.filter(a=>!a.used&&getAvoirRemaining(a)>0).length?1:0.5}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.fiscal} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.fiscal}25`}>
           <RotateCcw size={24} color={C.fiscal} style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Avoir</div>
           <div style={{fontSize:10,color:C.textMuted}}>{avoirs.filter(a=>!a.used&&getAvoirRemaining(a)>0).length} avoir(s) dispo.</div></button>
       </div>
       {/* Coupure : CB passée au TPE mais vente perdue en caisse (responsable/admin) */}
-      {perm().canVoid&&<button data-testid="cb-deja-encaissee" onClick={ouvrirCbDeja}
+      {perm().canVoid&&<button data-testid="cb-deja-encaissee" data-tour="vente-pay-cbdeja" onClick={ouvrirCbDeja}
         style={{width:"100%",padding:10,borderRadius:12,border:"1.5px dashed #D97706",background:"#FEF3C7",cursor:"pointer",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"center",gap:8,fontSize:12,fontWeight:700,color:"#92400E"}}>
         <CreditCard size={16} color="#D97706"/> CB déjà encaissée sur le TPE (coupure)</button>}
       <div style={{borderTop:`1px solid ${C.border}`,paddingTop:10}}>
-        <button onClick={()=>{setPayMethodModal(false);openPay();}} style={{width:"100%",padding:14,borderRadius:14,border:`2px solid ${C.fiscal}25`,background:`${C.fiscal}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s",display:"flex",alignItems:"center",justifyContent:"center",gap:10}}
+        <button data-tour="vente-pay-fractionne" onClick={()=>{setPayMethodModal(false);openPay();}} style={{width:"100%",padding:14,borderRadius:14,border:`2px solid ${C.fiscal}25`,background:`${C.fiscal}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s",display:"flex",alignItems:"center",justifyContent:"center",gap:10}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.fiscal} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.fiscal}25`}>
           <Split size={20} color={C.fiscal}/><div style={{textAlign:"left"}}><div style={{fontSize:13,fontWeight:700,color:C.text}}>Paiement fractionné</div>
             <div style={{fontSize:10,color:C.textMuted}}>Répartir entre plusieurs moyens de paiement</div></div></button>
@@ -868,7 +868,7 @@ function SalesScreen(){
       {(()=>{const available=avoirs.filter(a=>!a.used&&getAvoirRemaining(a)>0&&!(isAvoirExpired?.(a)));
         const shown=avoirSearch?available.filter(a=>(a.avoirNumber||"").toLowerCase().includes(avoirSearch.toLowerCase())||
           (a.customerName||"").toLowerCase().includes(avoirSearch.toLowerCase())||(a.originalTicket||"").toLowerCase().includes(avoirSearch.toLowerCase())||(a.barcode||"").includes(avoirSearch)):available;
-        return<div style={{display:"flex",flexDirection:"column",gap:8}}>
+        return<div data-tour="vente-avoir-liste" style={{display:"flex",flexDirection:"column",gap:8}}>
           {available.length>0&&<div style={{position:"relative"}}><Search size={13} style={{position:"absolute",left:10,top:11,color:C.textMuted}}/>
             <Input value={avoirSearch} onChange={e=>setAvoirSearch(e.target.value)} placeholder="Rechercher par numero, client, ticket..." style={{paddingLeft:30,marginBottom:4}}/></div>}
           <div style={{fontSize:11,color:C.textMuted}}>{shown.length} avoir(s) disponible(s){available.length!==shown.length?` sur ${available.length}`:""}</div>
@@ -909,17 +909,17 @@ function SalesScreen(){
             {stockVrac!=null&&<> — stock : <b style={{color:C.text}}>{affStock(pesee.product,stockVrac)}</b></>}</div>
           {stockVrac!=null&&g>0&&deja+g>stockVrac&&<div data-testid="pesee-stock-court" style={{fontSize:12,fontWeight:600,color:C.warn,background:C.warnLight,padding:"6px 10px",borderRadius:8,marginBottom:8}}>
             Plus que le stock enregistré ({affStock(pesee.product,stockVrac)}) : la vente reste possible, pensez à la réception.</div>}
-          <Numpad value={poidsSaisi} onChange={v=>setPoidsSaisi(v.replace(/\./g,""))} onEnter={valider} label="Poids en grammes" unit="g"/>
+          <div data-tour="vente-pesee-poids"><Numpad value={poidsSaisi} onChange={v=>setPoidsSaisi(v.replace(/\./g,""))} onEnter={valider} label="Poids en grammes" unit="g"/></div>
           <div data-testid="prix-pese" style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:"12px 0",fontSize:16,fontWeight:800}}>
             <span>{g>0?`${deja+g} g`:"—"}</span><span style={{color:C.primary}}>{g>0?`${prixPese(pesee.product,deja+g).toFixed(2)}€`:""}</span></div>
-          <Btn onClick={valider} disabled={!(g>0)} style={{width:"100%",height:44,background:C.primary}}>Ajouter au panier</Btn>
+          <Btn data-tour="vente-pesee-ajouter" onClick={valider} disabled={!(g>0)} style={{width:"100%",height:44,background:C.primary}}>Ajouter au panier</Btn>
         </div>;})()}
     </Modal>
     <Modal open={retoucheModal} onClose={()=>{setRetoucheModal(false);setRetCustQ("");}} title="Bon de retouche" wide>
       {/* Quick-pick retouche options */}
       <div style={{marginBottom:14}}>
         <label style={{fontSize:10,fontWeight:700,color:C.textMuted,display:"block",marginBottom:6}}>RETOUCHES COURANTES — cliquez pour ajouter</label>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
+        <div data-tour="vente-retouche-courantes" style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
           {(settings.retoucheTypes||[{n:"Ourlet pantalon",p:15},{n:"Ourlet manches",p:10},{n:"Cintrer veste",p:20},{n:"Raccourcir robe",p:18},{n:"Changer fermeture",p:25},{n:"Reprendre taille",p:15},{n:"Doublure",p:30},{n:"Ajustement épaules",p:22}]).filter(sv=>sv.n).map(sv=>(
             <button key={sv.n} onClick={()=>setRetForm(f=>{const existing=f.items.filter(i=>(i.desc&&i.desc!==sv.n)||i.price);return{...f,items:[...existing,{desc:sv.n,price:String(sv.p)}]};})}
               style={{padding:"10px 6px",borderRadius:10,border:`1.5px solid ${C.border}`,background:C.surfaceAlt,cursor:"pointer",fontSize:10,fontWeight:600,textAlign:"center",transition:"all 0.12s"}}
@@ -1009,7 +1009,7 @@ function SalesScreen(){
           notify(`Bon de retouche #${sc} (${bonNum}) cree et ajoute au panier`);
           addAudit("RETOUCHE",`Bon ${bonNum} #${sc} — ${bon.client} — ${retTotal.toFixed(2)}EUR`);
         }} disabled={!retForm.items.some(i=>i.desc&&i.price)||!retForm.client}
-          style={{background:C.primary}}>
+          data-tour="vente-retouche-imprimer" style={{background:C.primary}}>
           <Printer size={14}/> Imprimer le bon + panier</Btn>
       </div>
     </Modal>
@@ -1032,7 +1032,7 @@ function SalesScreen(){
       </div>:<>
       <div style={{marginBottom:12}}>
         <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>ADRESSE EMAIL</label>
-        <Input value={emailAddr} onChange={e=>setEmailAddr(e.target.value)} placeholder="client@email.com" type="email" style={{height:40,fontSize:14}}
+        <Input data-tour="vente-email-adresse" value={emailAddr} onChange={e=>setEmailAddr(e.target.value)} placeholder="client@email.com" type="email" style={{height:40,fontSize:14}}
           onKeyDown={e=>{if(e.key==="Enter")sendEmail();}}/>
       </div>
       {emailTarget&&<div style={{background:C.surfaceAlt,borderRadius:10,padding:10,marginBottom:12,fontSize:11,color:C.textMuted}}>
@@ -1040,7 +1040,7 @@ function SalesScreen(){
         <div>Total: <strong style={{color:C.primary}}>{(emailTarget.totalTTC||0).toFixed(2)}€</strong></div>
         <div>Date: {new Date(emailTarget.date||emailTarget.createdAt||"").toLocaleString("fr-FR")}</div>
       </div>}
-      <Btn onClick={sendEmail} disabled={!emailAddr||emailSending} style={{width:"100%",height:42,background:C.primary,fontSize:14}}>
+      <Btn data-tour="vente-email-envoyer" onClick={sendEmail} disabled={!emailAddr||emailSending} style={{width:"100%",height:42,background:C.primary,fontSize:14}}>
         {emailSending?"Envoi en cours…":<><Mail size={16}/> Envoyer</>}</Btn></>}
     </Modal>
   </div>);

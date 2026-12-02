@@ -114,7 +114,7 @@ function PromosScreen(){
       <Btn data-tour="promos-nouvelle" onClick={()=>{setEditId(null);setNp(defaultNp);setCreateModal(true);}} style={{fontSize:11,background:C.warn}}><Plus size={12}/> Nouvelle promo</Btn></div>
 
     <div style={{display:"flex",flexDirection:"column",gap:10}}>
-      {promos.map(pm=>{const t=pm.promo_type||pm.type;const dt=pm.discount_type||pm.discountType||"percent";
+      {promos.map((pm,idxPm)=>{const t=pm.promo_type||pm.type;const dt=pm.discount_type||pm.discountType||"percent";
         return(<div key={pm.id} style={{display:"flex",alignItems:"center",gap:16,padding:"14px 16px",borderRadius:12,background:C.surface,
           border:`1.5px solid ${pm.active?C.warn+"44":C.border}`,opacity:pm.active?1:0.6}}>
           <div style={{width:8,height:8,borderRadius:4,background:pm.active?"#059669":C.textLight}}/>
@@ -132,11 +132,11 @@ function PromosScreen(){
               <div data-testid={`promo-sans-effet-${pm.id}`} style={{fontSize:11,fontWeight:700,color:C.danger,marginTop:3}}>⚠ Aucun article du catalogue n'est concerné : cette promo ne fera aucune remise. Cliquez sur le crayon pour la corriger.</div>}</div>
           {/* Boutons espaces et assez grands pour le doigt (24/11/2026 : trop serres sur la tablette) */}
           <div data-testid={`actions-promo-${pm.id}`} style={{display:"flex",alignItems:"center",gap:12,flexShrink:0}}>
-            <Btn variant={pm.active?"success":"outline"} onClick={()=>togglePromo(pm.id)} style={{fontSize:11,padding:"8px 14px",minWidth:84}}>
+            <Btn variant={pm.active?"success":"outline"} data-tour={idxPm===0?"promos-active":undefined} onClick={()=>togglePromo(pm.id)} style={{fontSize:11,padding:"8px 14px",minWidth:84}}>
               {pm.active?"Active":"Inactive"}</Btn>
-            <button onClick={()=>modifier(pm)} title="Modifier" data-testid={`modifier-promo-${pm.id}`} style={{width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",
+            <button data-tour={idxPm===0?"promos-modifier":undefined} onClick={()=>modifier(pm)} title="Modifier" data-testid={`modifier-promo-${pm.id}`} style={{width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",
               background:"transparent",border:`1px solid ${C.border}`,borderRadius:10,cursor:"pointer",color:C.textMuted}}><Pencil size={16}/></button>
-            <button onClick={()=>deletePromo(pm.id)} title="Supprimer" data-testid={`supprimer-promo-${pm.id}`} style={{width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",
+            <button data-tour={idxPm===0?"promos-supprimer":undefined} onClick={()=>deletePromo(pm.id)} title="Supprimer" data-testid={`supprimer-promo-${pm.id}`} style={{width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",
               background:"transparent",border:`1px solid ${C.danger}44`,borderRadius:10,cursor:"pointer",color:C.danger}}><Trash2 size={16}/></button>
           </div>
         </div>);})}
@@ -145,10 +145,10 @@ function PromosScreen(){
 
     <Modal open={createModal} onClose={fermer} title={editId?"Modifier la promotion":"Nouvelle règle de promotion"} wide>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-        <div style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM DE LA PROMO</label>
+        <div data-tour="promos-nom" style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM DE LA PROMO</label>
           <Input value={np.name} onChange={e=>setNp(p=>({...p,name:e.target.value}))} placeholder="Ex: Soldes été -30% Robes"/></div>
 
-        <div style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>TYPE DE RÈGLE</label>
+        <div data-tour="promos-type" style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>TYPE DE RÈGLE</label>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:6,marginTop:4}}>
             {TYPES.map(t=>(<button key={t.id} onClick={()=>setNp(p=>({...p,type:t.id,targetType:t.targetType,targetValue:""}))}
               style={{padding:"10px 12px",borderRadius:10,border:`1.5px solid ${np.type===t.id?C.warn:C.border}`,
@@ -156,7 +156,7 @@ function PromosScreen(){
               <div style={{fontSize:12,fontWeight:600,color:np.type===t.id?C.warn:C.text}}>{t.label}</div>
               <div style={{fontSize:9,color:C.textMuted,marginTop:2}}>{t.desc}</div></button>))}</div></div>
 
-        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>VALEUR DE REMISE</label>
+        <div data-tour="promos-valeur"><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>VALEUR DE REMISE</label>
           <div style={{display:"flex",gap:6}}>
             <Input type="number" value={np.value} onChange={e=>setNp(p=>({...p,value:e.target.value}))} placeholder="30" style={{flex:1}}/>
             <select value={np.discountType} onChange={e=>setNp(p=>({...p,discountType:e.target.value}))} style={{...selectStyle,width:80}}>
@@ -199,7 +199,7 @@ function PromosScreen(){
 
         {/* Code promo */}
         {np.type==="code"&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>CODE PROMO</label>
-          <Input value={np.code} onChange={e=>setNp(p=>({...p,code:e.target.value.toUpperCase()}))} placeholder="Ex: WELCOME10"/></div>}
+          <Input data-tour="promos-code" value={np.code} onChange={e=>setNp(p=>({...p,code:e.target.value.toUpperCase()}))} placeholder="Ex: WELCOME10"/></div>}
 
         {/* Cross-rule: optional qty condition for target-based types */}
         {["category_discount","sku_discount","color_discount","collection_discount"].includes(np.type)&&
@@ -214,7 +214,7 @@ function PromosScreen(){
         </div>}
 
         {/* Filtre de catégories (21/11/2026) : toutes / toutes sauf / aucune sauf */}
-        <div style={{gridColumn:"span 2",background:C.surfaceAlt,borderRadius:10,padding:12,border:`1px solid ${C.border}`}}>
+        <div data-tour="promos-categories" style={{gridColumn:"span 2",background:C.surfaceAlt,borderRadius:10,padding:12,border:`1px solid ${C.border}`}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>CATÉGORIES CONCERNÉES</label>
           <div style={{display:"flex",gap:6,marginTop:6,flexWrap:"wrap"}}>
             {[["all","Toutes les catégories"],["except","Toutes les catégories sauf…"],["only","Aucune catégorie sauf…"]].map(([m,l])=>(
@@ -237,13 +237,13 @@ function PromosScreen(){
         </div>
 
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>DATE DÉBUT (optionnel)</label>
-          <Input type="date" value={np.startDate} onChange={e=>setNp(p=>({...p,startDate:e.target.value}))}/></div>
+          <Input data-tour="promos-dates" type="date" value={np.startDate} onChange={e=>setNp(p=>({...p,startDate:e.target.value}))}/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>DATE FIN (optionnel)</label>
           <Input type="date" value={np.endDate} onChange={e=>setNp(p=>({...p,endDate:e.target.value}))}/></div>
         <div style={{gridColumn:"span 2"}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>DESCRIPTION (optionnel)</label>
           <Input value={np.description} onChange={e=>setNp(p=>({...p,description:e.target.value}))} placeholder="Remarque interne..."/></div>
       </div>
-      <Btn onClick={createPromo} data-testid="enregistrer-promo" disabled={!np.name||!np.value}
+      <Btn onClick={createPromo} data-testid="enregistrer-promo" data-tour="promos-enregistrer" disabled={!np.name||!np.value}
         style={{width:"100%",height:44,background:C.warn}}>{editId?"Enregistrer les modifications":"Créer la promotion"}</Btn></Modal>
   </div>);
 }

@@ -201,7 +201,7 @@ function StockScreen(){
       {stockAlerts.length>0&&<Badge color={C.danger}>{stockAlerts.length} alertes</Badge>}
       <div style={{flex:1}}/>
       <Btn variant="outline" onClick={()=>setTab("reception")}><Upload size={14}/> Réception</Btn></div>
-    {isDashboard&&<div style={{display:"flex",alignItems:"center",gap:16,flexWrap:"wrap",background:`${C.primary}0D`,border:`1.5px solid ${C.primary}22`,borderRadius:12,padding:"12px 16px",marginBottom:12}}>
+    {isDashboard&&<div data-tour="stock-valeur" style={{display:"flex",alignItems:"center",gap:16,flexWrap:"wrap",background:`${C.primary}0D`,border:`1.5px solid ${C.primary}22`,borderRadius:12,padding:"12px 16px",marginBottom:12}}>
       <div><div style={{fontSize:10,fontWeight:700,color:C.textMuted,textTransform:"uppercase",letterSpacing:"0.5px"}}>Valeur du stock (prix d'achat HT)</div>
         <div style={{fontSize:24,fontWeight:900,color:C.primary,letterSpacing:"-0.6px"}}>{stockValuation.value.toFixed(2)}€</div></div>
       <div style={{height:34,width:1,background:C.border}}/>
@@ -213,9 +213,9 @@ function StockScreen(){
         <button key={t.id} data-tour={`stock-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
-    {tab==="matrix"&&<><Input value={stSearchMatrix} onChange={e=>{setStSearchMatrix(e.target.value);}} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:6,height:32,fontSize:11,padding:"4px 10px"}}
+    {tab==="matrix"&&<><Input data-tour="stock-matrice-recherche" value={stSearchMatrix} onChange={e=>{setStSearchMatrix(e.target.value);}} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:6,height:32,fontSize:11,padding:"4px 10px"}}
         onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(stSearchMatrix.trim());if(r){setSel(r.productId);setStSearchMatrix("");notify(`${r.product.name} — ${r.variant.color}/${r.variant.size}`,"info");}}}}/>
-      <select value={sel} onChange={e=>setSel(e.target.value)} style={{padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:12,marginBottom:12,fontFamily:"inherit"}}>
+      <select data-tour="stock-matrice-produit" value={sel} onChange={e=>setSel(e.target.value)} style={{padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:12,marginBottom:12,fontFamily:"inherit"}}>
       {optionsProduits(filtrerProduits(products,stSearchMatrix,sel))}</select>
     {p&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,overflowX:"auto"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
@@ -236,7 +236,7 @@ function StockScreen(){
         <div style={{flex:1}}/>
         {/* Import d'un fichier de stock (ajout ou remplacement, par EAN/SKU) : la fenetre n'etait plus
             ouverte par aucun bouton depuis le passage de la Reception au scan en continu */}
-        <Btn variant="outline" onClick={ouvrirImportCsv} style={{fontSize:10,padding:"4px 10px"}}><Upload size={11}/> Import CSV stock</Btn>
+        <Btn variant="outline" data-tour="stock-import-csv" onClick={ouvrirImportCsv} style={{fontSize:10,padding:"4px 10px"}}><Upload size={11}/> Import CSV stock</Btn>
         {batchItems.length>0&&<Btn variant="outline" onClick={()=>{if(confirm("Vider la réception en cours ?"))setBatchItems([]);}} style={{fontSize:10,padding:"4px 10px",color:C.danger,borderColor:C.danger}}>Vider</Btn>}
       </div>
 
@@ -248,7 +248,7 @@ function StockScreen(){
             onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(v){batchAddByEAN(v);e.target.value="";e.target.focus();}}}}/>
           <div style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50)",fontSize:9,color:C.textLight,pointerEvents:"none"}}>ENTREE pour ajouter</div>
         </div>
-        <Input value={batchSupplier} onChange={e=>setBatchSupplier(e.target.value)} placeholder="Fournisseur"
+        <Input data-tour="recep-fournisseur" value={batchSupplier} onChange={e=>setBatchSupplier(e.target.value)} placeholder="Fournisseur"
           style={{width:160,height:44,fontSize:12}}/></div>
 
       {/* Batch items list */}
@@ -318,14 +318,14 @@ function StockScreen(){
       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
         <h3 style={{fontSize:14,fontWeight:700,margin:0}}>Dates limites</h3>
         <div style={{flex:1}}/>
-        <label style={{fontSize:11,display:"flex",gap:4,alignItems:"center",cursor:"pointer"}}>
+        <label data-tour="dates-tous" style={{fontSize:11,display:"flex",gap:4,alignItems:"center",cursor:"pointer"}}>
           <input type="checkbox" checked={datesTout} onChange={e=>setDatesTout(e.target.checked)}/> Tous les lots en stock</label></div>
       <div style={{fontSize:10,color:C.textMuted,marginBottom:10}}>
         DLC dépassée = interdit à la vente : retirez le lot. DDM dépassée = encore vendable. Alerte 7 jours avant une DLC, 30 jours avant une DDM.
         Le reste de chaque lot est estimé à partir du stock : le lot qui expire en premier est supposé vendu en premier.</div>
       {lotsAffiches.length===0&&<div style={{textAlign:"center",padding:30,color:C.textLight,fontSize:12}} data-testid="dates-vide">
         {datesTout?"Aucun lot en stock. Saisissez la date limite à la réception.":"Aucune date limite proche ou dépassée."}</div>}
-      {lotsAffiches.map(l=>{const coul=l.etat==="depassee"?C.danger:l.etat==="ok"?C.textMuted:(C.warn||"#B45309");
+      {lotsAffiches.map((l,idxLot)=>{const coul=l.etat==="depassee"?C.danger:l.etat==="ok"?C.textMuted:(C.warn||"#B45309");
         const p0={poidsRefG:l.poids_ref_g};
         return(<div key={l.id} data-testid="lot-date" style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",borderBottom:`1px solid ${C.border}`}}>
           <div style={{flex:1,minWidth:0}}>
@@ -334,7 +334,7 @@ function StockScreen(){
           <div style={{textAlign:"right"}}>
             <div style={{fontSize:12,fontWeight:800,color:coul}}>{l.type_date} {libelleDate(l.date_limite)}</div>
             <div style={{fontSize:10,fontWeight:600,color:coul}}>{l.etat==="depassee"?"DLC dépassée — ne plus vendre":l.etat==="ddm_passee"?"DDM dépassée — vendable":l.jours===0?"Aujourd'hui":`Dans ${l.jours} j`}</div></div>
-          <Btn variant="outline" data-testid="retirer-lot" style={{fontSize:10,padding:"4px 10px",color:C.danger,borderColor:C.danger}}
+          <Btn variant="outline" data-testid="retirer-lot" data-tour={idxLot===0?"dates-retirer":undefined} style={{fontSize:10,padding:"4px 10px",color:C.danger,borderColor:C.danger}}
             onClick={async()=>{if(!confirm(`Retirer du stock ${affStock(p0,l.restant)} de ${l.product_name} (lot ${l.numero||"sans n°"}) ?`))return;
               const r=await retirerLot(l,l.etat==="depassee"||l.etat==="ddm_passee"?"Périmé":"Retrait lot");
               if(r)notify(`Lot retiré : ${affStock(p0,r.retire)} sortis du stock`,"success");}}>Retirer</Btn>
@@ -344,14 +344,14 @@ function StockScreen(){
     {tab==="alerts"&&<div style={{display:"flex",flexDirection:"column",gap:6}}>
       {stockAlerts.length===0&&<div style={{textAlign:"center",padding:30,color:C.textLight}}>Aucune alerte</div>}
       {stockAlerts.length>MAX_LIGNES&&<div style={{fontSize:11,color:C.textMuted,padding:"2px 4px"}}>{stockAlerts.length} alertes — affichage des {MAX_LIGNES} premières</div>}
-      {stockAlerts.slice(0,MAX_LIGNES).map((a,i)=>(<div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,
+      {stockAlerts.slice(0,MAX_LIGNES).map((a,i)=>(<div key={i} data-tour={i===0?"stock-alerte":undefined} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,
         background:a.level==="rupture"?C.dangerLight:C.warnLight,border:`1.5px solid ${a.level==="rupture"?C.danger+"44":C.warn+"44"}`}}>
         <AlertTriangle size={16} color={a.level==="rupture"?C.danger:C.warn}/>
         <div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{a.product.name} — {a.variant.color}/{a.variant.size}</div>
           <div style={{fontSize:10,color:C.textMuted}}>Stock: {affStock(a.product,a.variant.stock)} | Seuil: {affStock(a.product,a.variant.stockAlert)}{a.product.sku?` | Réf: ${a.product.sku}`:""}{a.variant.ean?` | EAN: ${a.variant.ean}`:""}</div></div>
         <Badge color={a.level==="rupture"?C.danger:C.warn}>{a.level==="rupture"?"RUPTURE":"BAS"}</Badge></div>))}</div>}
 
-    {tab==="moves"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
+    {tab==="moves"&&<div data-tour="stock-mouvements" style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
         <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
           {["Date","Type","Produit","Variante","Qté","Réf","User"].map(h=>(
@@ -368,7 +368,7 @@ function StockScreen(){
     </div>}
 
     {tab==="ventes"&&<VentesClassement/>}
-    {tab==="aging"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
+    {tab==="aging"&&<div data-tour="stock-vieillissement" style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Vieillissement du stock</h3>
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
         <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
@@ -390,7 +390,7 @@ function StockScreen(){
       {/* Receive defective */}
       <div style={{background:C.bg,borderRadius:10,padding:12,marginBottom:14,border:`1.5px solid ${C.border}`}}>
         <div style={{fontSize:12,fontWeight:700,marginBottom:8,color:C.danger}}>Réception défectueux</div>
-        <Input placeholder="Scanner EAN ou saisir code-barres..." style={{marginBottom:8,height:34,fontSize:12,borderColor:C.danger}}
+        <Input data-tour="def-scan" placeholder="Scanner EAN ou saisir code-barres..." style={{marginBottom:8,height:34,fontSize:12,borderColor:C.danger}}
           onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(e.target.value.trim());if(r){setDefProd(r.productId);setDefVar(r.variantId);setDefQty(prev=>prev&&defProd===r.productId&&defVar===r.variantId?String(parseInt(prev)+1):"1");e.target.value="";notify(`${r.product.name} ${r.variant.color}/${r.variant.size}`,"info");}else{notify("EAN inconnu: "+e.target.value,"warn");e.target.value="";}}}}/>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>PRODUIT</label>
@@ -405,13 +405,13 @@ function StockScreen(){
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>MOTIF</label>
             <Input value={defReason} onChange={e=>setDefReason(e.target.value)} placeholder="Ex: produit abime a la reception"/></div></div>
         <Btn onClick={()=>{if(defProd&&defVar&&parseInt(defQty)>0){receiveDefectiveStock(defProd,defVar,parseInt(defQty),defReason);setDefProd("");setDefVar("");setDefQty("");setDefReason("");}}}
-          disabled={!defProd||!defVar||!defQty||parseInt(defQty)<=0} style={{height:34,background:C.danger,fontSize:11}}>
+          disabled={!defProd||!defVar||!defQty||parseInt(defQty)<=0} data-tour="def-valider" style={{height:34,background:C.danger,fontSize:11}}>
           <AlertTriangle size={12}/> Enregistrer reception defectueux</Btn></div>
 
       {/* Adjust defective inventory */}
       <div style={{background:C.bg,borderRadius:10,padding:12,marginBottom:14,border:`1.5px solid ${C.border}`}}>
         <div style={{fontSize:12,fontWeight:700,marginBottom:8,color:C.warn}}>Inventaire / Ajustement defectueux</div>
-        <Input placeholder="Scanner EAN ou saisir code-barres..." style={{marginBottom:8,height:34,fontSize:12,borderColor:C.warn}}
+        <Input data-tour="def-ajust-scan" placeholder="Scanner EAN ou saisir code-barres..." style={{marginBottom:8,height:34,fontSize:12,borderColor:C.warn}}
           onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(e.target.value.trim());if(r){setDefAdjProd(r.productId);setDefAdjVar(r.variantId);setDefAdjQty(String(r.variant.defective||0));e.target.value="";notify(`${r.product.name} ${r.variant.color}/${r.variant.size}`,"info");}else{notify("EAN inconnu: "+e.target.value,"warn");e.target.value="";}}}}/>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>PRODUIT</label>
@@ -431,11 +431,11 @@ function StockScreen(){
             color:diff>0?C.danger:C.primary}}>{diff>0?`+${diff}`:diff} — Défectueux actuel: {v?.defective||0} → Nouveau: {defAdjQty}</div>:
             <div style={{padding:6,borderRadius:6,background:C.surfaceAlt,marginBottom:8,fontSize:10,color:C.textMuted}}>Aucun changement</div>;})()}
         <Btn onClick={()=>{if(defAdjProd&&defAdjVar&&defAdjQty!==""&&parseInt(defAdjQty)>=0){adjustDefectiveStock(defAdjProd,defAdjVar,parseInt(defAdjQty),defAdjReason);setDefAdjProd("");setDefAdjVar("");setDefAdjQty("");setDefAdjReason("");}}}
-          disabled={!defAdjProd||!defAdjVar||defAdjQty===""} style={{height:34,background:C.warn,fontSize:11}}>
+          disabled={!defAdjProd||!defAdjVar||defAdjQty===""} data-tour="def-ajust-valider" style={{height:34,background:C.warn,fontSize:11}}>
           <Save size={12}/> Enregistrer ajustement défectueux</Btn></div>
 
       {/* Defective stock list */}
-      <Input value={defSearch} onChange={e=>setDefSearch(e.target.value)} placeholder="Rechercher dans les défectueux..." style={{marginBottom:8,height:30,fontSize:11,padding:"4px 10px"}}/>
+      <Input data-tour="def-liste" value={defSearch} onChange={e=>setDefSearch(e.target.value)} placeholder="Rechercher dans les défectueux..." style={{marginBottom:8,height:30,fontSize:11,padding:"4px 10px"}}/>
       {defectiveStock.length===0&&<div style={{textAlign:"center",padding:20,color:C.textLight}}>Aucun stock défectueux enregistré</div>}
       {defectiveStock.length>0&&<table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
         <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
@@ -457,7 +457,7 @@ function StockScreen(){
     {tab==="adjust"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Ajustement de stock manuel</h3>
       <p style={{fontSize:11,color:C.textMuted,marginBottom:12}}>Inventaire, casse, perte, correction d'erreur…</p>
-      <Input placeholder="Scanner EAN ou saisir code-barres..." style={{marginBottom:10,height:36,fontSize:12,borderColor:C.primary,borderWidth:2}}
+      <Input data-tour="ajust-scan" placeholder="Scanner EAN ou saisir code-barres..." style={{marginBottom:10,height:36,fontSize:12,borderColor:C.primary,borderWidth:2}}
         onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(e.target.value.trim());if(r){setAdjProd(r.productId);setAdjVar(r.variantId);setAdjQty(String(r.variant.stock));setStSearchAdj("");e.target.value="";notify(`${r.product.name} ${r.variant.color}/${r.variant.size} — stock: ${r.variant.stock}`,"info");}else{notify("EAN inconnu: "+e.target.value,"warn");e.target.value="";}}}}/>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>PRODUIT</label>
@@ -468,9 +468,9 @@ function StockScreen(){
           <select value={adjVar} onChange={e=>{setAdjVar(e.target.value);const pr=products.find(x=>x.id===adjProd);const v=pr?.variants.find(x=>x.id===e.target.value);if(v)setAdjQty(String(v.stock));}} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             <option value="">Sélectionner…</option>{products.find(x=>x.id===adjProd)?.variants.map(v=>(<option key={v.id} value={v.id}>{detailVariante(v.color,v.size)||"—"} (stock: {affStock(products.find(x=>x.id===adjProd),v.stock)})</option>))}</select></div>}
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOUVEAU STOCK</label>
-          <Input type="number" value={adjQty} onChange={e=>setAdjQty(e.target.value)} placeholder="Quantité réelle"/></div>
+          <Input data-tour="ajust-nouveau-stock" type="number" value={adjQty} onChange={e=>setAdjQty(e.target.value)} placeholder="Quantité réelle"/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>MOTIF</label>
-          <select value={adjReason} onChange={e=>setAdjReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
+          <select data-tour="ajust-motif" value={adjReason} onChange={e=>setAdjReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             <option value="INVENTAIRE">Inventaire</option><option value="CASSE">Casse</option>
             <option value="PERTE">Perte</option><option value="VOL">Vol</option>
             <option value="CORRECTION">Correction d'erreur</option><option value="AUTRE">Autre</option></select></div></div>
@@ -480,7 +480,7 @@ function StockScreen(){
           color:diff>0?C.primary:C.danger}}>{diff>0?"+":""}{venduAuPoids(pr)?`${diff} g`:`${diff} unité(s)`} — Stock actuel: {affStock(pr,v.stock)} → Nouveau: {affStock(pr,parseInt(adjQty)||0)}</div>:
           <div style={{padding:8,borderRadius:8,background:C.surfaceAlt,marginBottom:10,fontSize:11,color:C.textMuted}}>Aucun changement</div>;})()}
       <Btn onClick={()=>{if(adjProd&&adjVar&&adjQty!==""){adjustStock(adjProd,adjVar,parseInt(adjQty),adjReason);setAdjProd("");setAdjVar("");setAdjQty("");}}}
-        disabled={!adjProd||!adjVar||adjQty===""} style={{width:"100%",height:40,background:C.primary}}>
+        disabled={!adjProd||!adjVar||adjQty===""} data-tour="ajust-valider" style={{width:"100%",height:40,background:C.primary}}>
         <Save size={14}/> Enregistrer l'ajustement</Btn>
     </div>}
 
@@ -490,12 +490,12 @@ function StockScreen(){
         <h3 style={{fontSize:14,fontWeight:700}}>Inventaire complet</h3>
         <span data-testid="inv-etat" style={{fontSize:10,fontWeight:600,color:invEtat==="erreur"?C.danger:C.textMuted}}>
           {invEtat==="envoi"?"Enregistrement…":invEtat==="erreur"?"Non enregistré (connexion) — nouvel essai à la prochaine saisie ou à la pause":invEtat==="ok"?"Comptage enregistré":""}</span></div>
-      {invSession&&<div data-testid="inv-reprise" style={{fontSize:11,padding:"8px 10px",borderRadius:8,background:C.primaryLight,border:`1px solid ${C.primary}33`,marginBottom:10}}>
+      {invSession&&<div data-testid="inv-reprise" data-tour="inv-reprise" style={{fontSize:11,padding:"8px 10px",borderRadius:8,background:C.primaryLight,border:`1px solid ${C.primary}33`,marginBottom:10}}>
         Inventaire en cours depuis le {new Date(invSession.created_at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
         {invSession.created_by_name?` (${invSession.created_by_name})`:""} — <b>{Object.keys(invSession.counts||{}).length} article(s) compté(s)</b>
         {invSession.updated_at?`, dernière saisie le ${new Date(invSession.updated_at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${invSession.updated_by_name?` par ${invSession.updated_by_name}`:""}`:""}.
         Les ventes faites pendant la pause seront déduites à la validation.</div>}
-      <label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,marginBottom:8,cursor:"pointer"}}>
+      <label data-tour="inv-comptes-seuls" style={{display:"flex",alignItems:"center",gap:6,fontSize:11,marginBottom:8,cursor:"pointer"}}>
         <input type="checkbox" checked={invComptesSeuls} onChange={e=>setInvComptesSeuls(e.target.checked)}/> Afficher seulement les articles déjà comptés</label>
       <Input data-tour="inv-recherche" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:10,height:32,fontSize:11,padding:"4px 10px"}}
         onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(invSearch.trim());if(r){setInvSearch(r.product.name);notify(`${r.product.name} ${r.variant.color}/${r.variant.size}`,"info");}}}}/>
@@ -530,7 +530,7 @@ function StockScreen(){
           clearTimeout(invMinuterie.current);invAEnvoyer.current={};
           try{await API.stock.closeInventorySession("abandoned");invRaz();notify("Inventaire abandonné","info");}
           catch(e){notify("Abandon impossible : "+e.message,"error");}}}
-          disabled={!invSession&&!Object.values(invCounts).some(v=>v!==""&&v!==undefined)}
+          disabled={!invSession&&!Object.values(invCounts).some(v=>v!==""&&v!==undefined)} data-tour="inv-abandonner"
           style={{height:40,color:C.danger,borderColor:C.danger}}><Trash2 size={14}/> Abandonner</Btn></div>
       <Btn onClick={async()=>{
         // On ATTEND chaque ajustement et on compte les vrais succes. Chaque ligne part avec la
@@ -572,7 +572,7 @@ function StockScreen(){
     <Modal open={csvStockModal} onClose={()=>{setCsvStockModal(false);setCsvStStep(0);setCsvStResult(null);}} title="Import CSV stock" wide>
       {/* STEP 0: Upload + config */}
       {csvStStep===0&&<div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
+        <div data-tour="stock-csv-mode" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
           <div style={{padding:12,borderRadius:12,border:`2px solid ${csvStMode==="add"?C.primary:C.border}`,background:csvStMode==="add"?`${C.primary}08`:"transparent",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
             onClick={()=>setCsvStMode("add")}>
             <Upload size={20} color={csvStMode==="add"?C.primary:C.textMuted} style={{marginBottom:4}}/>
@@ -585,13 +585,13 @@ function StockScreen(){
             <div style={{fontSize:10,color:C.textMuted}}>Le stock est ecrase par la quantite du CSV</div></div></div>
         <div style={{marginBottom:12}}>
           <label style={{fontSize:10,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>CHAMP DE CORRESPONDANCE</label>
-          <select value={csvStMatchField} onChange={e=>setCsvStMatchField(e.target.value)}
+          <select data-tour="stock-csv-correspondance" value={csvStMatchField} onChange={e=>setCsvStMatchField(e.target.value)}
             style={{width:"100%",padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit"}}>
             <option value="ean">Code-barres EAN</option>
             <option value="sku">Reference / SKU</option>
             <option value="name_color_size">Nom produit + Couleur + Taille</option></select>
           <div style={{fontSize:9,color:C.textLight,marginTop:3}}>Le champ utilise pour faire correspondre les lignes CSV avec les variantes existantes</div></div>
-        <div style={{textAlign:"center",padding:14,border:`2px dashed ${C.border}`,borderRadius:12,marginBottom:8}}>
+        <div data-tour="stock-csv-fichier" style={{textAlign:"center",padding:14,border:`2px dashed ${C.border}`,borderRadius:12,marginBottom:8}}>
           <Upload size={28} color={C.primary} style={{marginBottom:6}}/>
           <p style={{fontSize:11,color:C.textMuted,marginBottom:8}}>CSV avec colonnes correspondant au champ choisi + quantite</p>
           <input type="file" accept=".csv,.txt,.xls,.xlsx" onChange={e=>{const file=e.target.files[0];if(!file)return;
@@ -708,7 +708,7 @@ function StockScreen(){
             setCsvStImporting(false);
             setCsvStResult({ok,err,total:toProcess.length});
             addAudit("STOCK",`Import CSV stock (${csvStMode}) — ${ok}/${toProcess.length} lignes traitees`);
-          }} disabled={csvStImporting||!csvStPreview.some(r=>r.status==="found"&&r.qty!==null)}
+          }} data-tour="stock-csv-valider" disabled={csvStImporting||!csvStPreview.some(r=>r.status==="found"&&r.qty!==null)}
             style={{flex:2,height:40,background:csvStMode==="add"?C.primary:"#D97706"}}>
             {csvStImporting?<span className="spin-loader"/>:<><Upload size={14}/> {csvStMode==="add"?"Ajouter":"Remplacer"} le stock — {csvStPreview.filter(r=>r.status==="found"&&r.qty!==null).length} ligne(s)</>}</Btn></div></div>}
 
@@ -735,7 +735,7 @@ function StockScreen(){
       <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}>Bon de transfert</h3>
       <div style={{padding:10,background:C.primaryLight,borderRadius:8,marginBottom:12,fontSize:11,color:C.primaryDark,border:`1px solid ${C.primary}22`}}>
         Vers un magasin Tech in Cash : le stock est retiré d'ici et ajouté là-bas en une seule opération. Vers une autre destination (site web, dépôt…) : sortie de stock seule. Scannez ou ajoutez les articles, puis validez : un ticket récapitulatif est imprimé.</div>
-      <Input placeholder="Scanner EAN ou saisir code-barres puis Entrée..." style={{marginBottom:10,height:36,fontSize:12,borderColor:C.info,borderWidth:2}}
+      <Input data-tour="trf-scan" placeholder="Scanner EAN ou saisir code-barres puis Entrée..." style={{marginBottom:10,height:36,fontSize:12,borderColor:C.info,borderWidth:2}}
         onKeyDown={e=>{if(e.key==="Enter"){const c=e.target.value.trim();e.target.value="";if(c)trScan(c);}}}/>
       <div style={{display:"grid",gridTemplateColumns:"2fr 1.4fr 70px auto",gap:8,alignItems:"end",marginBottom:12}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>PRODUIT</label>
@@ -749,7 +749,7 @@ function StockScreen(){
             {(products.find(p=>p.id===trProd)?.variants||[]).map(v=>(<option key={v.id} value={v.id}>{v.color} / {v.size} (stock: {v.stock})</option>))}</select></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>QTÉ</label>
           <Input type="number" value={trQty} onChange={e=>setTrQty(e.target.value)} min="1" style={{height:36}}/></div>
-        <Btn variant="outline" style={{height:36}} onClick={()=>{const prod=products.find(p=>p.id===trProd);const vari=prod?.variants.find(v=>v.id===trVar);
+        <Btn variant="outline" data-tour="trf-ajouter" style={{height:36}} onClick={()=>{const prod=products.find(p=>p.id===trProd);const vari=prod?.variants.find(v=>v.id===trVar);
           if(!prod||!vari){notify("Choisissez un produit et une variante","error");return;}trAddLine(prod,vari,trQty);setTrVar("");setTrQty("1");}}>+ Ajouter</Btn></div>
       {trLines.length===0?<div style={{padding:14,textAlign:"center",color:C.textLight,fontSize:11,border:`1px dashed ${C.border}`,borderRadius:8,marginBottom:12}}>Aucun article dans le bon</div>:
       <div style={{border:`1px solid ${C.border}`,borderRadius:8,marginBottom:12,overflow:"hidden"}}>
@@ -761,16 +761,16 @@ function StockScreen(){
           <button onClick={()=>setTrLines(prev=>prev.filter(x=>x.variantId!==l.variantId))} style={{border:"none",background:"none",cursor:"pointer",color:C.danger,padding:4}}><Trash2 size={14}/></button></div>))}
         <div style={{display:"flex",justifyContent:"space-between",padding:"8px 10px",background:C.surfaceAlt,fontWeight:700,fontSize:12}}><span>Total</span><span>{trTotal} pièce{trTotal>1?"s":""}</span></div></div>}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
-        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>DESTINATION *</label>
+        <div data-tour="trf-destination"><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>DESTINATION *</label>
           {autresMagasins.length>0&&<select value={trCible} onChange={e=>setTrCible(e.target.value)} style={{width:"100%",padding:8,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit",marginBottom:6}}>
             <option value="">Autre destination (site web, dépôt…) — sortie seule</option>
             {autresMagasins.map(st=>(<option key={st.id} value={st.id}>Magasin {st.name} — stock ajouté à l'arrivée</option>))}</select>}
           {!trCible&&<Input value={trDest} onChange={e=>setTrDest(e.target.value)} placeholder="Site web, Dépôt, autre enseigne…" style={{height:36}}/>}
           {trCible&&<div style={{fontSize:10,color:"#059669",fontWeight:600}}>Les pièces seront retirées d'ici ET ajoutées au stock du magasin destinataire.</div>}</div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>RÉFÉRENCE / MOTIF *</label>
-          <Input value={trRef} onChange={e=>setTrRef(e.target.value)} placeholder="N° bon, motif du transfert…" style={{height:36}}/></div></div>
-      <Btn onClick={trSubmit} disabled={trBusy} style={{width:"100%",height:44,background:C.info}}><Printer size={15}/> {trBusy?"Transfert en cours…":`Valider le transfert et imprimer (${trTotal} pièce${trTotal>1?"s":""})`}</Btn>
-      <div style={{marginTop:18,fontSize:12,fontWeight:700,marginBottom:8}}>Historique des bons de transfert</div>
+          <Input data-tour="trf-reference" value={trRef} onChange={e=>setTrRef(e.target.value)} placeholder="N° bon, motif du transfert…" style={{height:36}}/></div></div>
+      <Btn onClick={trSubmit} data-tour="trf-valider" disabled={trBusy} style={{width:"100%",height:44,background:C.info}}><Printer size={15}/> {trBusy?"Transfert en cours…":`Valider le transfert et imprimer (${trTotal} pièce${trTotal>1?"s":""})`}</Btn>
+      <div data-tour="trf-historique" style={{marginTop:18,fontSize:12,fontWeight:700,marginBottom:8}}>Historique des bons de transfert</div>
       {trHist.length===0&&<div style={{color:C.textLight,fontSize:11}}>Aucun bon de transfert</div>}
       {trHist.map(t=>(<div key={t.number} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 4px",borderBottom:`1px solid ${C.border}`,fontSize:11}}>
         <span style={{color:C.primary,fontWeight:700,whiteSpace:"nowrap"}}>{t.number}</span>
@@ -852,7 +852,7 @@ function CoffretsTab({products,notify,refreshProducts}){
     <div style={{fontSize:10,color:C.textMuted,marginBottom:10}}>Créez d'abord le coffret comme un produit de la catégorie « Coffrets ». Indiquez ici ce qu'il contient,
       puis « Monter » retire les articles du stock et ajoute les coffrets. En caisse, le coffret se vend comme un produit normal.</div>
     {compos===null?<div style={{fontSize:12,color:C.textLight}}>Chargement…</div>:<>
-    <select value={sel} onChange={e=>setSel(e.target.value)} data-testid="coffret-choix" style={{...sty,width:"100%",marginBottom:12}}>
+    <select value={sel} onChange={e=>setSel(e.target.value)} data-testid="coffret-choix" data-tour="coffret-choix" style={{...sty,width:"100%",marginBottom:12}}>
       <option value="">{coffrets.length?"Choisir un coffret":"Aucun produit dans la catégorie Coffrets"}</option>
       {coffrets.map(p=>(<option key={p.id} value={p.id}>{p.name} ({p.sku}){composes.has(p.id)?"":" — sans composition"}</option>))}</select>
     {coffret&&<>
@@ -872,8 +872,8 @@ function CoffretsTab({products,notify,refreshProducts}){
         {ajP&&(products.find(p=>p.id===ajP)?.variants?.length||0)>1&&<select value={ajV} onChange={e=>setAjV(e.target.value)} style={sty}>
           {products.find(p=>p.id===ajP).variants.map(v=>(<option key={v.id} value={v.id}>{detailVariante(v.color,v.size)||"—"}</option>))}</select>}
         <Input type="number" value={ajQ} onChange={e=>setAjQ(e.target.value)} placeholder={ajP&&venduAuPoids(products.find(p=>p.id===ajP))?"Grammes":"Quantité"} style={{width:90,height:34,fontSize:11}}/>
-        <Btn variant="outline" onClick={ajouter} disabled={!ajV||!(parseInt(ajQ,10)>0)} style={{fontSize:11}}>Ajouter</Btn></div>
-      <Btn onClick={enregistrer} disabled={busy||!modifie} data-testid="coffret-enregistrer" style={{width:"100%",height:38,background:C.primary,marginBottom:14}}>
+        <Btn variant="outline" data-tour="coffret-ajouter" onClick={ajouter} disabled={!ajV||!(parseInt(ajQ,10)>0)} style={{fontSize:11}}>Ajouter</Btn></div>
+      <Btn onClick={enregistrer} disabled={busy||!modifie} data-testid="coffret-enregistrer" data-tour="coffret-enregistrer" style={{width:"100%",height:38,background:C.primary,marginBottom:14}}>
         <Save size={14}/> Enregistrer la composition</Btn>
       <div style={{padding:12,borderRadius:10,background:C.primaryLight,border:`1.5px solid ${C.primary}33`}}>
         <div style={{fontSize:12,fontWeight:700,color:C.primary,marginBottom:6}}>
@@ -883,7 +883,7 @@ function CoffretsTab({products,notify,refreshProducts}){
           {(coffret.variants||[]).length>1&&<select value={varCoffret} onChange={e=>setVarCoffret(e.target.value)} style={sty}>
             {coffret.variants.map(v=>(<option key={v.id} value={v.id}>{detailVariante(v.color,v.size)||"—"}</option>))}</select>}
           <Input type="number" value={nombre} onChange={e=>setNombre(e.target.value)} style={{width:80,height:36}}/>
-          <Btn onClick={()=>monter(1)} disabled={busy||modifie||!composes.has(sel)||!(parseInt(nombre,10)>0)} data-testid="coffret-monter" style={{background:C.primary}}>Monter</Btn>
+          <Btn onClick={()=>monter(1)} disabled={busy||modifie||!composes.has(sel)||!(parseInt(nombre,10)>0)} data-testid="coffret-monter" data-tour="coffret-monter" style={{background:C.primary}}>Monter</Btn>
           <Btn variant="outline" onClick={()=>monter(-1)} disabled={busy||modifie||!composes.has(sel)||!(parseInt(nombre,10)>0)}>Défaire</Btn></div></div>
     </>}</>}
   </div>);
@@ -968,19 +968,19 @@ function TenuesTab({products,setProducts,users,tenUser,setTenUser,tenItems,setTe
     {/* Employé selector */}
     <div style={{marginBottom:12}}>
       <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3,textTransform:"uppercase",letterSpacing:"0.5px"}}>EMPLOYÉ</label>
-      <select value={tenUser} onChange={e=>setTenUser(e.target.value)} style={{width:"100%",padding:10,borderRadius:8,border:`1.5px solid ${tenUser?C.accent:C.danger}`,fontSize:12,fontWeight:600,fontFamily:"inherit",background:tenUser?C.accentLight+"40":"transparent"}}>
+      <select data-tour="tenue-employe" value={tenUser} onChange={e=>setTenUser(e.target.value)} style={{width:"100%",padding:10,borderRadius:8,border:`1.5px solid ${tenUser?C.accent:C.danger}`,fontSize:12,fontWeight:600,fontFamily:"inherit",background:tenUser?C.accentLight+"40":"transparent"}}>
         <option value="">Sélectionner un employé…</option>
         {(users||[]).map(u=>(<option key={u.id} value={u.name}>{u.name}</option>))}</select>
     </div>
 
     {/* EAN scan input */}
-    <Input ref={tenScanRef} placeholder={tenUser?"Scanner EAN ou saisir code-barres...":"Sélectionnez d'abord un employé"} disabled={!tenUser}
+    <Input data-tour="tenue-scan" ref={tenScanRef} placeholder={tenUser?"Scanner EAN ou saisir code-barres...":"Sélectionnez d'abord un employé"} disabled={!tenUser}
       style={{marginBottom:8,height:40,fontSize:13,borderColor:tenUser?C.accent:C.border,borderWidth:2,fontWeight:600}}
       onKeyDown={e=>{if(e.key==="Enter"&&e.target.value.trim()){tenAddByEAN(e.target.value.trim());e.target.value="";}}}/>
 
     {/* Manual search — no barcode */}
     <div style={{marginBottom:12}}>
-      <Input value={manualSearch} onChange={e=>setManualSearch(e.target.value)} disabled={!tenUser}
+      <Input data-tour="tenue-recherche" value={manualSearch} onChange={e=>setManualSearch(e.target.value)} disabled={!tenUser}
         placeholder={tenUser?"Rechercher par nom, réf, couleur...":""}
         style={{height:36,fontSize:12,borderColor:C.border}}/>
       {searchResults.length>0&&<div style={{border:`1.5px solid ${C.border}`,borderRadius:10,marginTop:4,maxHeight:220,overflowY:"auto",background:C.surface}}>
@@ -1037,7 +1037,7 @@ function TenuesTab({products,setProducts,users,tenUser,setTenUser,tenItems,setTe
     {tenItems.length===0&&tenUser&&<div style={{padding:20,textAlign:"center",color:C.textMuted,fontSize:12,border:`1.5px dashed ${C.border}`,borderRadius:10,marginBottom:12}}>
       Scannez ou recherchez les articles pour les ajouter à la liste</div>}
 
-    <Btn onClick={validateAll} disabled={tenSaving||!tenUser||tenItems.length===0}
+    <Btn onClick={validateAll} data-tour="tenue-valider" disabled={tenSaving||!tenUser||tenItems.length===0}
       style={{width:"100%",height:44,background:C.accent,opacity:(!tenUser||tenItems.length===0)?0.5:1}}>
       {tenSaving?"Enregistrement...":tenItems.length>0?`Valider ${tenItems.reduce((s,i)=>s+i.qty,0)} pièce(s) pour ${tenUser||"…"}`:"Sortir en tenue employé"}</Btn>
 
@@ -1047,7 +1047,7 @@ function TenuesTab({products,setProducts,users,tenUser,setTenUser,tenItems,setTe
         <h4 style={{fontSize:13,fontWeight:700,margin:0}}>Bons de tenue</h4>
         <span style={{fontSize:10,color:C.textMuted}}>({filteredTenues.length})</span>
         <div style={{flex:1,minWidth:160}}>
-          <Input value={histSearch} onChange={e=>setHistSearch(e.target.value)}
+          <Input data-tour="tenue-historique" value={histSearch} onChange={e=>setHistSearch(e.target.value)}
             placeholder="Rechercher (employé, n°) ou scanner le code-barres…" style={{height:34,fontSize:11}}/>
         </div>
       </div>

@@ -112,7 +112,7 @@ function CashierNav({active,onNav}){
           </div>
           <div style={{display:"flex",gap:8}}>
             <button onClick={()=>{openCustomerDisplay();setMoreOpen(false);}} style={{flex:1,minHeight:48,borderRadius:12,border:"none",cursor:"pointer",background:"rgba(56,189,248,0.1)",color:"#0369A1",fontSize:13,fontWeight:700,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><LayoutDashboard size={15}/> Écran client</button>
-            <button onClick={()=>{logout();}} style={{flex:1,minHeight:48,borderRadius:12,border:"none",cursor:"pointer",background:"rgba(248,113,113,0.1)",color:C.danger,fontSize:13,fontWeight:700,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><LogOut size={15}/> Déconnexion</button>
+            <button data-tour="caisse-sortir" onClick={()=>{logout();}} style={{flex:1,minHeight:48,borderRadius:12,border:"none",cursor:"pointer",background:"rgba(248,113,113,0.1)",color:C.danger,fontSize:13,fontWeight:700,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><LogOut size={15}/> Déconnexion</button>
           </div>
           {pendingSync.length>0&&<button onClick={()=>{if(confirm("Vider la file de synchronisation ? (les ventes et opérations fiscales sont conservées)")){clearPendingSync();setMoreOpen(false);}}} style={{width:"100%",marginTop:8,minHeight:40,borderRadius:10,border:"none",cursor:"pointer",background:C.warnLight,color:"#92400E",fontSize:12,fontWeight:600,fontFamily:"inherit"}}>{pendingSync.length} synchro(s) en attente — vider</button>}
         </div>
@@ -153,7 +153,7 @@ function CashierNav({active,onNav}){
         background:"rgba(56,189,248,0.08)",color:"#38BDF8",fontFamily:"inherit",transition:"all 0.15s",fontSize:8,fontWeight:500}}
         onMouseEnter={e=>e.currentTarget.style.background="rgba(56,189,248,0.15)"} onMouseLeave={e=>e.currentTarget.style.background="rgba(56,189,248,0.08)"}>
         <LayoutDashboard size={13}/><span>Ecran 2</span></button>
-      <button onClick={logout} title="Deconnexion" style={{width:"calc(100% - 16px)",height:40,borderRadius:8,border:"none",cursor:"pointer",
+      <button data-tour="caisse-sortir" onClick={logout} title="Deconnexion" style={{width:"calc(100% - 16px)",height:40,borderRadius:8,border:"none",cursor:"pointer",
         display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,
         background:"rgba(248,113,113,0.08)",color:"#F87171",fontFamily:"inherit",transition:"all 0.15s"}}
         onMouseEnter={e=>e.currentTarget.style.background="rgba(248,113,113,0.15)"} onMouseLeave={e=>e.currentTarget.style.background="rgba(248,113,113,0.08)"}>
@@ -284,21 +284,21 @@ function UsersScreen(){
           <div style={{fontSize:10,color:C.textMuted}}>{libelleRole(u.role)} — PIN: ****</div></div>
         <Badge color={u.role==="admin"?C.accent:u.role==="manager"?C.info:C.primary}>{libelleRole(u.role)}</Badge>
         {u.pendingSync&&<Badge color={C.warn}>⏳ Synchro en attente</Badge>}
-        <Btn variant="outline" onClick={()=>openEdit(u)} style={{fontSize:12,padding:"0 12px",minHeight:30}}><Settings size={13}/> Modifier</Btn>
-        <Btn variant="ghost" onClick={()=>setConfirmDel(u)} aria-label="Désactiver l'utilisateur" style={{color:C.danger,padding:"0 10px",minHeight:30}}><Trash2 size={14}/></Btn>
+        <Btn variant="outline" data-tour={u.id===users[0]?.id?"users-modifier":undefined} onClick={()=>openEdit(u)} style={{fontSize:12,padding:"0 12px",minHeight:30}}><Settings size={13}/> Modifier</Btn>
+        <Btn variant="ghost" data-tour={u.id===users[0]?.id?"users-supprimer":undefined} onClick={()=>setConfirmDel(u)} aria-label="Désactiver l'utilisateur" style={{color:C.danger,padding:"0 10px",minHeight:30}}><Trash2 size={14}/></Btn>
       </div>))}</div>
     <Modal open={newModal||!!editUser} onClose={()=>{setNewModal(false);setEditUser(null);}} title={editUser?"Modifier l'utilisateur":"Nouvel utilisateur"}>
       <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM</label><Input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))}/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>RÔLE</label>
-          <select value={form.role} onChange={e=>setForm(p=>({...p,role:e.target.value}))} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
+          <select data-tour="users-role" value={form.role} onChange={e=>setForm(p=>({...p,role:e.target.value}))} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             <option value="admin">Administrateur</option><option value="manager">Gérant(e)</option><option value="cashier">Caissier(e)</option></select>
           <div style={{fontSize:10,color:"#64748B",marginTop:4,lineHeight:1.5}}>
             {form.role==="admin"?"Tous les droits, y compris Paramètres et Utilisateurs."
              :form.role==="manager"?"Produits et prix, stock, promotions, clôtures Z, exports, marges. Pas les Paramètres ni les Utilisateurs."
              :"Vente, retours (sous validation au-delà du plafond), remise limitée à 20 %. Ne modifie ni produits ni prix."}</div></div>
-        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>CODE PIN {editUser?"(laisser vide pour ne pas changer)":""}</label><Input type="password" value={form.pin} onChange={e=>setForm(p=>({...p,pin:e.target.value}))} placeholder={editUser?"Nouveau PIN (optionnel)":"1234"}/></div></div>
-      <Btn onClick={saveUser} style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> {editUser?"Enregistrer":"Créer"}</Btn></Modal>
+        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>CODE PIN {editUser?"(laisser vide pour ne pas changer)":""}</label><Input data-tour="users-pin" type="password" value={form.pin} onChange={e=>setForm(p=>({...p,pin:e.target.value}))} placeholder={editUser?"Nouveau PIN (optionnel)":"1234"}/></div></div>
+      <Btn data-tour="users-creer" onClick={saveUser} style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> {editUser?"Enregistrer":"Créer"}</Btn></Modal>
     <ConfirmDialog open={!!confirmDel} onClose={()=>setConfirmDel(null)} onConfirm={async()=>{
       setUsers(p=>p.filter(u=>u.id!==confirmDel.id));
       try{await API.auth.deleteUser(confirmDel.id);notify("Utilisateur supprimé et synchronisé","warn");
@@ -329,7 +329,7 @@ function DashboardNav({active,onNav,vp,mobileOpen,onCloseMobile}){
       {/* ══ Store selector ══ */}
       {stores.length>1&&<div style={{marginTop:10}}>
         <div style={{fontSize:9,fontWeight:500,color:"rgba(255,255,255,0.35)",marginBottom:4,letterSpacing:"0.03em"}}>MAGASIN</div>
-        <select value={viewingStoreId||currentStore?.id||""} onChange={e=>switchViewingStore(e.target.value)}
+        <select data-tour="magasin-selecteur" value={viewingStoreId||currentStore?.id||""} onChange={e=>switchViewingStore(e.target.value)}
           style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"1px solid rgba(255,255,255,0.1)",background:"rgba(255,255,255,0.06)",color:"#fff",fontSize:11,fontWeight:500,fontFamily:"inherit",cursor:"pointer",appearance:"none",
             backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(255,255,255,0.4)'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 10px center"}}>
           {currentUser?.role==="admin"&&<option value="all">Tous les magasins</option>}
@@ -348,7 +348,7 @@ function DashboardNav({active,onNav,vp,mobileOpen,onCloseMobile}){
       onMouseEnter={e=>{if(active!==id){e.currentTarget.style.background="rgba(255,255,255,0.04)";e.currentTarget.style.color="rgba(255,255,255,0.8)";}}}
       onMouseLeave={e=>{if(active!==id){e.currentTarget.style.background="transparent";e.currentTarget.style.color="rgba(255,255,255,0.5)";}}}><I size={15}/>{l}</button>))}</div>))}</nav>
     <div style={{padding:"12px 12px",borderTop:"1px solid rgba(255,255,255,0.06)"}}>
-      <button onClick={logout} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderRadius:8,border:"none",cursor:"pointer",
+      <button data-tour="dash-deconnexion" onClick={logout} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderRadius:8,border:"none",cursor:"pointer",
         background:"rgba(248,113,113,0.06)",color:"#F87171",fontSize:12,fontWeight:500,textAlign:"left",fontFamily:"inherit",transition:"all 0.15s"}}
         onMouseEnter={e=>e.currentTarget.style.background="rgba(248,113,113,0.12)"} onMouseLeave={e=>e.currentTarget.style.background="rgba(248,113,113,0.06)"}>
         <LogOut size={14}/> Deconnexion</button></div></>);
@@ -381,7 +381,7 @@ function PremiersPas({onNav}){
   const etapes=etapesPremiersPas({settings,products,users});
   const reste=etapes.filter(e=>!e.ok);
   if(!reste.length)return null;
-  return(<div data-testid="premiers-pas" style={{background:C.surface,border:`1.5px solid ${C.accent}55`,borderRadius:14,padding:16,marginBottom:18}}>
+  return(<div data-testid="premiers-pas" data-tour="dash-premiers-pas" style={{background:C.surface,border:`1.5px solid ${C.accent}55`,borderRadius:14,padding:16,marginBottom:18}}>
     <div style={{display:"flex",alignItems:"baseline",gap:10,marginBottom:10}}>
       <div style={{fontSize:15,fontWeight:800}}>Premiers pas</div>
       <div style={{fontSize:12,color:C.textMuted}}>{etapes.length-reste.length}/{etapes.length} prêts — à compléter avant de vendre en règle</div></div>
@@ -425,7 +425,7 @@ function DashOverview({onNav}){
       <p style={{fontSize:13,color:C.textMuted}}>{new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p></div>
 
     {/* Today's summary */}
-    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:2,marginBottom:20,background:C.surface,borderRadius:14,overflow:"hidden",
+    <div data-tour="dash-jour" style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:2,marginBottom:20,background:C.surface,borderRadius:14,overflow:"hidden",
       boxShadow:`0 1px 3px ${C.shadow}, 0 0 0 1px ${C.border}`}}>
       <div style={{padding:"18px 20px",borderRight:`1px solid ${C.border}`}}>
         <div style={{fontSize:11,color:C.textMuted,marginBottom:4,fontWeight:500}}>Ventes aujourd'hui</div>
@@ -445,7 +445,7 @@ function DashOverview({onNav}){
     {stockAlerts.length>0&&<div style={{background:C.surface,borderRadius:12,padding:14,marginBottom:16,border:`1px solid ${C.border}`,borderLeft:`3px solid ${C.warn}`}}>
       <div style={{fontSize:12,fontWeight:600,color:C.text,marginBottom:8,display:"flex",alignItems:"center",gap:6}}><Bell size={14} color={C.warn}/> Alertes de stock</div>
       <div style={{display:"flex",flexWrap:"wrap",gap:4}}>{stockAlerts.slice(0,8).map((a,i)=>(<Badge key={i} color={a.level==="rupture"?C.danger:C.warn}>{a.product.name} {a.variant.color}/{a.variant.size}: {a.variant.stock}</Badge>))}</div></div>}
-    {displayBest.length>0&&<div style={{background:C.surface,borderRadius:14,padding:20,boxShadow:`0 1px 3px ${C.shadow}, 0 0 0 1px ${C.border}`}}>
+    {displayBest.length>0&&<div data-tour="dash-meilleures" style={{background:C.surface,borderRadius:14,padding:20,boxShadow:`0 1px 3px ${C.shadow}, 0 0 0 1px ${C.border}`}}>
       <div style={{fontSize:14,fontWeight:600,marginBottom:12,color:C.text}}>Meilleures ventes</div>
       {displayBest.slice(0,5).map((b,i)=>(<div key={b.sku||b.product_name||i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:i<4?`1px solid ${C.surfaceAlt}`:"none"}}>
         <span style={{fontSize:12,fontWeight:700,color:i<3?C.primary:C.textLight,width:22,height:22,borderRadius:6,background:i<3?C.primaryLight:C.surfaceAlt,display:"flex",alignItems:"center",justifyContent:"center"}}>{i+1}</span>
@@ -474,7 +474,7 @@ function TVAScreen(){
     <h2 style={{fontSize:22,fontWeight:800,marginBottom:16}}>Gestion des taux de TVA</h2>
     <div style={{maxWidth:600}}>
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
-        <div style={{fontSize:14,fontWeight:700,marginBottom:12}}>Taux de TVA actifs ({tvaRates.length})</div>
+        <div data-tour="tva-liste" style={{fontSize:14,fontWeight:700,marginBottom:12}}>Taux de TVA actifs ({tvaRates.length})</div>
         <div style={{display:"flex",flexDirection:"column",gap:6}}>
           {tvaRates.map(t=>(
             <div key={t.id} style={{display:"flex",alignItems:"center",gap:8,padding:10,borderRadius:10,border:`1.5px solid ${C.border}`,background:editId===t.id?C.primaryLight:"transparent"}}>
@@ -488,14 +488,14 @@ function TVAScreen(){
                   <span style={{fontSize:13,fontWeight:600}}>{t.label}</span>
                   <span style={{fontSize:11,color:C.textMuted,marginLeft:8}}>({(t.rate*100).toFixed(2)}%)</span></div>
                 <Badge color={C.primary}>{(t.rate*100).toFixed(t.rate*100%1===0?0:1)}%</Badge>
-                <button onClick={()=>{setEditId(t.id);setEditLabel(t.label);setEditRate(String(t.rate*100));}} style={{background:"transparent",border:`1px solid ${C.primary}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.primary,fontSize:12,fontWeight:600}}>Modifier</button>
+                <button data-tour={t.id===tvaRates[0]?.id?"tva-modifier":undefined} onClick={()=>{setEditId(t.id);setEditLabel(t.label);setEditRate(String(t.rate*100));}} style={{background:"transparent",border:`1px solid ${C.primary}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.primary,fontSize:12,fontWeight:600}}>Modifier</button>
                 <button onClick={()=>removeRate(t.id)} aria-label="Supprimer le taux" style={{background:"transparent",border:`1px solid ${C.danger}40`,borderRadius:8,width:30,height:28,display:"inline-flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:C.danger}}><Trash2 size={14}/></button>
               </>}
             </div>))}</div></div>
 
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
         <div style={{fontSize:14,fontWeight:700,marginBottom:10}}>Ajouter un taux</div>
-        <div style={{display:"flex",gap:8,alignItems:"end"}}>
+        <div data-tour="tva-ajout" style={{display:"flex",gap:8,alignItems:"end"}}>
           <div style={{flex:1}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>LIBELLÉ</label>
             <Input value={newLabel} onChange={e=>setNewLabel(e.target.value)} placeholder="Ex: Super réduit 2,1%"/></div>
           <div style={{width:100}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>TAUX (%)</label>
@@ -602,7 +602,7 @@ function StoresManagementScreen(){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
       <div><h2 style={{fontSize:20,fontWeight:700,letterSpacing:"-0.4px",color:C.text,margin:0}}>Gestion des magasins</h2>
         <p style={{fontSize:12,color:C.textMuted,marginTop:2}}>{stores.length} magasin{stores.length>1?"s":""} configuré{stores.length>1?"s":""}</p></div>
-      <Btn onClick={openNew} style={{background:C.primary}}><Plus size={14}/> Nouveau magasin</Btn></div>
+      <Btn data-tour="magasins-nouveau" onClick={openNew} style={{background:C.primary}}><Plus size={14}/> Nouveau magasin</Btn></div>
 
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(320px,1fr))",gap:16}}>
       {stores.map(s=>(<div key={s.id} style={{background:C.surface,borderRadius:14,border:`1.5px solid ${C.border}`,overflow:"hidden",transition:"all 0.2s",boxShadow:`0 1px 3px ${C.shadow}`}}>
@@ -613,7 +613,7 @@ function StoresManagementScreen(){
               <div><div style={{fontSize:14,fontWeight:600,color:C.text}}>{s.name}</div>
                 {s.city&&<div style={{fontSize:11,color:C.textMuted}}>{s.address?`${s.address}, `:""}{s.city}</div>}</div></div>
             <div style={{display:"flex",gap:4}}>
-              <button onClick={()=>openEdit(s)} title="Modifier" style={{width:28,height:28,borderRadius:7,border:"none",cursor:"pointer",background:C.surfaceAlt,color:C.primary,display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.15s"}}
+              <button data-tour={s.id===stores[0]?.id?"magasins-modifier":undefined} onClick={()=>openEdit(s)} title="Modifier" style={{width:28,height:28,borderRadius:7,border:"none",cursor:"pointer",background:C.surfaceAlt,color:C.primary,display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.15s"}}
                 onMouseEnter={e=>e.currentTarget.style.background=C.primaryLight} onMouseLeave={e=>e.currentTarget.style.background=C.surfaceAlt}><Settings size={13}/></button>
               <button onClick={()=>deleteStore(s.id)} title="Supprimer" style={{width:28,height:28,borderRadius:7,border:"none",cursor:"pointer",background:C.surfaceAlt,color:C.danger,display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.15s"}}
                 onMouseEnter={e=>e.currentTarget.style.background="rgba(239,68,68,0.1)"} onMouseLeave={e=>e.currentTarget.style.background=C.surfaceAlt}><Trash2 size={13}/></button></div></div></div>
@@ -624,7 +624,7 @@ function StoresManagementScreen(){
         <div style={{padding:"0 18px 14px"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
             <div style={{fontSize:11,fontWeight:600,color:C.textMuted}}><Users size={11} style={{marginRight:4,verticalAlign:"middle"}}/>Utilisateurs ({(storeUsers[s.id]||[]).length})</div>
-            <button onClick={()=>{setAssignModal(s.id);setAssignUserId("");setAssignRole("cashier");}} style={{fontSize:12,color:"#059669",background:"rgba(5,150,105,0.08)",padding:"0 12px",minHeight:30,borderRadius:8,border:"none",cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>
+            <button data-tour={s.id===stores[0]?.id?"magasins-ajouter-vendeur":undefined} onClick={()=>{setAssignModal(s.id);setAssignUserId("");setAssignRole("cashier");}} style={{fontSize:12,color:"#059669",background:"rgba(5,150,105,0.08)",padding:"0 12px",minHeight:30,borderRadius:8,border:"none",cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>
               <Plus size={13} style={{marginRight:3,verticalAlign:"middle"}}/>Ajouter</button></div>
           {(storeUsers[s.id]||[]).length===0?<div style={{fontSize:11,color:C.textMuted,padding:"6px 0",fontStyle:"italic"}}>Aucun utilisateur assigné</div>:
           <div style={{display:"flex",flexDirection:"column",gap:4}}>

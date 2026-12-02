@@ -73,11 +73,11 @@ export default function TiroirCaisseScreen() {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
         <Wallet size={22} color={C.primary} />
         <h2 style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>Tiroir-caisse</h2>
-        <Btn variant="outline" onClick={() => reloadCashMovements()} style={{ marginLeft: "auto", fontSize: 12 }}>Actualiser</Btn>
+        <Btn variant="outline" data-tour="tiroir-actualiser" onClick={() => reloadCashMovements()} style={{ marginLeft: "auto", fontSize: 12 }}>Actualiser</Btn>
       </div>
 
       {/* Stats du jour */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 18 }}>
+      <div data-tour="tiroir-stats" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 18 }}>
         <SC icon={Wallet} label="Fond de caisse" value={`${fond.toFixed(2)}€`} color={C.textMuted} />
         <SC icon={ArrowDownCircle} label="Apports (jour)" value={`+${totalIn.toFixed(2)}€`} color="#059669" />
         <SC icon={ArrowUpCircle} label="Prélèvements (jour)" value={`-${totalOut.toFixed(2)}€`} color={C.danger} />
@@ -95,7 +95,7 @@ export default function TiroirCaisseScreen() {
           <span style={{ fontSize: 11, fontWeight: 600, color: C.textMuted }}>Prélèvement (banque, dépense…)</span>
         </button>
       </div>
-      <button onClick={() => { setDenom({}); setTransferOpen(true); }} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", padding: "14px 12px", borderRadius: 14, border: `2px solid ${C.fiscal}33`, background: `${C.fiscal}0D`, cursor: "pointer", color: C.fiscal, fontWeight: 800, fontSize: 15, marginBottom: 22 }}>
+      <button data-tour="tiroir-transfert" onClick={() => { setDenom({}); setTransferOpen(true); }} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", padding: "14px 12px", borderRadius: 14, border: `2px solid ${C.fiscal}33`, background: `${C.fiscal}0D`, cursor: "pointer", color: C.fiscal, fontWeight: 800, fontSize: 15, marginBottom: 22 }}>
         <Wallet size={22} /> Transfert de fond (coffre / banque)
         <span style={{ fontSize: 11, fontWeight: 600, color: C.textMuted }}>— sortie avec détail des coupures, date du jour</span>
       </button>
@@ -118,7 +118,7 @@ export default function TiroirCaisseScreen() {
                   <div style={{ fontSize: 11, color: C.textMuted }}>{new Date(m.created_at || m.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {m.user_name || m.userName || "?"} · {m.movement_number || ""}</div>
                 </div>
                 <div style={{ fontWeight: 900, fontSize: 15, color: isIn ? "#059669" : C.danger, whiteSpace: "nowrap" }}>{isIn ? "+" : "-"}{(parseFloat(m.amount) || 0).toFixed(2)}€</div>
-                <Btn variant="ghost" onClick={() => reprint(m)} style={{ padding: "4px 8px" }} title="Réimprimer le justificatif"><Printer size={14} /></Btn>
+                <Btn variant="ghost" data-tour={i === 0 ? "tiroir-reimprimer" : undefined} onClick={() => reprint(m)} style={{ padding: "4px 8px" }} title="Réimprimer le justificatif"><Printer size={14} /></Btn>
               </div>
             );
           })}
@@ -157,13 +157,13 @@ export default function TiroirCaisseScreen() {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, color: C.textMuted }}>Montant (€)</label>
-            <Input type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" autoFocus style={{ fontSize: 18, fontWeight: 800 }} />
+            <Input data-tour="tiroir-montant" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" autoFocus style={{ fontSize: 18, fontWeight: 800 }} />
           </div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, color: C.textMuted }}>Motif <span style={{ color: C.danger }}>*</span></label>
-            <Input value={reason} onChange={e => setReason(e.target.value)} placeholder={modal === "in" ? "Ex: apport de monnaie" : "Ex: remise en banque, achat fournisseur"} />
+            <Input data-tour="tiroir-motif" value={reason} onChange={e => setReason(e.target.value)} placeholder={modal === "in" ? "Ex: apport de monnaie" : "Ex: remise en banque, achat fournisseur"} />
           </div>
-          <Btn variant="primary" onClick={submit} disabled={busy} style={{ height: 48, fontSize: 15, background: modal === "in" ? "#059669" : C.danger }}>
+          <Btn variant="primary" data-tour="tiroir-valider" onClick={submit} disabled={busy} style={{ height: 48, fontSize: 15, background: modal === "in" ? "#059669" : C.danger }}>
             {busy ? "Enregistrement…" : (modal === "in" ? "Valider l'apport" : "Valider le prélèvement")}
           </Btn>
           <div style={{ fontSize: 10, color: C.textMuted, textAlign: "center" }}>Mouvement inaltérable. Une erreur se corrige par un mouvement inverse.</div>
@@ -182,14 +182,14 @@ export default function TiroirCaisseScreen() {
             </div>
           );
           return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div><div style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, marginBottom: 6 }}>BILLETS</div>
+            <div data-tour="tiroir-coupures"><div style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, marginBottom: 6 }}>BILLETS</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>{BILLS.map(row)}</div></div>
             <div><div style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, marginBottom: 6 }}>PIÈCES</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>{COINS.map(row)}</div></div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 12, background: `${C.fiscal}10`, border: `1.5px solid ${C.fiscal}33` }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: C.fiscal }}>Total à sortir</span>
               <span style={{ fontSize: 22, fontWeight: 900, color: C.fiscal }}>{denomTotal.toFixed(2)}€</span></div>
-            <Btn variant="primary" onClick={submitTransfer} disabled={busy || denomTotal <= 0} style={{ height: 48, fontSize: 15, background: C.fiscal }}>
+            <Btn variant="primary" data-tour="tiroir-transfert-valider" onClick={submitTransfer} disabled={busy || denomTotal <= 0} style={{ height: 48, fontSize: 15, background: C.fiscal }}>
               {busy ? "Enregistrement…" : `Valider le transfert — ${denomTotal.toFixed(2)}€`}</Btn>
             <div style={{ fontSize: 10, color: C.textMuted, textAlign: "center" }}>Mouvement inaltérable (NF525), justificatif imprimé avec le détail. Date = aujourd'hui.</div>
           </div>);

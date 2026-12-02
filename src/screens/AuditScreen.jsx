@@ -33,11 +33,11 @@ function AuditScreen(){
       {storeName&&<Badge color={C.primary}>{storeName}</Badge>}
       <div style={{display:"flex",gap:4,marginLeft:8}}>
         {[{id:"audit",l:"Audit"},{id:"jet",l:"JET (NF525)"}].map(t=>(
-          <button key={t.id} onClick={()=>{setTab(t.id);setPage(0);}} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.fiscal:C.border}`,
+          <button key={t.id} data-tour={`audit-onglet-${t.id}`} onClick={()=>{setTab(t.id);setPage(0);}} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.fiscal:C.border}`,
             background:tab===t.id?C.fiscalLight:"transparent",cursor:"pointer",fontSize:12,fontWeight:600,color:tab===t.id?C.fiscal:C.textMuted}}>{t.l}</button>))}</div>
-      <select value={filterUser} onChange={e=>setFilterUser(e.target.value)} style={{padding:6,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit",marginLeft:"auto"}}>
+      <select data-tour="audit-utilisateur" value={filterUser} onChange={e=>setFilterUser(e.target.value)} style={{padding:6,borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:11,fontFamily:"inherit",marginLeft:"auto"}}>
         <option value="">Tous les utilisateurs</option>{users.map(u=>(<option key={u} value={u}>{u}</option>))}</select>
-      <Btn variant="outline" onClick={()=>{const data=filtered.map(e=>({date:e.date,action:e.action||e.type,detail:e.detail,ref:e.ref||"",user:e.user}));
+      <Btn variant="outline" data-tour="audit-export" onClick={()=>{const data=filtered.map(e=>({date:e.date,action:e.action||e.type,detail:e.detail,ref:e.ref||"",user:e.user}));
         exportCSVReport(data,`${tab}-${dayKey()}.csv`);}} style={{height:32,fontSize:10}}><Download size={12}/> Export</Btn></div>
     {!filtered.length&&<div style={{textAlign:"center",padding:30,color:C.textLight}}>Aucune entrée</div>}
     {tab==="audit"&&pageData.map(e=>(<div key={e.id} style={{display:"flex",alignItems:"start",gap:8,padding:"8px 6px",borderBottom:`1px solid ${C.border}`}}>

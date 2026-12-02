@@ -84,11 +84,11 @@ function HistoryScreen(){
         <div style={{fontSize:10,color:"#B45309"}}>Les donnees affichees incluent des tickets FACTICE non comptabilises.</div></div></div>}
     <div style={{display:"flex",gap:6,marginBottom:12,alignItems:"center"}}>
       <Btn variant={tab==="tickets"?"primary":"outline"} onClick={()=>setTab("tickets")} style={{fontSize:11}}>Tickets ({tickets.length})</Btn>
-      <Btn variant={tab==="avoirs"?"danger":"outline"} onClick={()=>setTab("avoirs")} style={{fontSize:11}}>Avoirs ({avoirs.length})</Btn>
-      <Btn variant={tab==="retouches"?"primary":"outline"} onClick={()=>setTab("retouches")} style={{fontSize:11}}>Retouches ({retoucheBons.length})</Btn>
+      <Btn data-tour="hist-onglet-avoirs" variant={tab==="avoirs"?"danger":"outline"} onClick={()=>setTab("avoirs")} style={{fontSize:11}}>Avoirs ({avoirs.length})</Btn>
+      <Btn data-tour="hist-onglet-retouches" variant={tab==="retouches"?"primary":"outline"} onClick={()=>setTab("retouches")} style={{fontSize:11}}>Retouches ({retoucheBons.length})</Btn>
       <div style={{flex:1}}/>
       <Input data-tour="hist-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher N°, client, caissier…" style={{width:220,height:32,fontSize:11,padding:"4px 10px"}}/>
-      <Input type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)} style={{width:140,height:32,fontSize:11,padding:"4px 10px"}}/>
+      <Input data-tour="hist-date" type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)} style={{width:140,height:32,fontSize:11,padding:"4px 10px"}}/>
       </div>
     {tab==="tickets"&&(<>{pagedTickets.length?pagedTickets.map((t,idx)=>(
       <div key={t.ticketNumber||t.id||idx} style={{display:"flex",alignItems:"center",gap:10,padding:12,borderRadius:12,background:C.surface,border:`1.5px solid ${C.border}`,marginBottom:5,transition:"all 0.12s"}}
@@ -102,11 +102,11 @@ function HistoryScreen(){
           {t.offlineAt&&<div style={{fontSize:11,color:"#92400E"}}>Vendu hors-ligne le {new Date(t.offlineAt).toLocaleString("fr-FR")}{t.offlineTicketNumber?` — ticket papier ${t.offlineTicketNumber}`:""} · enregistré à la synchronisation</div>}</div>
         <div style={{textAlign:"right",marginRight:8}}><div style={{fontSize:15,fontWeight:800,color:C.primary}}>{(t.totalTTC||parseFloat(t.total_ttc)||0).toFixed(2)}€</div>
           <div style={{fontSize:9,color:C.fiscal,fontFamily:"monospace"}}>{t.fingerprint}</div></div>
-        {p().canVoid&&<Btn variant="outline" onClick={()=>openReturn(t)} style={{fontSize:10,padding:"4px 10px",borderColor:C.danger+"44",color:C.danger}}>
+        {p().canVoid&&<Btn data-tour={idx===0?"hist-retour-ligne":undefined} variant="outline" onClick={()=>openReturn(t)} style={{fontSize:10,padding:"4px 10px",borderColor:C.danger+"44",color:C.danger}}>
           <RotateCcw size={11}/> Retour</Btn>}
       </div>
     )):<div style={{textAlign:"center",padding:30,color:C.textLight}}>Aucun ticket{search||dateFilter?" correspondant":""}</div>}
-      {totalPages>1&&<div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginTop:12}}>
+      {totalPages>1&&<div data-tour="hist-pages" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginTop:12}}>
         <Btn variant="outline" disabled={page===0} onClick={()=>setPage(p=>p-1)} style={{fontSize:10,padding:"4px 10px"}}>Précédent</Btn>
         <span style={{fontSize:11,color:C.textMuted,fontWeight:600}}>Page {page+1} / {totalPages} ({filteredTickets.length} résultats)</span>
         <Btn variant="outline" disabled={page>=totalPages-1} onClick={()=>setPage(p=>p+1)} style={{fontSize:10,padding:"4px 10px"}}>Suivant</Btn>
@@ -116,7 +116,7 @@ function HistoryScreen(){
       const total=Number(a.totalTTC)||0;const rem=getAvoirRemaining(a);
       const partial=isAvoirPartiallyUsed(a);const epuise=rem<=0.001;
       return(
-      <div key={a.avoirNumber||a.id||idx} onClick={()=>setAvoirDetail(a)} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,
+      <div key={a.avoirNumber||a.id||idx} data-tour={idx===0?"hist-avoir":undefined} onClick={()=>setAvoirDetail(a)} style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,
         background:C.surface,border:`1.5px solid ${epuise?C.border:C.danger}33`,marginBottom:5,cursor:"pointer",opacity:epuise?0.7:1}}>
         <RotateCcw size={14} color={epuise?C.textLight:C.danger}/>
         <div style={{flex:1}}>
@@ -151,7 +151,7 @@ function HistoryScreen(){
       const totalCA=fBons.filter(b=>(b.status||"pending")!=="cancelled").reduce((s,b)=>s+(parseFloat(b.total)||0),0);   // bons annulés exclus
       return<>
         {/* Compteurs par statut */}
-        <div style={{display:"flex",gap:8,marginBottom:10,flexWrap:"wrap"}}>
+        <div data-tour="hist-retouche-compteurs" style={{display:"flex",gap:8,marginBottom:10,flexWrap:"wrap"}}>
           {[{key:"pending",icon:"⏳",label:"En attente"},{key:"ready",icon:"✅",label:"Prêts"},{key:"delivered",icon:"📦",label:"Livrés"}].map(s=>(
             <div key={s.key} onClick={()=>setRetStatusFilter(retStatusFilter===s.key?"":s.key)}
               style={{flex:1,minWidth:100,padding:"10px 14px",borderRadius:10,background:retStatusFilter===s.key?statusColor[s.key]+"18":C.surface,border:`1.5px solid ${retStatusFilter===s.key?statusColor[s.key]:C.border}`,cursor:"pointer",transition:"all 0.15s"}}>
@@ -213,7 +213,7 @@ function HistoryScreen(){
                 `<hr><div class="row"><strong>TOTAL</strong><strong>${(b.total||0).toFixed(2)}EUR TTC</strong></div>`+`</div>`).join("")+
               `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
             }}} style={{fontSize:10,padding:"4px 10px"}}><Printer size={12}/></Btn>
-            <div style={{display:"flex",flexDirection:"column",gap:3}}>
+            <div data-tour={idx===0?"hist-retouche-statut":undefined} style={{display:"flex",flexDirection:"column",gap:3}}>
               {st==="pending"&&<Btn variant="outline" onClick={async()=>{if(await updateRetoucheStatus(b.id,"ready"))notify(`${b.num} marqué Prêt`);}} style={{fontSize:8,padding:"2px 6px",borderColor:"#10B981",color:"#10B981"}}>Prêt</Btn>}
               {(st==="pending"||st==="ready")&&<Btn variant="outline" onClick={async()=>{if(await updateRetoucheStatus(b.id,"delivered"))notify(`${b.num} marqué Livré`);}} style={{fontSize:8,padding:"2px 6px",borderColor:"#6366F1",color:"#6366F1"}}>Livré</Btn>}
             </div>
@@ -297,15 +297,15 @@ function HistoryScreen(){
             `<hr><div class="center" style="font-size:10px;">${settings.footerMsg||CO.footerMsg||""}</div>`+
             (tk.barcode?ean13SvgHtml(tk.barcode,160,45):"")+
             `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
-        }} style={{flex:1}}><Gift size={14}/> Cadeau</Btn>
-        <Btn variant="outline" onClick={()=>{setReassignModal(tk);setReassignCust(null);setReassignQ("");setNouveauClient(null);}} style={{flex:1}}><UserIcon size={14}/> Client</Btn>
+        }} data-tour="hist-cadeau" style={{flex:1}}><Gift size={14}/> Cadeau</Btn>
+        <Btn variant="outline" data-tour="hist-client" onClick={()=>{setReassignModal(tk);setReassignCust(null);setReassignQ("");setNouveauClient(null);}} style={{flex:1}}><UserIcon size={14}/> Client</Btn>
         {/* Facture (clients professionnels) : ouverte a tous les comptes, numero attribue par le serveur */}
-        {!trainingMode&&<Btn variant="outline" onClick={()=>{setReprintTk(null);setFactureTk(tk);}} style={{flex:1}}><FileText size={14}/> Facture</Btn>}
+        {!trainingMode&&<Btn variant="outline" data-tour="hist-facture" onClick={()=>{setReprintTk(null);setFactureTk(tk);}} style={{flex:1}}><FileText size={14}/> Facture</Btn>}
         {/* Email : envoi par le serveur (ticket complet, au nom de la boutique). Avant : mailto vide. */}
-        {!trainingMode&&<Btn data-testid="historique-email" variant="outline" onClick={()=>{
+        {!trainingMode&&<Btn data-testid="historique-email" data-tour="hist-email" variant="outline" onClick={()=>{
           const cid=tk.customerId||tk.customer_id;const cl=cid?(customers||[]).find(c=>String(c.id)===String(cid)):null;
           setReprintTk(null);setEmailTk({tk,email:cl?.email||tk.customerEmail||tk.customer_email||""});}} style={{flex:1}}><Mail size={14}/> Email</Btn>}
-        {p().canVoid&&<Btn variant="danger" onClick={()=>{setReprintTk(null);openReturn(tk);}} style={{flex:1}}><RotateCcw size={14}/> Retour</Btn>}
+        {p().canVoid&&<Btn variant="danger" data-tour="hist-retour" onClick={()=>{setReprintTk(null);openReturn(tk);}} style={{flex:1}}><RotateCcw size={14}/> Retour</Btn>}
       </div></>);
       }catch(err){
         console.error("[TicketModal] Render crash:",err);
@@ -323,7 +323,7 @@ function HistoryScreen(){
     {/* Return modal */}
     <Modal open={!!returnModal} onClose={()=>setReturnModal(null)} title={`Retour — Ticket ${returnModal?.ticketNumber}`} wide>
       {returnModal&&<>
-        <div style={{fontSize:11,color:C.textMuted,marginBottom:12}}>Sélectionnez les articles et quantités à retourner.</div>
+        <div data-tour="hist-retour-articles" style={{fontSize:11,color:C.textMuted,marginBottom:12}}>Sélectionnez les articles et quantités à retourner.</div>
         <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
           {returnItems.map((ri,idx)=>(<div key={idx} style={{display:"flex",alignItems:"center",gap:8,padding:8,borderRadius:8,border:`1px solid ${ri.qty>0?C.danger+"66":C.border}`,background:ri.qty>0?C.dangerLight:"transparent"}}>
             <div style={{flex:1}}><div style={{fontSize:12,fontWeight:600}}>{ri.name}</div>
@@ -341,7 +341,7 @@ function HistoryScreen(){
           </div>))}
         </div>
         <div style={{marginBottom:10}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>MOTIF DU RETOUR</label>
-          <select value={returnReason} onChange={e=>setReturnReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
+          <select data-tour="hist-retour-motif" value={returnReason} onChange={e=>setReturnReason(e.target.value)} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             <option value="">Sélectionner un motif…</option>
             <option value="Défaut produit">Défaut produit</option>
             <option value="Taille incorrecte">Taille incorrecte</option>
@@ -349,7 +349,7 @@ function HistoryScreen(){
             <option value="Erreur de caisse">Erreur de caisse</option>
             <option value="Autre">Autre</option></select></div>
         <div style={{marginBottom:12}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>MODE DE REMBOURSEMENT</label>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:6}}>
+          <div data-tour="hist-retour-mode" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:6}}>
             {[{id:"cash",l:"Espèces",i:Banknote},{id:"card",l:"Carte",i:CreditCard},{id:"avoir",l:"Avoir client",i:Gift},{id:"exchange",l:"Échange immédiat",i:RotateCcw}].map(m=>(
               <button key={m.id} onClick={()=>setReturnMethod(m.id)} style={{padding:10,borderRadius:10,border:`2px solid ${returnMethod===m.id?C.danger:C.border}`,
                 background:returnMethod===m.id?C.dangerLight:"transparent",cursor:"pointer",textAlign:"center"}}>
@@ -358,7 +358,7 @@ function HistoryScreen(){
         <div style={{display:"flex",justifyContent:"space-between",padding:"10px 14px",borderRadius:10,background:C.dangerLight,marginBottom:12}}>
           <span style={{fontSize:13,fontWeight:700,color:C.danger}}>Total remboursement</span>
           <span style={{fontSize:16,fontWeight:800,color:C.danger}}>{(returnTotal||0).toFixed(2)}€</span></div>
-        <Btn variant="danger" disabled={returnTotal===0||!returnReason} onClick={async()=>{
+        <Btn variant="danger" data-tour="hist-retour-valider" disabled={returnTotal===0||!returnReason} onClick={async()=>{
           // L'echange est enregistre comme tel (refund_method='exchange') : sinon il etait
           // indistinguable d'un avoir classique et l'onglet Echanges restait vide.
           const avoir=await processReturn(returnModal,returnItems.filter(i=>i.qty>0),returnReason,returnMethod);
@@ -424,7 +424,7 @@ function HistoryScreen(){
         {settings.ticketFreeText&&<div style={{textAlign:"center",fontSize:11,fontWeight:600,color:C.text,marginTop:4,whiteSpace:"pre-line"}}>{settings.ticketFreeText}</div>}
         <div style={{textAlign:"center",fontSize:8,color:C.textMuted,fontWeight:600,marginTop:4}}>{CO.sw} v{CO.ver} — Conforme NF525</div>
       </div>
-      <Btn variant="outline" onClick={()=>thermalPrint("avoir",av)} style={{width:"100%",marginTop:10}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
+      <Btn variant="outline" data-tour="hist-avoir-imprimer" onClick={()=>thermalPrint("avoir",av)} style={{width:"100%",marginTop:10}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
       </>);
       }catch(err){
         console.error("[AvoirModal] Render crash:",err);
@@ -459,8 +459,8 @@ function HistoryScreen(){
             }} style={{flex:1,background:C.primary}}>Créer le client</Btn></div>
         </div>
         :<div style={{display:"flex",gap:8,marginBottom:8}}>
-          <Input value={reassignQ} onChange={e=>setReassignQ(e.target.value)} placeholder="Rechercher (nom, téléphone, email)" style={{flex:1}}/>
-          <Btn variant="outline" onClick={()=>setNouveauClient({firstName:"",lastName:"",phone:"",email:""})}><Plus size={14}/> Nouveau client</Btn></div>}
+          <Input data-tour="hist-client-recherche" value={reassignQ} onChange={e=>setReassignQ(e.target.value)} placeholder="Rechercher (nom, téléphone, email)" style={{flex:1}}/>
+          <Btn variant="outline" data-tour="hist-client-nouveau" onClick={()=>setNouveauClient({firstName:"",lastName:"",phone:"",email:""})}><Plus size={14}/> Nouveau client</Btn></div>}
         {reassignCust&&<div style={{fontSize:12,fontWeight:700,color:C.primary,marginBottom:6}}>Sélectionné : {reassignCust.firstName} {reassignCust.lastName}</div>}
         <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:300,overflowY:"auto"}}>
           <button onClick={()=>setReassignCust(null)} style={{padding:8,borderRadius:8,border:`2px solid ${!reassignCust?C.primary:C.border}`,background:!reassignCust?C.primaryLight:"transparent",cursor:"pointer",textAlign:"left",fontSize:11,fontWeight:600}}>Aucun client</button>
@@ -498,7 +498,7 @@ function HistoryScreen(){
             notify(`Client ${custName||"retiré"} attribué au ticket ${reassignModal.ticketNumber}`,"success");
             setReassignModal(null);
           }catch(e){console.error("Erreur reassign client:",e);notify("Erreur: "+e.message,"error");}
-        }} style={{width:"100%",height:40,marginTop:10,background:C.primary}}>Attribuer</Btn>
+        }} data-tour="hist-client-attribuer" style={{width:"100%",height:40,marginTop:10,background:C.primary}}>Attribuer</Btn>
       </div>}
     </Modal>
   </div>);

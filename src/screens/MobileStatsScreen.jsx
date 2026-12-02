@@ -97,7 +97,7 @@ export default function MobileStatsScreen() {
         <div style={{ fontSize: 13, color: C.textMuted, fontWeight: 600 }}>{currentStore?.name || "Résumé"}</div>
 
         {/* Sélecteur de période */}
-        <div style={{ display: "flex", gap: 6, margin: "12px 0 16px", background: C.surfaceAlt, padding: 4, borderRadius: 12 }}>
+        <div data-tour="resume-periodes" style={{ display: "flex", gap: 6, margin: "12px 0 16px", background: C.surfaceAlt, padding: 4, borderRadius: 12 }}>
           {periods.map((p) => (
             <button key={p.id} onClick={() => setPeriod(p.id)} style={{
               flex: 1, padding: "9px 6px", borderRadius: 9, border: "none", cursor: "pointer", fontFamily: "inherit",
@@ -108,7 +108,7 @@ export default function MobileStatsScreen() {
         </div>
 
         {/* CA en grand */}
-        <div style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.primaryDark})`, borderRadius: 20, padding: 20, color: "#fff", boxShadow: `0 8px 24px -10px ${C.primary}` }}>
+        <div data-tour="resume-ca" style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.primaryDark})`, borderRadius: 20, padding: 20, color: "#fff", boxShadow: `0 8px 24px -10px ${C.primary}` }}>
           <div style={{ fontSize: 12, opacity: 0.85, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}><TrendingUp size={14} /> Chiffre d'affaires TTC</div>
           <div style={{ fontSize: 40, fontWeight: 800, letterSpacing: "-1.5px", marginTop: 4, lineHeight: 1 }}>{formatAmount(ca)}€</div>
           <div style={{ fontSize: 13, opacity: 0.9, fontWeight: 700, marginTop: 6 }}>CA HT {formatAmount(caHT)}€</div>

@@ -77,7 +77,7 @@ export function CameraScanner({ open, onClose, onCode }) {
     <div data-testid="scan-camera" style={{ position: "fixed", inset: 0, zIndex: 400, background: "#000", display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", color: "#fff" }}>
         <div style={{ fontSize: 15, fontWeight: 700 }}>Scanner{lus > 0 ? ` · ${lus} lu${lus > 1 ? "s" : ""}` : ""}</div>
-        <button onClick={onClose} aria-label="Fermer le scan" style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 10, padding: "8px 12px", color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontFamily: "inherit" }}>
+        <button data-tour="vente-scan-terminer" onClick={onClose} aria-label="Fermer le scan" style={{ background: "rgba(255,255,255,0.15)", border: "none", borderRadius: 10, padding: "8px 12px", color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontFamily: "inherit" }}>
           <X size={16} /> Terminer</button>
       </div>
       <div style={{ position: "relative", flex: 1, overflow: "hidden" }}>

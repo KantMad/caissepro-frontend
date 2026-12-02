@@ -62,7 +62,7 @@ function FiscalScreen(){
         {trainingMode&&<Badge color={C.warn} bg={C.warnLight}>MODE FORMATION</Badge>}</div>
       <div style={{display:"flex",gap:6}}>
         {[{id:"status",l:"Conformité"},{id:"chain",l:"Chaîne"},{id:"tva",l:"TVA"},{id:"training",l:"Formation"}].map(t=>(
-          <button key={t.id} onClick={()=>setFiscalTab(t.id)} style={{padding:"6px 12px",borderRadius:8,border:`1.5px solid ${fiscalTab===t.id?C.fiscal:C.border}`,
+          <button key={t.id} data-tour={`fiscal-onglet-${t.id}`} onClick={()=>setFiscalTab(t.id)} style={{padding:"6px 12px",borderRadius:8,border:`1.5px solid ${fiscalTab===t.id?C.fiscal:C.border}`,
             background:fiscalTab===t.id?C.fiscalLight:"transparent",color:fiscalTab===t.id?C.fiscal:C.textMuted,fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t.l}</button>))}</div></div>
 
     {/* Training mode banner */}
@@ -94,7 +94,7 @@ function FiscalScreen(){
     {fiscalTab==="status"&&<>
       {/* Compliance checklist */}
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
-        <h3 style={{fontSize:14,fontWeight:700,marginBottom:12}}>Vérification de conformité NF525</h3>
+        <h3 data-tour="fiscal-conformite" style={{fontSize:14,fontWeight:700,marginBottom:12}}>Vérification de conformité NF525</h3>
         <div style={{display:"flex",flexDirection:"column",gap:6}}>
           {checks.map(c=>(<div key={c.id} style={{display:"flex",alignItems:"start",gap:10,padding:"8px 10px",borderRadius:10,
             background:c.ok?`${C.fiscal}06`:`${C.danger}06`,border:`1px solid ${c.ok?`${C.fiscal}15`:`${C.danger}15`}`}}>
@@ -103,7 +103,7 @@ function FiscalScreen(){
             <div><div style={{fontSize:12,fontWeight:700,color:c.ok?C.fiscal:C.danger}}>{c.label}</div>
               <div style={{fontSize:10,color:C.textMuted,marginTop:1}}>{c.desc}</div></div></div>))}</div></div>
 
-      <div style={{background:C.surface,borderRadius:12,padding:14,border:`1.5px solid ${C.border}`,marginBottom:14}}>
+      <div data-tour="fiscal-periode" style={{background:C.surface,borderRadius:12,padding:14,border:`1.5px solid ${C.border}`,marginBottom:14}}>
         <div style={{fontSize:12,fontWeight:700,marginBottom:2}}>Période exportée (FEC et archive NF525)</div>
         <div style={{fontSize:10,color:C.textMuted,marginBottom:10}}>S'applique aux deux exports ci-dessous. Sans bornes, ils contiennent tout l'historique du magasin.</div>
         <div style={{display:"flex",gap:10,alignItems:"flex-end",flexWrap:"wrap"}}>
@@ -122,8 +122,8 @@ function FiscalScreen(){
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-        <Btn variant="fiscal" onClick={()=>exportArchive({from:fecFrom,to:fecTo,period:archivePeriod})} style={{height:44}}><Archive size={14}/> Archive NF525 (10 CSV)</Btn>
-        <Btn variant="info" onClick={()=>exportFEC({from:fecFrom,to:fecTo,reglements:fecReglements})} style={{height:44}}><FileText size={14}/> Export FEC</Btn></div>
+        <Btn variant="fiscal" data-tour="fiscal-archive" onClick={()=>exportArchive({from:fecFrom,to:fecTo,period:archivePeriod})} style={{height:44}}><Archive size={14}/> Archive NF525 (10 CSV)</Btn>
+        <Btn variant="info" data-tour="fiscal-fec" onClick={()=>exportFEC({from:fecFrom,to:fecTo,reglements:fecReglements})} style={{height:44}}><FileText size={14}/> Export FEC</Btn></div>
     </>}
 
     {fiscalTab==="chain"&&<>
@@ -138,7 +138,7 @@ function FiscalScreen(){
           <div style={{marginTop:4}}>AVOIRS: SHA-256( hash précédent | seq | AVOIR | magasin | n° avoir | horodatage | total TTC | ticket d'origine )</div>
           <div style={{marginTop:4}}>JET: SHA-256( hash précédent | n° | type | détail | utilisateur | horodatage | magasin )</div>
           <div style={{marginTop:4}}>CLOTURES: SHA-256( Z | type [| complément | début] | horodatage | total TTC | GT | hash précédent )</div></div></div>
-      <Btn variant="outline" onClick={async()=>{const r=await verifyChain();setChainResult(r);}} style={{width:"100%",marginBottom:8,height:40}}>
+      <Btn variant="outline" data-tour="fiscal-verifier" onClick={async()=>{const r=await verifyChain();setChainResult(r);}} style={{width:"100%",marginBottom:8,height:40}}>
         <Shield size={14}/> Vérifier l'intégrité de la chaîne (serveur)</Btn>
       {chainResult&&<div style={{padding:10,borderRadius:10,marginBottom:14,background:chainResult.valid?C.primaryLight:C.dangerLight,
         display:"flex",alignItems:"center",gap:8}}>
@@ -160,7 +160,7 @@ function FiscalScreen(){
       <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,flexWrap:"wrap"}}>
           <h3 style={{fontSize:14,fontWeight:700,margin:0,flex:1}}>Déclaration TVA assistée</h3>
-          <Input type="month" value={tvaMois} onChange={e=>setTvaMois(e.target.value)} style={{width:160,height:32,fontSize:12}}/></div>
+          <Input data-tour="fiscal-tva-mois" type="month" value={tvaMois} onChange={e=>setTvaMois(e.target.value)} style={{width:160,height:32,fontSize:12}}/></div>
         <div style={{fontSize:10,color:C.textMuted,marginBottom:8}}>Toutes les ventes du mois (serveur), remise globale répartie par taux, avoirs déduits, formation exclue.</div>
         {tvaErreur&&<div style={{fontSize:11,color:C.danger,marginBottom:8}}>{tvaErreur}</div>}
         <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>

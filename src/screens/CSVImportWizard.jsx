@@ -282,7 +282,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
     {/* Step 0: File upload */}
     {step===0&&<div style={{textAlign:"center",padding:"30px 0"}}>
       <input ref={fileRef} type="file" accept=".csv,.txt,.tsv" style={{display:"none"}} onChange={handleFile}/>
-      <div onClick={()=>fileRef.current?.click()} style={{border:`2.5px dashed ${C.border}`,borderRadius:20,padding:"40px 30px",cursor:"pointer",
+      <div data-tour="csv-fichier" onClick={()=>fileRef.current?.click()} style={{border:`2.5px dashed ${C.border}`,borderRadius:20,padding:"40px 30px",cursor:"pointer",
         background:C.surfaceAlt,transition:"all 0.15s"}}
         onMouseEnter={e=>{e.currentTarget.style.borderColor=C.primary;e.currentTarget.style.background=C.primaryLight;}}
         onMouseLeave={e=>{e.currentTarget.style.borderColor=C.border;e.currentTarget.style.background=C.surfaceAlt;}}>
@@ -301,7 +301,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
       <div style={{fontSize:12,color:C.textMuted,marginBottom:12}}>
         <strong>{rawData.length}</strong> lignes détectées avec <strong>{csvHeaders.length}</strong> colonnes. Associez chaque colonne du CSV au champ correspondant.
       </div>
-      <div style={{maxHeight:320,overflowY:"auto",marginBottom:12}}>
+      <div data-tour="csv-colonnes" style={{maxHeight:320,overflowY:"auto",marginBottom:12}}>
         <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
           <thead><tr style={{background:C.surfaceAlt,position:"sticky",top:0,zIndex:1}}>
             <th style={{padding:"8px 10px",textAlign:"left",fontWeight:700,color:C.textMuted,fontSize:9,borderBottom:`2px solid ${C.border}`}}>CHAMP CIBLE</th>
@@ -341,7 +341,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
           Les lignes partageant la même référence seront regroupées en un seul produit avec plusieurs variantes.</p>
         <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,whiteSpace:"nowrap"}}>COLONNE DE REGROUPEMENT</label>
-          <select value={parentRefField} onChange={e=>setParentRefField(e.target.value)}
+          <select data-tour="csv-regroupement" value={parentRefField} onChange={e=>setParentRefField(e.target.value)}
             style={{flex:1,padding:"8px 10px",borderRadius:10,border:`2px solid ${C.primary}`,fontSize:12,fontFamily:"inherit",background:`${C.primary}06`}}>
             {CSV_TARGET_FIELDS.filter(f=>mapping[f.key]).map(f=>(<option key={f.key} value={f.key}>{f.label} ({mapping[f.key]})</option>))}
           </select></div>
@@ -367,14 +367,14 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
           Choisissez le champ utilisé pour détecter si un produit/variante existe déjà dans votre catalogue.</p>
         <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:12}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,whiteSpace:"nowrap"}}>CLÉ UNIQUE</label>
-          <select value={uniqueKeyField} onChange={e=>setUniqueKeyField(e.target.value)}
+          <select data-tour="csv-cle-unique" value={uniqueKeyField} onChange={e=>setUniqueKeyField(e.target.value)}
             style={{padding:"8px 10px",borderRadius:10,border:`2px solid ${C.fiscal}`,fontSize:12,fontFamily:"inherit",background:`${C.fiscal}06`}}>
             <option value="ean">Code EAN (recommandé)</option>
             <option value="sku">Référence / SKU</option>
             <option value="name">Nom du produit</option>
           </select></div>
         <div style={{fontSize:10,fontWeight:600,color:C.textMuted,marginBottom:6}}>EN CAS DE DOUBLON</div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
+        <div data-tour="csv-doublons" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
           {[{id:"skip",l:"Ignorer",d:"Les doublons ne seront pas importes",i:XCircle,c:C.warn},
             {id:"update",l:"Mettre a jour",d:"Mettre a jour les infos du produit existant",i:Upload,c:C.primary}].map(o=>(
             <button key={o.id} onClick={()=>setDuplicateAction(o.id)} style={{padding:12,borderRadius:12,
@@ -388,7 +388,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
 
         {duplicateAction==="update"&&<>
           <div style={{fontSize:10,fontWeight:600,color:C.textMuted,marginBottom:6}}>GESTION DU STOCK POUR LES DOUBLONS</div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div data-tour="csv-stock-mode" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             <button onClick={()=>setStockMode("replace")} style={{padding:12,borderRadius:12,
               border:`2px solid ${stockMode==="replace"?"#D97706":C.border}`,background:stockMode==="replace"?"#FEF3C710":"transparent",
               cursor:"pointer",textAlign:"left",transition:"all 0.15s"}}>
@@ -410,7 +410,7 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
 
     {/* Step 3: Preview & validation */}
     {step===3&&processed&&<div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:14}}>
+      <div data-tour="csv-apercu" style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:14}}>
         <div style={{padding:10,borderRadius:10,background:C.primaryLight,textAlign:"center"}}>
           <div style={{fontSize:18,fontWeight:800,color:C.primary}}>{processed.newProducts.length}</div>
           <div style={{fontSize:9,color:C.primaryDark,fontWeight:600}}>Nouveaux</div></div>
@@ -498,10 +498,10 @@ function CSVImportWizard({open,onClose,existingProducts,onImportComplete,setting
     {/* Navigation buttons */}
     <div style={{display:"flex",gap:8,marginTop:16,justifyContent:"space-between"}}>
       {step>0&&step<4?<Btn variant="outline" onClick={()=>setStep(s=>s-1)} style={{borderRadius:12}}>Retour</Btn>:<div/>}
-      {step===1&&<Btn onClick={()=>setStep(2)} disabled={!CSV_TARGET_FIELDS.filter(f=>f.required).every(f=>mapping[f.key])}
+      {step===1&&<Btn data-tour="csv-suivant" onClick={()=>setStep(2)} disabled={!CSV_TARGET_FIELDS.filter(f=>f.required).every(f=>mapping[f.key])}
         style={{borderRadius:12,background:C.primary}}>Suivant — Regroupement</Btn>}
-      {step===2&&<Btn onClick={processData} style={{borderRadius:12,background:C.primary}}>Suivant — Aperçu</Btn>}
-      {step===3&&processed&&<Btn onClick={executeImport} disabled={importing||processed.newProducts.length+processed.updates.length===0}
+      {step===2&&<Btn data-tour="csv-analyser" onClick={processData} style={{borderRadius:12,background:C.primary}}>Suivant — Aperçu</Btn>}
+      {step===3&&processed&&<Btn data-tour="csv-importer" onClick={executeImport} disabled={importing||processed.newProducts.length+processed.updates.length===0}
         style={{borderRadius:12,background:C.primary}}>
         {importing?<><span className="spin-loader"/> Import en cours…</>:<><Upload size={14}/> Importer {processed.newProducts.length+processed.updates.length} produit(s)</>}</Btn>}
       {step===4&&<Btn onClick={handleClose} style={{borderRadius:12,background:C.primary}}>

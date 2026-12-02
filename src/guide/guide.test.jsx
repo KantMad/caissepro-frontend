@@ -135,7 +135,7 @@ describe("tutoriel pas à pas", () => {
     await act(async () => { vi.advanceTimersByTime(250); });
     fireEvent.click(screen.getByTestId("guide-suivant")); // passe l'étape « Stock » sans y aller
     await act(async () => { vi.advanceTimersByTime(250); });
-    expect(screen.getByTestId("guide-bulle").textContent).toContain("pas visible ici");
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("pas encore à l");
     fireEvent.click(screen.getByTestId("guide-reprendre"));
     await act(async () => { vi.advanceTimersByTime(250); });
     expect(screen.getByTestId("guide-bulle").textContent).toContain("Ouvrez l'écran « Stock »");

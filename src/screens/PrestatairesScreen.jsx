@@ -52,11 +52,11 @@ export default function PrestatairesScreen() {
 
   return (<div data-testid="prestataires-ecran" style={{ maxWidth: 1100 }}>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
-      {ONGLETS.map(o => (<button key={o.id} data-testid={`onglet-${o.id}`} onClick={() => setOnglet(o.id)}
+      {ONGLETS.map(o => (<button key={o.id} data-testid={`onglet-${o.id}`} data-tour={`presta-onglet-${o.id}`} onClick={() => setOnglet(o.id)}
         style={{ padding: "0 14px", minHeight: 36, borderRadius: 10, border: `1.5px solid ${onglet === o.id ? C.primary : C.border}`,
           background: onglet === o.id ? C.primary : C.surface, color: onglet === o.id ? "#fff" : C.text, fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{o.l}</button>))}
       <div style={{ flex: 1 }} />
-      <Btn data-testid="ajouter-prestation" onClick={() => setSaisie({ performed_at: dayKey(), label: "", prestataire_id: actifs[0]?.id || "", quantity: 1, unit_cost_ht: "", notes: "" })}
+      <Btn data-testid="ajouter-prestation" data-tour="presta-ajouter" onClick={() => setSaisie({ performed_at: dayKey(), label: "", prestataire_id: actifs[0]?.id || "", quantity: 1, unit_cost_ht: "", notes: "" })}
         disabled={!actifs.length} style={{ background: C.primary, height: 36, fontSize: 12 }}><Plus size={14} /> Ajouter une prestation</Btn>
     </div>
     {erreur && <div role="alert" style={{ padding: 12, borderRadius: 10, background: "#FEF2F2", color: "#B91C1C", fontSize: 12, marginBottom: 12 }}>{erreur}</div>}
@@ -126,7 +126,7 @@ function OngletDu({ prestas, actifs, notify, recharger, modifier }) {
           <div style={{ textAlign: "right" }}>
             <div data-testid={`du-total-${p.name}`} style={{ fontSize: 16, fontWeight: 900, color: C.primary }}>{eur(tot.ttc)} TTC</div>
             <div style={{ fontSize: 11, color: C.textMuted }}>{eur(tot.ht)} HT</div></div>
-          <Btn data-testid={`emettre-${p.name}`} onClick={() => setConfirme({ p, n: siennes.length, ttc: tot.ttc })} disabled={!siennes.length}
+          <Btn data-testid={`emettre-${p.name}`} data-tour={p.id===avecDu.find(x=>lignes.some(l=>l.prestataire_id===x.id))?.id?"presta-generer":undefined} onClick={() => setConfirme({ p, n: siennes.length, ttc: tot.ttc })} disabled={!siennes.length}
             style={{ background: C.primary, height: 38, fontSize: 12 }}><FileText size={14} /> Générer le relevé</Btn>
         </div>
         {deplie && siennes.length > 0 && <div style={{ overflowX: "auto", marginTop: 12 }}>
@@ -297,7 +297,7 @@ function OngletFiches({ prestas, notify, recharger }) {
   return (<div style={carte}>
     <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
       <div style={{ fontSize: 14, fontWeight: 800, flex: 1 }}>Fiches prestataires</div>
-      <Btn data-testid="nouveau-prestataire" onClick={() => setFiche({ ...FICHE_VIDE })} style={{ background: C.primary, height: 34, fontSize: 12 }}><Plus size={13} /> Nouveau prestataire</Btn></div>
+      <Btn data-testid="nouveau-prestataire" data-tour="presta-nouveau" onClick={() => setFiche({ ...FICHE_VIDE })} style={{ background: C.primary, height: 34, fontSize: 12 }}><Plus size={13} /> Nouveau prestataire</Btn></div>
     {!(prestas || []).length ? <div style={{ fontSize: 12, color: C.textMuted }}>Aucune fiche.</div>
       : <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", width: "100%" }}>
         <thead><tr><th style={th}>Nom</th><th style={th}>Contact</th><th style={th}>Téléphone</th><th style={th}>N° TVA</th><th style={{ ...th, textAlign: "right" }}>TVA</th><th style={th} /></tr></thead>

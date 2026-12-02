@@ -52,8 +52,8 @@ function ProductsScreen(){
       <h2 style={{fontSize:20,fontWeight:800,margin:0}}>Produits ({products.length})</h2>
       <div style={{display:"flex",gap:6}}>
         <Btn variant="outline" data-tour="produits-csv" onClick={()=>setImportWizardOpen(true)} style={{fontSize:11}}><Upload size={12}/> CSV</Btn>
-        <Btn variant="outline" onClick={()=>setPhotoModal(true)} style={{fontSize:11}}><Image size={12}/> Photos</Btn>
-        <Btn variant="outline" onClick={exportCatalog} style={{fontSize:11}}><Download size={12}/> Export</Btn>
+        <Btn variant="outline" data-tour="produits-photos" onClick={()=>setPhotoModal(true)} style={{fontSize:11}}><Image size={12}/> Photos</Btn>
+        <Btn variant="outline" data-tour="produits-export" onClick={exportCatalog} style={{fontSize:11}}><Download size={12}/> Export</Btn>
         {p().canCreateProduct&&<Btn variant="outline" onClick={async()=>{
           let count=0;for(const prod of products){
             if(prod.variants.length<2)continue;
@@ -64,15 +64,15 @@ function ProductsScreen(){
           }
           if(count>0){await refreshProducts();notify(`${count} produit(s) réordonné(s)`,"success");}
           else notify("Tous les produits sont déjà dans le bon ordre","info");
-        }} style={{fontSize:11,color:C.info,borderColor:C.info+"44"}}><Zap size={12}/> Réordonner tailles</Btn>}
+        }} data-tour="produits-reordonner" style={{fontSize:11,color:C.info,borderColor:C.info+"44"}}><Zap size={12}/> Réordonner tailles</Btn>}
         {p().canCreateProduct&&<Btn data-tour="produits-nouveau" onClick={()=>{setNp(npVide());setCreateModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau</Btn>}</div></div>
-    <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par nom ou SKU…" style={{marginBottom:12,height:36,maxWidth:300}}/>
+    <Input data-tour="produits-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par nom ou SKU…" style={{marginBottom:12,height:36,maxWidth:300}}/>
     <div style={{background:C.surface,borderRadius:14,border:`1.5px solid ${C.border}`,overflow:"hidden"}}>
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
         <thead><tr style={{background:C.surfaceAlt}}>
           {["Produit","SKU",epi?"Type / origine":"Collection",`Prix ${pm}`,"Coût","Marge","TVA","Stock",epi?"Cont.":"Var.","Actions"].map(h=>(
             <th key={h} style={{padding:"8px 10px",textAlign:"left",fontWeight:700,color:C.textMuted,fontSize:11,borderBottom:`2px solid ${C.border}`}}>{h}</th>))}</tr></thead>
-        <tbody>{filtered.map(q=>{const ts=q.variants.reduce((s,v)=>s+v.stock,0);const mg=tauxMarque(q,pm)??0;
+        <tbody>{filtered.map((q,idx)=>{const ts=q.variants.reduce((s,v)=>s+v.stock,0);const mg=tauxMarque(q,pm)??0;
           return(<tr key={q.id} style={{borderBottom:`1px solid ${C.border}`,cursor:"pointer"}} onClick={()=>openEdit(q)}>
             <td data-label="Produit" style={{padding:"6px 10px",fontWeight:600}}>{q.name}</td>
             <td data-label="SKU" style={{padding:"6px 10px",fontFamily:"monospace",color:C.textMuted}}>{q.sku}</td>
@@ -85,9 +85,9 @@ function ProductsScreen(){
             <td data-label="Variantes" style={{padding:"6px 10px"}}>{q.variants.length}</td>
             <td data-label="Actions" style={{padding:"6px 10px"}} onClick={e=>e.stopPropagation()}>
               <div style={{display:"flex",gap:8}}>
-                <button onClick={()=>openEdit(q)} style={{background:"transparent",border:`1px solid ${C.primary}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.primary,fontSize:12,fontWeight:600}}>Modifier</button>
-                <button onClick={()=>duplicateProduct(q.id)} style={{background:"transparent",border:`1px solid ${C.info}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.info,fontSize:12,fontWeight:600}}>Dupliquer</button>
-                <button onClick={()=>setConfirmDel(q)} style={{background:"transparent",border:`1px solid ${C.danger}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.danger,fontSize:12,fontWeight:600}}>Supprimer</button>
+                <button data-tour={idx===0?"produits-modifier":undefined} onClick={()=>openEdit(q)} style={{background:"transparent",border:`1px solid ${C.primary}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.primary,fontSize:12,fontWeight:600}}>Modifier</button>
+                <button data-tour={idx===0?"produits-dupliquer":undefined} onClick={()=>duplicateProduct(q.id)} style={{background:"transparent",border:`1px solid ${C.info}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.info,fontSize:12,fontWeight:600}}>Dupliquer</button>
+                <button data-tour={idx===0?"produits-supprimer":undefined} onClick={()=>setConfirmDel(q)} style={{background:"transparent",border:`1px solid ${C.danger}40`,borderRadius:8,padding:"0 10px",minHeight:28,cursor:"pointer",color:C.danger,fontSize:12,fontWeight:600}}>Supprimer</button>
               </div></td></tr>);})}</tbody></table></div>
 
     {/* Edit product modal */}
@@ -121,9 +121,9 @@ function ProductsScreen(){
               await refreshProducts();
               notify(`${r.count} code(s)-barres créé(s) — vous pouvez imprimer les étiquettes`,"success");}
             catch(e){notify("Génération impossible : "+e.message,"error");}}}
-            style={{fontSize:10,padding:"4px 10px",color:C.accent,borderColor:C.accent+"55"}}>
+            data-tour="produit-codes-barres" style={{fontSize:10,padding:"4px 10px",color:C.accent,borderColor:C.accent+"55"}}>
             Générer les codes-barres ({editModal.variants.filter(v=>!v.ean).length})</Btn>}
-          <Btn variant="outline" onClick={()=>{setAddVarModal(editModal.id);setNewVar({color:"",colorCode:"",size:"",ean:"",stock:"0",stockAlert:"5"});}} style={{fontSize:10,padding:"4px 10px"}}><Plus size={11}/> {epi?"Contenance":"Variante"}</Btn></div></div>
+          <Btn variant="outline" data-tour="produit-ajout-variante" onClick={()=>{setAddVarModal(editModal.id);setNewVar({color:"",colorCode:"",size:"",ean:"",stock:"0",stockAlert:"5"});}} style={{fontSize:10,padding:"4px 10px"}}><Plus size={11}/> {epi?"Contenance":"Variante"}</Btn></div></div>
         <div style={{display:"flex",flexDirection:"column",gap:4,marginBottom:14}}>
           {editModal.variants.map(v=>(<div key={v.id} style={{display:"flex",alignItems:"center",gap:8,padding:6,borderRadius:8,border:`1px solid ${C.border}`,fontSize:11}}>
             {!epi&&<Badge color={C.primary}>{v.color}</Badge>}{!epi&&v.colorCode&&<span style={{fontSize:8,fontFamily:"monospace",color:C.accent,background:C.accentLight,padding:"1px 4px",borderRadius:4}}>{v.colorCode}</span>}{(!epi||detailVariante("",v.size))&&<Badge color={C.info}>{v.size}</Badge>}
@@ -141,7 +141,7 @@ function ProductsScreen(){
           const ids=sorted.map(v=>v.id);
           const ok=await reorderVariants(editModal.id,ids);
           if(ok){setEditModal(prev=>prev?{...prev,variants:sorted.map((v,i)=>({...v,sort_order:i}))}:null);}
-        }} style={{width:"100%",height:36,fontSize:11,marginBottom:10,color:C.info,borderColor:C.info+"44"}}>
+        }} data-tour="produit-reordonner-tailles" style={{width:"100%",height:36,fontSize:11,marginBottom:10,color:C.info,borderColor:C.info+"44"}}>
           <Zap size={13}/> {epi?"Réordonner les contenances (selon réglages)":"Réordonner les tailles (selon réglages)"}</Btn>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
@@ -156,11 +156,11 @@ function ProductsScreen(){
               const ok=await updateProductPrice(editModal.id,newPrice);
               if(ok)notify(`Prix mis a jour : ${oldPrice.toFixed(2)}€ → ${newPrice.toFixed(2)}€`,"success");
             }
-            setEditModal(null);}} style={{height:40}}>
+            setEditModal(null);}} data-tour="produit-enregistrer" style={{height:40}}>
             <Save size={14}/> Enregistrer</Btn>
-          <Btn variant="outline" onClick={()=>{printBarcodeLabels(editModal,settings);notify("Impression étiquettes lancée","success");}} style={{height:40,color:C.accent,borderColor:C.accent+"44"}}>
+          <Btn variant="outline" data-tour="produit-etiquettes" onClick={()=>{printBarcodeLabels(editModal,settings);notify("Impression étiquettes lancée","success");}} style={{height:40,color:C.accent,borderColor:C.accent+"44"}}>
             <ScanLine size={14}/> Étiquettes</Btn>
-          <Btn variant="danger" onClick={()=>{setEditModal(null);setConfirmDel(editModal);}} style={{height:40}}>
+          <Btn variant="danger" data-tour="produit-supprimer" onClick={()=>{setEditModal(null);setConfirmDel(editModal);}} style={{height:40}}>
             <Trash2 size={14}/> Supprimer</Btn></div>
       </>}
     </Modal>
@@ -176,7 +176,7 @@ function ProductsScreen(){
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>{venduAuPoids(products.find(x=>x.id===addVarModal))?"SEUIL ALERTE (g)":"SEUIL ALERTE"}</label><Input type="number" value={newVar.stockAlert} onChange={e=>setNewVar(v=>({...v,stockAlert:e.target.value}))}/></div></div>
       <Btn onClick={()=>{if(epi?newVar.size.trim():(newVar.color&&newVar.size)){
         addVariantToProduct(addVarModal,{color:couleurVariante(settings,newVar.color),colorCode:epi?"":(newVar.colorCode||""),size:newVar.size.trim(),ean:newVar.ean||"",stock:parseInt(newVar.stock)||0,stockAlert:parseInt(newVar.stockAlert)||5});
-        setAddVarModal(null);}}} style={{width:"100%",height:40,background:C.primary}}>Ajouter la variante</Btn></Modal>
+        setAddVarModal(null);}}} data-tour="variante-ajouter" style={{width:"100%",height:40,background:C.primary}}>Ajouter la variante</Btn></Modal>
 
     {/* Delete confirmation */}
     <ConfirmDialog open={!!confirmDel} onClose={()=>setConfirmDel(null)} onConfirm={()=>{if(confirmDel)deleteProduct(confirmDel.id);}}
@@ -185,9 +185,9 @@ function ProductsScreen(){
     {/* Create product modal */}
     <Modal open={createModal} onClose={()=>setCreateModal(false)} title="Nouveau produit" wide>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
-        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM</label><Input value={np.name} onChange={e=>setNp(p=>({...p,name:e.target.value}))}/></div>
+        <div data-tour="produit-nom"><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM</label><Input value={np.name} onChange={e=>setNp(p=>({...p,name:e.target.value}))}/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>SKU</label><Input value={np.sku} onChange={e=>setNp(p=>({...p,sku:e.target.value}))}/></div>
-        <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>{libellePrix(np.poidsRefG,pm)}</label><Input type="number" step="0.01" value={np.price} onChange={e=>setNp(p=>({...p,price:e.target.value}))}/></div>
+        <div data-tour="produit-prix"><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>{libellePrix(np.poidsRefG,pm)}</label><Input type="number" step="0.01" value={np.price} onChange={e=>setNp(p=>({...p,price:e.target.value}))}/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>PRIX ACHAT (€)</label><Input type="number" step="0.01" value={np.costPrice} onChange={e=>setNp(p=>({...p,costPrice:e.target.value}))}/></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>TVA</label>
           <select value={np.taxRate} onChange={e=>setNp(p=>({...p,taxRate:e.target.value}))} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
@@ -200,7 +200,7 @@ function ProductsScreen(){
         {epi&&<ChoixVente value={np.poidsRefG} onChange={v=>setNp(p=>({...p,poidsRefG:v}))}/>}
         {epi&&np.poidsRefG&&<ChampCodeBalance value={np.codeBalance} onChange={v=>setNp(p=>({...p,codeBalance:v}))}/>}</div>
       <div style={{fontSize:12,fontWeight:700,marginBottom:8}}>{epi?"Première contenance":"Première variante"}</div>
-      <div style={{display:"grid",gridTemplateColumns:epi?"1fr 1fr 1fr 1fr":"1fr 1fr 1fr 1fr 1fr 1fr",gap:6,marginBottom:14}}>
+      <div data-tour="produit-variante" style={{display:"grid",gridTemplateColumns:epi?"1fr 1fr 1fr 1fr":"1fr 1fr 1fr 1fr 1fr 1fr",gap:6,marginBottom:14}}>
         {!epi&&<div><label style={{fontSize:9,color:C.textMuted}}>COULEUR</label><Input value={nv.color} onChange={e=>setNv(v=>({...v,color:e.target.value}))}/></div>}
         {!epi&&<div><label style={{fontSize:9,color:C.textMuted}}>CODE COULEUR</label><Input value={nv.colorCode} onChange={e=>setNv(v=>({...v,colorCode:e.target.value}))} placeholder="BLK"/></div>}
         <div><label style={{fontSize:9,color:C.textMuted}}>{libelleTaille(settings)}</label><Input value={nv.size} placeholder={epi?"250 g":""} onChange={e=>setNv(v=>({...v,size:e.target.value}))}/></div>
@@ -216,7 +216,7 @@ function ProductsScreen(){
             stockAlert:np.poidsRefG&&String(nv.stockAlert)==="5"?250:(parseInt(nv.stockAlert)||5)}]});
         setCreateModal(false);setNp(npVide());
         setNv({color:"",colorCode:"",size:"",ean:"",stock:"",stockAlert:"5"});}}}
-        style={{width:"100%",height:44,background:C.primary}}>Créer le produit</Btn></Modal>
+        data-tour="produit-creer" style={{width:"100%",height:44,background:C.primary}}>Créer le produit</Btn></Modal>
 
     {/* CSV Import Wizard */}
     <CSVImportWizard open={importWizardOpen} onClose={()=>setImportWizardOpen(false)} existingProducts={products} settings={settings}
@@ -269,8 +269,8 @@ function ProductsScreen(){
               Format: JPEG, 1200x800px recommande, max 5 Mo/photo, max 6 photos par couleur
             </div>
             <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-              <input ref={photoFileRef} type="file" accept=".jpg,.jpeg" multiple style={{fontSize:11,flex:1}}/>
-              <Btn onClick={handleUpload} disabled={uploading} style={{height:36,background:C.primary,minWidth:120}}>
+              <input data-tour="photos-fichiers" ref={photoFileRef} type="file" accept=".jpg,.jpeg" multiple style={{fontSize:11,flex:1}}/>
+              <Btn onClick={handleUpload} data-tour="photos-importer" disabled={uploading} style={{height:36,background:C.primary,minWidth:120}}>
                 {uploading?<span className="spin-loader"/>:<><Upload size={14}/> Importer</>}
               </Btn>
             </div>
