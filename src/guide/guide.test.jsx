@@ -90,6 +90,7 @@ describe("tutoriel pas à pas", () => {
 
   it("écran déjà ouvert : l'étape « ouvrez l'écran » est sautée", async () => {
     render(<GuideProvider><RechercheAide sections={[]} /><button data-tour="nav-stock" data-actif="1" ref={(el) => el && rendreVisible(el)}>Stock</button></GuideProvider>);
+    fireEvent.change(screen.getByTestId("recherche-aide"), { target: { value: "inventaire" } });
     fireEvent.click(screen.getByTestId("tuto-inventaire"));
     await act(async () => { vi.advanceTimersByTime(300); });
     expect(screen.getByTestId("guide-bulle").textContent).toContain("onglet « Inventaire »");
@@ -129,6 +130,7 @@ describe("tutoriel pas à pas", () => {
   it("parti sur un autre écran : « Reprendre » renvoie à l'étape « ouvrez l'écran »", async () => {
     render(<GuideProvider><RechercheAide sections={[]} />
       <button data-tour="nav-stock" data-actif="0" ref={(el) => el && rendreVisible(el)}>Stock</button></GuideProvider>);
+    fireEvent.change(screen.getByTestId("recherche-aide"), { target: { value: "inventaire" } });
     fireEvent.click(screen.getByTestId("tuto-inventaire"));
     await act(async () => { vi.advanceTimersByTime(250); });
     fireEvent.click(screen.getByTestId("guide-suivant")); // passe l'étape « Stock » sans y aller

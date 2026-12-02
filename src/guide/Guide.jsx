@@ -7,10 +7,10 @@
 //    (action "clic"), à l'apparition d'une autre cible ("attendre") ou au bouton « Suivant ».
 // Rien n'est enregistré : c'est de l'affichage pur (pas de localStorage, pas d'API).
 import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
-import { Search, Play, X, ChevronLeft, ChevronRight, BookOpen, Sparkles } from "lucide-react";
+import { Search, Play, X, ChevronLeft, ChevronRight, ChevronDown, BookOpen, Sparkles, HelpCircle } from "lucide-react";
 import { C } from "../constants.jsx";
 import { useApp } from "../context.jsx";
-import { TUTORIELS, chercherTutoriels, chercherArticles, tutorielDuMode } from "./tutoriels.js";
+import { TUTORIELS, FICHES, THEMES, chercherTutoriels, chercherArticles, tutorielDuMode, disponible } from "./tutoriels.js";
 
 const GuideCtx = createContext({ demarrer: () => {}, arreter: () => {}, actif: null });
 export const useGuide = () => useContext(GuideCtx);
@@ -218,61 +218,114 @@ function Visite({ actif, setActif }) {
   </>);
 }
 
-// ══════════ Recherche « Comment faire… ? » (en haut des écrans d'aide) ══════════
-// sections = sections de l'aide classique de l'écran ; onOuvrirSection(idx) = déplier la section.
-export function RechercheAide({ sections, onOuvrirSection }) {
-  const { mode, perm } = useApp();
-  const { demarrer } = useGuide();
-  const [q, setQ] = useState("");
-  const modeEcran = modeEcranDe(mode);
-  const tutos = useMemo(() => (q.trim() ? chercherTutoriels(q) : TUTORIELS.filter(t => tutorielDuMode(t, modeEcran))), [q, modeEcran]);
-  const articles = useMemo(() => (q.trim() ? chercherArticles(q, sections).slice(0, 5) : []), [q, sections]);
-  const droits = perm?.() || {};
+// ══════════ Écran d'aide (caisse et gestion) : recherche + tutoriels + fiches par thème ══════════
+const titreSection = (txt, Icone) => (<div style={{ display: "flex", alignItems: "center", gap: 6, margin: "14px 0 8px", fontSize: 11, fontWeight: 800,
+  color: C.textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>{Icone && <Icone size={13} />} {txt}</div>);
 
-  const carte = (t) => {
-    const autreMode = !tutorielDuMode(t, modeEcran);
-    return (<button key={t.id} data-testid={`tuto-${t.id}`} onClick={() => demarrer(t)}
-      style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 12, border: `1.5px solid ${C.border}`,
-        background: C.surface, cursor: "pointer", textAlign: "left", fontFamily: "inherit", width: "100%" }}>
-      <span style={{ fontSize: 22 }}>{t.icone}</span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.titre}</div>
-        <div style={{ fontSize: 11, color: C.textMuted }}>{t.resume}</div>
-        {(autreMode || (t.droit && !droits[t.droit])) && <div style={{ display: "flex", gap: 4, marginTop: 4, flexWrap: "wrap" }}>
-          {autreMode && <span style={{ fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.surfaceAlt, color: C.textMuted }}>Mode {t.mode === "gestion" ? "Gestion" : "Caisse"}</span>}
-          {t.droit && !droits[t.droit] && <span style={{ fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.dangerLight, color: C.danger }}>Réservé au gérant</span>}
-        </div>}
-      </div>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#fff", background: C.primary, borderRadius: 8, padding: "6px 10px", whiteSpace: "nowrap" }}>
-        <Play size={11} /> Me montrer</span>
-    </button>);
-  };
+function CarteTuto({ t, modeEcran, droits }) {
+  const { demarrer } = useGuide();
+  const autreMode = !tutorielDuMode(t, modeEcran);
+  return (<button data-testid={`tuto-${t.id}`} onClick={() => demarrer(t)}
+    style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 12, border: `1.5px solid ${C.border}`,
+      background: C.surface, cursor: "pointer", textAlign: "left", fontFamily: "inherit", width: "100%" }}>
+    <span style={{ fontSize: 22 }}>{t.icone}</span>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.titre}</div>
+      <div style={{ fontSize: 11, color: C.textMuted }}>{t.resume}</div>
+      {(autreMode || (t.droit && !droits[t.droit])) && <div style={{ display: "flex", gap: 4, marginTop: 4, flexWrap: "wrap" }}>
+        {autreMode && <span style={{ fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.surfaceAlt, color: C.textMuted }}>Mode {t.mode === "gestion" ? "Gestion" : "Caisse"}</span>}
+        {t.droit && !droits[t.droit] && <span style={{ fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.dangerLight, color: C.danger }}>Réservé au gérant</span>}
+      </div>}
+    </div>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#fff", background: C.primary, borderRadius: 8, padding: "6px 10px", whiteSpace: "nowrap" }}>
+      <Play size={11} /> Me montrer</span>
+  </button>);
+}
+
+// Une fiche de l'aide classique, dépliable. Lignes « ⚠️ » = avertissement, « ✅ » = bon à savoir, « • » = sous-point.
+export function Fiche({ f, ouverte, onBascule, modeEcran }) {
+  const { demarrer } = useGuide();
+  const tuto = f.tutoriel ? TUTORIELS.find(t => t.id === f.tutoriel) : null;
+  let n = 0;
+  return (<div id={`aide-fiche-${f.id}`} data-testid={`fiche-${f.id}`} style={{ background: C.surface, borderRadius: 16, border: `1.5px solid ${ouverte ? C.primary : C.border}`,
+    boxShadow: `0 1px 4px ${C.shadow}`, overflow: "hidden" }}>
+    <button onClick={onBascule} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "13px 16px", background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+      <span style={{ fontSize: 24 }}>{f.icon}</span>
+      <div style={{ flex: 1 }}><div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{f.title}
+        {modeEcran && f.mode !== "tous" && f.mode !== modeEcran && <span style={{ marginLeft: 6, fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.surfaceAlt, color: C.textMuted, verticalAlign: "middle" }}>Mode {f.mode === "gestion" ? "Gestion" : "Caisse"}</span>}</div>
+        <div style={{ fontSize: 11, color: C.textMuted }}>{f.desc}</div></div>
+      <ChevronDown size={18} color={C.textMuted} style={{ transform: ouverte ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} /></button>
+    {ouverte && <div style={{ padding: "0 16px 14px", borderTop: `1px solid ${C.border}` }}>
+      {tuto && <button onClick={() => demarrer(tuto)} data-testid={`fiche-tuto-${f.id}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 12, border: "none",
+        borderRadius: 9, padding: "8px 12px", background: C.primary, color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}><Play size={12} /> Me montrer à l'écran</button>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 12 }}>
+        {f.steps.map((step, i) => {
+          const sous = /^\s+•/.test(step), alerte = step.startsWith("⚠️"), astuce = step.startsWith("✅");
+          const num = !sous && !alerte && !astuce ? ++n : null;
+          return (<div key={i} style={{ display: "flex", alignItems: "start", gap: 10, fontSize: 12.5, lineHeight: 1.5,
+            ...(alerte || astuce ? { background: alerte ? "#FEF3C7" : C.primaryLight, borderRadius: 8, padding: "6px 10px" } : {}) }}>
+            {num ? <span style={{ minWidth: 22, height: 22, borderRadius: 11, background: `${C.primary}15`, color: C.primary, fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{num}</span>
+              : !alerte && !astuce && <span style={{ minWidth: 22 }} />}
+            <span style={{ fontWeight: alerte ? 600 : 400, color: alerte ? "#92400E" : sous ? C.textMuted : C.text }}>{step.trim()}</span></div>);
+        })}</div></div>}
+  </div>);
+}
+
+// Barre « Comment faire… ? » : tutoriels guidés + fiches correspondantes (toutes, y compris l'autre mode)
+export function RechercheAide() {
+  const { mode, perm, settings } = useApp();
+  const [q, setQ] = useState("");
+  const [ouverte, setOuverte] = useState(null);
+  const [tout, setTout] = useState(false);
+  const modeEcran = modeEcranDe(mode);
+  const dispo = useCallback((x) => disponible(x, settings), [settings]);
+  const tutos = useMemo(() => (q.trim() ? chercherTutoriels(q, TUTORIELS.filter(dispo))
+    : TUTORIELS.filter(t => dispo(t) && tutorielDuMode(t, modeEcran))), [q, modeEcran, dispo]);
+  const fiches = useMemo(() => (q.trim() ? chercherArticles(q, FICHES.filter(dispo)).slice(0, 6).map(x => x.s) : []), [q, dispo]);
+  const droits = perm?.() || {};
+  const LIMITE = 8;
+  const visibles = q.trim() || tout ? tutos : tutos.slice(0, LIMITE);
 
   return (<div style={{ background: C.surface, borderRadius: 16, border: `1.5px solid ${C.border}`, padding: 16, marginBottom: 18, boxShadow: `0 1px 4px ${C.shadow}` }}>
     <div style={{ position: "relative" }}>
       <Search size={18} color={C.textMuted} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
-      <input data-testid="recherche-aide" value={q} onChange={e => setQ(e.target.value)} placeholder="Comment faire… ? (ex. : comment faire un inventaire)"
+      <input data-testid="recherche-aide" value={q} onChange={e => { setQ(e.target.value); setOuverte(null); }} placeholder="Comment faire… ? (ex. : comment faire un inventaire)"
         style={{ width: "100%", boxSizing: "border-box", height: 48, padding: "0 40px 0 42px", borderRadius: 12, border: `2px solid ${C.primary}55`,
           fontSize: 15, fontFamily: "inherit", outline: "none", background: C.surface, color: C.text }} />
       {q && <button onClick={() => setQ("")} aria-label="Effacer la recherche" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: C.textMuted, padding: 6, display: "flex" }}><X size={16} /></button>}
     </div>
-
-    <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "14px 0 8px", fontSize: 11, fontWeight: 800, color: C.textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-      <Sparkles size={13} /> {q.trim() ? "Tutoriels guidés" : "Tutoriels guidés — je vous montre où cliquer"}</div>
-    {tutos.length
-      ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))", gap: 8 }}>{tutos.map(carte)}</div>
-      : <div style={{ fontSize: 12, color: C.textMuted, padding: "4px 2px" }}>Aucun tutoriel pour « {q} ».{articles.length ? " Voyez les fiches ci-dessous." : " Essayez avec un autre mot (ex. : stock, retour, clôture, remise)."}</div>}
-
-    {articles.length > 0 && <>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "14px 0 8px", fontSize: 11, fontWeight: 800, color: C.textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        <BookOpen size={13} /> Dans le guide</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>{articles.map(({ idx, s }) => (
-        <button key={idx} data-testid={`article-${idx}`} onClick={() => onOuvrirSection?.(idx)}
-          style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceAlt || C.surface, cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
-          <span style={{ fontSize: 18 }}>{s.icon}</span>
-          <div style={{ flex: 1 }}><div style={{ fontSize: 12.5, fontWeight: 700, color: C.text }}>{s.title}</div><div style={{ fontSize: 11, color: C.textMuted }}>{s.desc}</div></div>
-          <ChevronRight size={15} color={C.textMuted} />
-        </button>))}</div>
+    {titreSection(q.trim() ? "Tutoriels guidés" : `Tutoriels guidés — je vous montre où cliquer (${tutos.length})`, Sparkles)}
+    {visibles.length
+      ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))", gap: 8 }}>{visibles.map(t => <CarteTuto key={t.id} t={t} modeEcran={modeEcran} droits={droits} />)}</div>
+      : <div style={{ fontSize: 12, color: C.textMuted, padding: "4px 2px" }}>Aucun tutoriel pour « {q} ».{fiches.length ? " Voyez les fiches ci-dessous." : " Essayez avec un autre mot (ex. : stock, retour, clôture, remise)."}</div>}
+    {!q.trim() && tutos.length > LIMITE && <button data-testid="voir-tous-tutos" onClick={() => setTout(v => !v)} style={{ marginTop: 8, border: "none", background: "transparent", color: C.primary, fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
+      {tout ? "Voir moins" : `Voir les ${tutos.length} tutoriels`}</button>}
+    {fiches.length > 0 && <>
+      {titreSection("Dans le guide", BookOpen)}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{fiches.map(f => (
+        <Fiche key={f.id} f={f} modeEcran={modeEcran} ouverte={ouverte === f.id} onBascule={() => setOuverte(o => (o === f.id ? null : f.id))} />))}</div>
     </>}
+  </div>);
+}
+
+export function EcranAide({ titre }) {
+  const { mode, settings } = useApp();
+  const modeEcran = modeEcranDe(mode);
+  const [ouverte, setOuverte] = useState(null);
+  const groupes = THEMES.map(th => ({ th, fiches: FICHES.filter(f => f.theme === th.id && disponible(f, settings) && (f.mode === "tous" || f.mode === modeEcran)) }))
+    .filter(g => g.fiches.length);
+  return (<div style={{ height: "100%", overflowY: "auto", padding: 20, background: C.bg }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+      <div style={{ width: 44, height: 44, borderRadius: 14, background: C.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <HelpCircle size={22} color="#fff" /></div>
+      <div><h2 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>{titre}</h2>
+        <p style={{ fontSize: 12, color: C.textMuted, margin: 0 }}>Cherchez « comment faire… », suivez un tutoriel guidé, ou ouvrez une fiche du guide complet</p></div></div>
+    <RechercheAide />
+    {groupes.map(({ th, fiches }) => (<div key={th.id} style={{ marginBottom: 18 }}>
+      <div style={{ fontSize: 13, fontWeight: 800, color: C.text, margin: "0 0 8px", display: "flex", alignItems: "center", gap: 6 }}>
+        <span>{th.icone}</span> {th.titre} <span style={{ fontSize: 11, fontWeight: 600, color: C.textMuted }}>({fiches.length})</span></div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{fiches.map(f => (
+        <Fiche key={f.id} f={f} ouverte={ouverte === f.id} onBascule={() => setOuverte(o => (o === f.id ? null : f.id))} />))}</div>
+    </div>))}
   </div>);
 }
