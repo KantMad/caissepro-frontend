@@ -1114,7 +1114,7 @@ export function EnvoiEmail(){
 }
 
 function SettingsScreen(){
-  const{settings,setSettings,saveSettingsToAPI,saveSettingsNotify,addAudit,theme,setTheme,clockEntries,priceHistory,printerConnected,printerType,connectPrinter,disconnectPrinter,thermalPrint,notify,users,hwId,hwProfile,switchHardware,hardwareProfiles,paymentId,paymentConfig,switchPayment,updatePaymentConfig,paymentProfiles,perm,effectiveStoreId,allCategories,products,updateProduct}=useApp();
+  const{settings,setSettings,saveSettingsToAPI,saveSettingsNotify,addAudit,theme,setTheme,clockEntries,priceHistory,printerConnected,printerType,connectPrinter,disconnectPrinter,thermalPrint,notify,users,hwId,hwProfile,switchHardware,hardwareProfiles,paymentId,paymentConfig,switchPayment,updatePaymentConfig,paymentProfiles,perm,effectiveStoreId,allCategories,products,updateProduct,tpeEtat,verifierTpe}=useApp();
   if(!perm().canSettings) return <div style={{padding:40,textAlign:"center",color:C.textMuted,fontSize:16,fontWeight:600}}>Accès refusé</div>;
   const[tab,setTab]=useState("general");
   const[expandedCat,setExpandedCat]=useState(null);
@@ -1126,7 +1126,7 @@ function SettingsScreen(){
   return(<div style={{height:"100%",overflowY:"auto",padding:"var(--pad,16px)",background:C.bg}}>
     <h2 style={{fontSize:20,fontWeight:800,marginBottom:10}}>Paramètres</h2>
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-      {[{id:"general",l:"Général"},...(estEpicerie(settings)?[]:[{id:"retouche",l:"✂️ Retouches"}]),{id:"pricing",l:"💰 Prix HT/TTC"},{id:"commission",l:"Commission"},{id:"printer",l:"Imprimante"},{id:"tpe",l:"Terminal paiement"},{id:"receipt",l:"Ticket"},{id:"invoice",l:"Facture"},{id:"marque",l:"🎨 Image de marque"},...(estEpicerie(settings)?[{id:"balance",l:"⚖️ Balances"}]:[]),{id:"screen2",l:"📺 Écran 2"},{id:"caticons",l:"🏷️ Catégories"},{id:"return",l:"Retours"},...(settings.titEnabled?[{id:"tit",l:"Tech in touch"}]:[]),{id:"sizes",l:estEpicerie(settings)?"📏 Ordre contenances":"📏 Ordre tailles"},{id:"clock",l:"Pointages"},{id:"prices",l:"Historique prix"},{id:"backup",l:"Backup"},{id:"debug",l:"Diagnostic"}].map(t=>(
+      {[{id:"general",l:"Général"},...(estEpicerie(settings)?[]:[{id:"retouche",l:"✂️ Retouches"}]),{id:"pricing",l:"💰 Prix HT/TTC"},{id:"commission",l:"Commission"},{id:"printer",l:"Imprimante"},{id:"tpe",l:"Terminal paiement"},{id:"receipt",l:"Ticket"},{id:"invoice",l:"Facture"},{id:"marque",l:"🎨 Image de marque"},...(estEpicerie(settings)?[{id:"balance",l:"⚖️ Balances"}]:[]),{id:"screen2",l:"📺 Écran client"},{id:"caticons",l:"🏷️ Catégories"},{id:"return",l:"Retours"},...(settings.titEnabled?[{id:"tit",l:"Tech in touch"}]:[]),{id:"sizes",l:estEpicerie(settings)?"📏 Ordre contenances":"📏 Ordre tailles"},{id:"clock",l:"Pointages"},{id:"prices",l:"Historique prix"},{id:"backup",l:"Backup"},{id:"debug",l:"Diagnostic"}].map(t=>(
         <button key={t.id} data-tour={`param-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:32,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
@@ -1587,7 +1587,7 @@ function SettingsScreen(){
                 placeholder={f.placeholder||""} type={f.type||"text"}/>}
           </div>))}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-          <Btn onClick={()=>{notify("Configuration TPE enregistrée sur CET appareil (chaque caisse a son propre terminal)","success");}} style={{height:40,background:C.primary}}>
+          <Btn onClick={()=>{notify("Configuration TPE enregistrée sur CET appareil (chaque caisse a son propre terminal)","success");verifierTpe?.();}} style={{height:40,background:C.primary}}>
             <Save size={14}/> Sauvegarder</Btn>
           {paymentId==="concert"&&<Btn onClick={async()=>{
             setDiagLoading(true);
@@ -1612,6 +1612,14 @@ function SettingsScreen(){
           3. Port par defaut: 8888 (varie selon config)<br/>
           4. Le TPE doit etre en <strong>mode caisse/ECR</strong> (demandez a votre prestataire monetique)<br/>
           5. Cliquez "Tester connexion" pour verifier
+        </div>}
+        {/* Coupures du TPE vues par la caisse (vérification chaque minute), dernières 24 h — en mémoire */}
+        {paymentId==="concert"&&tpeEtat?.suivi&&<div data-testid="tpe-coupures" style={{marginTop:10,background:C.surfaceAlt,borderRadius:10,padding:12,border:`1px solid ${C.border}`,fontSize:11,color:C.text,lineHeight:1.6}}>
+          <strong>Connexion au TPE :</strong> {tpeEtat.joignable===false?<span style={{color:C.danger,fontWeight:700}}>injoignable</span>:tpeEtat.joignable?<span style={{color:"#059669",fontWeight:700}}>OK</span>:"—"}
+          {tpeEtat.dernierTest?` (vérifié à ${new Date(tpeEtat.dernierTest).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})})`:""}<br/>
+          {tpeEtat.coupures.length?<>Coupures depuis l'ouverture de l'application ({tpeEtat.coupures.length}) : {tpeEtat.coupures.slice(-8).map(c=>`${new Date(c.debut).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}${c.fin?`–${new Date(c.fin).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:" (en cours)"}`).join(", ")}
+            <br/><span style={{color:C.textMuted}}>Coupures fréquentes = wifi du TPE. Le plus efficace : IP fixe du TPE (réservation dans la box), mise en veille du TPE désactivée, ou TPE branché en Ethernet sur son socle.</span></>
+            :"Aucune coupure vue depuis l'ouverture de l'application."}
         </div>}
       </div>}
 
@@ -1758,7 +1766,7 @@ function SettingsScreen(){
     </div>}
     {tab==="screen2"&&<div style={{maxWidth:600}}>
       <div style={{background:C.primaryLight,borderRadius:16,padding:20,border:`1.5px solid ${C.primary}22`,marginBottom:16}}>
-        <h3 data-tour="param-ecran2" style={{fontSize:16,fontWeight:800,margin:"0 0 4px"}}>Personnalisation Écran 2</h3>
+        <h3 data-tour="param-ecran2" style={{fontSize:16,fontWeight:800,margin:"0 0 4px"}}>Personnalisation Écran client</h3>
         <p style={{fontSize:11,color:C.textMuted,margin:0}}>Configurez l'apparence de l'écran client (affichage secondaire).</p></div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>Couleur de fond</label>
@@ -1777,7 +1785,7 @@ function SettingsScreen(){
           {settings.screen2Logo&&<img src={settings.screen2Logo} alt="logo" style={{maxHeight:40,maxWidth:120,objectFit:"contain"}}/>}
           <div style={{fontSize:20,fontWeight:800,color:settings.screen2AccentColor||C.primary}}>{settings.screen2WelcomeMsg||"Bienvenue"}</div>
           <div style={{fontSize:10,color:"rgba(255,255,255,0.5)"}}>Aperçu de l'écran client</div></div></div>
-      <Btn onClick={()=>{saveSettingsNotify(settings,"Paramètres Écran 2");addAudit("CONFIG","Paramètres Écran 2 mis à jour");}} style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> Enregistrer</Btn>
+      <Btn onClick={()=>{saveSettingsNotify(settings,"Paramètres Écran client");addAudit("CONFIG","Paramètres Écran client mis à jour");}} style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> Enregistrer</Btn>
 
       <div style={{background:C.surface,borderRadius:16,padding:20,border:`1.5px solid ${C.border}`,marginTop:20}}>
         <h3 style={{fontSize:14,fontWeight:800,margin:"0 0 4px"}}>Configuration Sunmi T2 / D2</h3>

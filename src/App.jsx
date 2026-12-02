@@ -36,9 +36,33 @@ function ManualPaymentModal(){
         <p style={{color:C.textLight,fontSize:14,lineHeight:1.5}}>{req.message||'Effectuez le paiement sur le TPE puis confirmez'}</p>
       </div>
       <div style={{display:'flex',gap:12}}>
-        <button onClick={cancel} style={{flex:1,padding:'14px 20px',borderRadius:12,border:`1px solid ${C.border}`,background:'#fff',color:C.textLight,fontWeight:600,fontSize:15,cursor:'pointer'}}>Annuler</button>
-        <button onClick={confirm} style={{flex:2,padding:'14px 20px',borderRadius:12,border:'none',background:C.primary,color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer',boxShadow:`0 4px 12px ${C.primary}40`}}>Confirmer le paiement</button>
+        <button onClick={cancel} style={{flex:1,padding:'14px 20px',borderRadius:12,border:`1px solid ${C.border}`,background:'#fff',color:C.textLight,fontWeight:600,fontSize:15,cursor:'pointer'}}>{req.raison?'Non passé':'Annuler'}</button>
+        <button onClick={confirm} style={{flex:2,padding:'14px 20px',borderRadius:12,border:'none',background:C.primary,color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer',boxShadow:`0 4px 12px ${C.primary}40`}}>{req.raison?(req.type==='Remboursement'?'Remboursé sur le TPE':'Accepté sur le TPE'):'Confirmer le paiement'}</button>
       </div>
+    </div>
+  </div>);
+}
+
+/* ══════════ TPE sans réponse : qu'affiche le TPE ? ══════════ */
+// Remplace la confirmation du navigateur « OK / Annuler » (peu claire, CAISSE-25). Voir questionTpe (context.jsx).
+export function TpeQuestionModal(){
+  const[req,setReq]=useState(null);
+  useEffect(()=>{
+    const handler=(e)=>{if(e.detail){e.detail.pris=true;setReq(e.detail);}};
+    window.addEventListener('caissepro:tpe-question',handler);
+    return()=>window.removeEventListener('caissepro:tpe-question',handler);
+  },[]);
+  if(!req)return null;
+  const repondre=(v)=>{req.resolve(v);setReq(null);};
+  return(<div data-testid="tpe-question" style={{position:'fixed',inset:0,zIndex:99999,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+    <div style={{background:'#fff',borderRadius:20,padding:26,maxWidth:440,width:'92%',boxShadow:'0 24px 48px rgba(0,0,0,0.2)'}}>
+      <h3 style={{fontSize:18,fontWeight:800,color:C.text,margin:'0 0 4px',textAlign:'center'}}>{req.titre}</h3>
+      <div style={{fontSize:30,fontWeight:800,color:C.primary,textAlign:'center',marginBottom:8}}>{(req.montant||0).toFixed(2)} €</div>
+      <p style={{color:C.textLight,fontSize:14,lineHeight:1.5,textAlign:'center',margin:'0 0 16px'}}>Regardez l'écran et le ticket du TPE. Qu'est-ce qu'il affiche ?</p>
+      <button data-testid="tpe-accepte" onClick={()=>repondre(true)} style={{width:'100%',padding:'14px 16px',borderRadius:12,border:'none',background:C.primary,color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer',marginBottom:10,textAlign:'left'}}>
+        ✓ Paiement accepté<div style={{fontSize:12,fontWeight:500,opacity:.9}}>Le ticket client du TPE est imprimé → la vente est enregistrée</div></button>
+      <button data-testid="tpe-non-passe" onClick={()=>repondre(false)} style={{width:'100%',padding:'14px 16px',borderRadius:12,border:`1.5px solid ${C.border}`,background:'#fff',color:C.text,fontWeight:700,fontSize:15,cursor:'pointer',textAlign:'left'}}>
+        ✗ Paiement non passé<div style={{fontSize:12,fontWeight:500,color:C.textMuted}}>Refusé, annulé ou rien à l'écran → la vente est abandonnée, le panier reste</div></button>
     </div>
   </div>);
 }
@@ -69,7 +93,7 @@ export function TpeWaitModal(){
 
 /* ══════════ APP ══════════ */
 export default function App(){
-  return(<ErrorBoundary><AppProvider><GuideProvider><AppContent/></GuideProvider><ToastContainer/><TpeWaitModal/><ManualPaymentModal/>
+  return(<ErrorBoundary><AppProvider><GuideProvider><AppContent/></GuideProvider><ToastContainer/><TpeWaitModal/><ManualPaymentModal/><TpeQuestionModal/>
     <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900&display=swap');
       *{margin:0;padding:0;box-sizing:border-box}
       :root{--cart-w:380px;--nav-w:72px;--bottomnav-h:0px;--tap:44px;--pad:20px;--pad-sm:14px;--gap:14px;--gap-sm:10px;--radius:14px;--radius-sm:10px;--card-min:155px;--prod-cols:5;--font-base:13px;--topbar-pad:12px 20px;--cart-pad:16px 20px 12px;--cart-item-pad:12px;--total-pad:16px;--btn-h:52px;--btn-font:14px}

@@ -64,6 +64,16 @@ let TVA_RATES = [...DEFAULT_TVA_RATES];
 const CACHES_LIBERABLES=["caissepro_pricehistory","caissepro_stockmoves","caissepro_audit","caissepro_jet",
   "caissepro_footfall","caissepro_clock","caissepro_retouches","caissepro_tenues","caissepro_cashmoves","caissepro_tickets"];
 
+// TPE sans réponse : le caissier dit ce qu'affiche le TPE. Fenêtre de l'application (App.jsx
+// TpeQuestionModal) ; sans elle (tests, écran isolé), repli sur la confirmation du navigateur.
+export function questionTpe(titre,montant){
+  return new Promise(resolve=>{
+    const detail={titre,montant,resolve,pris:false};
+    window.dispatchEvent(new CustomEvent('caissepro:tpe-question',{detail}));
+    if(!detail.pris)resolve(window.confirm(`${titre} (${montant.toFixed(2)} €).\n\nOK = le TPE a ACCEPTÉ le paiement (ticket client imprimé) → la vente est enregistrée.\nAnnuler = paiement non passé → la vente est abandonnée.`));
+  });
+}
+
 function AppProvider({children}){
   const[currentUser,setCurrentUserRaw]=useState(()=>{try{const s=sessionStorage.getItem("caissepro_user");return s?JSON.parse(s):null;}catch(e){return null;}});
   const setCurrentUser=useCallback((u)=>{setCurrentUserRaw(u);try{if(u)sessionStorage.setItem("caissepro_user",JSON.stringify(u));else sessionStorage.removeItem("caissepro_user");}catch(e){}},[]);
@@ -191,9 +201,14 @@ function AppProvider({children}){
     const unsub=hardwareManager.on((event,data)=>{
       if(event==='printer-status'&&data.connected){setPrinterConnected(true);setPrinterType(hwId);}
       if(event==='payment-status')console.log('[HAL] Payment status:',data);
+      if(event==='tpe-etat')setTpeEtat({...data});
     });
     return unsub;
   },[hwId]);
+  // TPE en IP : verifie toutes les minutes qu'il repond (voyant « TPE injoignable » sur l'ecran de vente)
+  const[tpeEtat,setTpeEtat]=useState(()=>hardwareManager.tpeEtat);
+  useEffect(()=>{if(hardwareManager.demarrerSurveillanceTpe)hardwareManager.demarrerSurveillanceTpe();},[]);
+  const verifierTpe=useCallback(()=>hardwareManager.verifierTpe?.(),[]);
   // Barcode scanner auto-start (moved after findByEAN/addToCart declarations)
   // SEC-04: Removed hardcoded PIN hash and default users. Offline login uses only cached credentials from last successful online session.
   const[users,setUsersRaw]=useState(()=>{try{const s=localStorage.getItem("caissepro_users");return s?JSON.parse(s):[];}catch(e){return[];}});
@@ -985,7 +1000,7 @@ function AppProvider({children}){
           try{result=await Promise.race([charge,parCaissier,new Promise(r=>{minuterie=setTimeout(()=>r({_timeout:true}),180000);})]);}
           finally{clearTimeout(minuterie);window.dispatchEvent(new CustomEvent('caissepro:tpe-wait',{detail:null}));}
           if(result&&result._timeout){
-            const accepte=window.confirm(`${result._caissier?"Le TPE ne répond pas":"Le TPE ne répond plus depuis 3 minutes"} (${p.amount.toFixed(2)} €).\n\nOK = le TPE a ACCEPTÉ le paiement (ticket client imprimé) → la vente est enregistrée.\nAnnuler = paiement non passé → la vente est abandonnée.`);
+            const accepte=await questionTpe(result._caissier?"Le TPE ne répond pas":"Le TPE ne répond plus depuis 3 minutes",p.amount);
             addAudit("TPE_TIMEOUT",`${result._caissier?"TPE sans réponse (signalé par le caissier)":"Délai TPE dépassé"} ${p.amount.toFixed(2)}€ (${ref}) — caissier : ${accepte?"accepté":"non passé"}`,ref);
             if(!accepte)charge.then(late=>{if(late&&late.success){
               addAudit("TPE_LATE_SUCCESS",`Paiement CB ${p.amount.toFixed(2)}€ accepté APRÈS abandon de la vente (${ref}) — à rembourser`,ref);
@@ -2319,7 +2334,7 @@ function AppProvider({children}){
     defectiveStock,loadDefectiveStock,receiveDefectiveStock,adjustDefectiveStock,
     printerConnected,printerType,thermalPrint,printReceiptOnly,connectPrinter,disconnectPrinter,isSunmi,isAndroid,
     hwId,hwProfile,switchHardware,hardwareProfiles:hardwareManager.profiles,
-    paymentId,paymentConfig,switchPayment,updatePaymentConfig,chargePayment,refundPayment,
+    paymentId,paymentConfig,switchPayment,updatePaymentConfig,chargePayment,refundPayment,tpeEtat,verifierTpe,
     paymentProfiles:hardwareManager.paymentProfiles,
     users,setUsers,tvaRates,setTvaRates,addPendingSync,pendingSync,clearPendingSync,retrySync,
     trainingMode,setTrainingMode,trainingInfo,

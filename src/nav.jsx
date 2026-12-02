@@ -148,11 +148,11 @@ function CashierNav({active,onNav}){
           background:C.danger,color:"#fff",fontSize:8,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"}}>{stockAlerts.length}</span>}
       </button>))}</div>
     <div style={{borderTop:"1px solid rgba(255,255,255,0.06)",paddingTop:8,width:"100%",display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
-      <button onClick={openCustomerDisplay} title="Ecran client" style={{width:"calc(100% - 16px)",height:34,borderRadius:8,border:"none",cursor:"pointer",
+      <button onClick={openCustomerDisplay} title="Écran client" style={{width:"calc(100% - 16px)",height:34,borderRadius:8,border:"none",cursor:"pointer",
         display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,
         background:"rgba(56,189,248,0.08)",color:"#38BDF8",fontFamily:"inherit",transition:"all 0.15s",fontSize:8,fontWeight:500}}
         onMouseEnter={e=>e.currentTarget.style.background="rgba(56,189,248,0.15)"} onMouseLeave={e=>e.currentTarget.style.background="rgba(56,189,248,0.08)"}>
-        <LayoutDashboard size={13}/><span>Ecran 2</span></button>
+        <LayoutDashboard size={13}/><span>Écran client</span></button>
       <button data-tour="caisse-sortir" onClick={logout} title="Deconnexion" style={{width:"calc(100% - 16px)",height:40,borderRadius:8,border:"none",cursor:"pointer",
         display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,
         background:"rgba(248,113,113,0.08)",color:"#F87171",fontFamily:"inherit",transition:"all 0.15s"}}

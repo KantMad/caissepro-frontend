@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { codePromoConnu } from "../lib/promos.js";
-import { ShoppingCart, Search, Trash2, Percent, CreditCard, Banknote, Gift, Plus, Minus, Wallet, Package, RotateCcw, Users, FileText, CheckCircle2, AlertTriangle, WifiOff, Pause, Play, Printer, Star, Zap, ScanLine, Split, Mail, XOctagon, Edit, Landmark } from "lucide-react";
+import { Keyboard, StickyNote, ShoppingCart, Search, Trash2, Percent, CreditCard, Banknote, Gift, Plus, Minus, Wallet, Package, RotateCcw, Users, FileText, CheckCircle2, AlertTriangle, WifiOff, Pause, Play, Printer, Star, Zap, ScanLine, Split, Mail, XOctagon, Edit, Landmark } from "lucide-react";
 import printer from "../printer.js";
 import * as API from "../api.js";
 import { CO, C, CAT_COLORS } from "../constants.jsx";
@@ -24,7 +24,8 @@ function SalesScreen(){
     gDiscPct,gDiscAmt,setCartGD,promoCode,setPromoCode,calcPromoDiscount,isOnline,findByEAN,offlineMode,
     parked,parkCart,restoreCart,removeParked,customers,addCustomer,selCust,setSelCust,perm,notify,
     stockAlerts,activePromos,avoirPayment,selectedAvoir,setSelectedAvoir,getLoyaltyTier,tickets,saleNote,setSaleNote,favorites,toggleFavorite,getLastPriceForCustomer,settings,
-    printerConnected,thermalPrint,pendingSync,clearPendingSync,users,vendeurs,currentUser,currentStore,avoirs,consumeAvoir,checkGiftCard,setScanOverride,clearScanOverride,isAvoirExpired,addAudit,addJET,trainingMode,cartTotals,retoucheBons,addRetoucheBon,cashReg,closures,allCategories,getVariantPhotos,pesee,setPesee,addPeseeAuPanier}=useApp();
+    printerConnected,thermalPrint,pendingSync,clearPendingSync,users,vendeurs,currentUser,currentStore,avoirs,consumeAvoir,checkGiftCard,setScanOverride,clearScanOverride,isAvoirExpired,addAudit,addJET,trainingMode,cartTotals,retoucheBons,addRetoucheBon,cashReg,closures,allCategories,getVariantPhotos,pesee,setPesee,addPeseeAuPanier,tvaRates,tpeEtat,verifierTpe}=useApp();
+  const[testTpe,setTestTpe]=useState(false);
   // Scan a l'appareil photo (telephone sur un marche) : seulement sur ecran tactile, si le navigateur sait lire
   const[scanCamera,setScanCamera]=useState(false);
   const scanCameraPossible=useMemo(()=>cameraScanDisponible()&&(vp.isMobile||(typeof window!=="undefined"&&window.matchMedia?.("(pointer: coarse)")?.matches)),[vp.isMobile]);
@@ -50,6 +51,10 @@ function SalesScreen(){
   useEffect(()=>{if(cart.length===0)setMobileCartOpen(false);},[cart.length]);
   const[codeInput,setCodeInput]=useState("");
   const[confirmVoid,setConfirmVoid]=useState(false);const[voidReason,setVoidReason]=useState("");
+  // Note sur la vente (imprimée sur le ticket) et article divers à prix libre (CAISSE-25)
+  const[noteModal,setNoteModal]=useState(false);const[noteTxt,setNoteTxt]=useState("");
+  const[diversModal,setDiversModal]=useState(false);const[diversNom,setDiversNom]=useState("");const[diversPrix,setDiversPrix]=useState("");const[diversTva,setDiversTva]=useState("");
+  const clavierPhysique=useMemo(()=>typeof window!=="undefined"&&!!window.matchMedia?.("(pointer: fine)")?.matches,[]);
   const[showShortcuts,setShowShortcuts]=useState(false);const[confirmClear,setConfirmClear]=useState(false);
   // Garde post-clôture: vérifier si une clôture journalière existe pour aujourd'hui
   // Journée clôturée = un Z journalier dont la PÉRIODE est aujourd'hui (jour local).
@@ -447,18 +452,29 @@ function SalesScreen(){
           <Btn variant="outline" data-tour="vente-remise-globale" onClick={()=>{setGm(true);setGPct(gDiscPct?String(gDiscPct):"");setGEur(gDiscAmt?String(gDiscAmt):"");}}
             style={{flex:1,height:36,fontSize:12,padding:"0 8px",borderRadius:8,borderColor:(gDiscPct||gDiscAmt)?C.accent:undefined,color:(gDiscPct||gDiscAmt)?C.accent:undefined}}><Percent size={14}/>
             {gDiscPct||gDiscAmt?`Remise ${[gDiscPct?`-${gDiscPct}%`:null,gDiscAmt?`-${Number(gDiscAmt).toFixed(2)}€`:null].filter(Boolean).join(" ")}`:"Remise globale"}</Btn>
+          <Btn variant="outline" data-testid="bouton-note" data-tour="vente-note" onClick={()=>{setNoteTxt(saleNote||"");setNoteModal(true);}} title={saleNote?`Note : ${saleNote}`:"Ajouter une note au ticket"}
+            style={{height:36,fontSize:12,padding:"0 10px",borderRadius:8,gap:4,borderColor:saleNote?C.primary:undefined,color:saleNote?C.primary:undefined}}><StickyNote size={14}/> {saleNote?"Note ✓":"Note"}</Btn>
+          <Btn variant="outline" data-testid="bouton-divers" data-tour="vente-divers" onClick={()=>{setDiversNom("");setDiversPrix("");setDiversTva(String(estEpicerie(settings)?0.055:0.2));setDiversModal(true);}} title="Article hors catalogue, prix libre"
+            style={{height:36,fontSize:12,padding:"0 10px",borderRadius:8,gap:4}}><Plus size={14}/> Divers</Btn>
           </div>
 
+        {/* TPE en IP qui ne répond plus (vérifié chaque minute) : prévenir AVANT d'encaisser */}
+        {tpeEtat?.suivi&&tpeEtat.joignable===false&&<button data-testid="tpe-injoignable" disabled={testTpe} onClick={async()=>{setTestTpe(true);try{const ok=await verifierTpe();notify(ok?"Le TPE répond de nouveau":"Le TPE ne répond toujours pas : vérifiez qu'il est allumé et connecté au wifi","info");}finally{setTestTpe(false);}}}
+          style={{width:"100%",display:"flex",alignItems:"center",gap:6,padding:"6px 10px",marginBottom:5,borderRadius:8,border:`1px solid ${C.danger}44`,background:C.dangerLight,color:C.danger,fontSize:11.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+          <WifiOff size={14}/><span style={{flex:1}}>TPE injoignable{tpeEtat.depuis?` depuis ${new Date(tpeEtat.depuis).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:""} — réveillez-le (touche) ou vérifiez son wifi</span>
+          <span style={{textDecoration:"underline",whiteSpace:"nowrap"}}>{testTpe?"Test…":"Retester"}</span></button>}
         {selectedAvoir&&totals.tTTC<=0?
           <Btn onClick={async()=>await quickPay("avoir")} disabled={!cart.length||busy} style={{width:"100%",height:"var(--btn-h,52px)",borderRadius:"var(--radius,14px)",background:C.fiscal,fontSize:"var(--btn-font,14px)",gap:6,boxShadow:`0 4px 16px ${C.fiscal}30`,marginBottom:5,letterSpacing:"-0.3px"}}>
             {busy?<span className="spin-loader"/>:<><CheckCircle2 size={16}/> Valider (avoir) — 0.00€</>}</Btn>
         :<Btn data-tour="vente-reglement" onClick={()=>setPayMethodModal(true)} disabled={!cart.length||busy} style={{width:"100%",height:"var(--btn-h,52px)",borderRadius:"var(--radius,14px)",background:C.primary,fontSize:"var(--btn-font,14px)",gap:6,boxShadow:`0 4px 16px ${C.primary}30`,marginBottom:5,letterSpacing:"-0.3px"}}>
           {busy?<span className="spin-loader"/>:<><Wallet size={16}/> Règlement — {totals.tTTC.toFixed(2)}€</>}</Btn>}
-        <Btn variant="outline" data-testid="bouton-cb-deja" data-tour="vente-cb-deja" onClick={ouvrirCbDeja} disabled={!cart.length||busy}
+        {/* Réservé responsable/admin : masqué pour les vendeurs (avant : affiché puis refusé) */}
+        {perm().canVoid&&<Btn variant="outline" data-testid="bouton-cb-deja" data-tour="vente-cb-deja" onClick={ouvrirCbDeja} disabled={!cart.length||busy}
           style={{width:"100%",height:36,fontSize:12,borderRadius:8,gap:6,marginBottom:4,borderColor:"#D97706",color:"#92400E",background:"#FEF3C7"}}>
-          <CreditCard size={14}/> CB déjà passée sur le TPE</Btn>
+          <CreditCard size={14}/> CB déjà passée sur le TPE</Btn>}
         <div style={{display:"flex",gap:4}}>
           {!estEpicerie(settings)&&<Btn variant="outline" data-tour="vente-retouche" onClick={()=>setRetoucheModal(true)} style={{flex:1,height:36,fontSize:12,borderRadius:8,gap:4}}><Edit size={14}/> Retouche</Btn>}
+          {clavierPhysique&&<Btn variant="outline" data-testid="bouton-raccourcis" onClick={()=>setShowShortcuts(true)} title="Raccourcis clavier (Maj + ?)" style={{height:36,fontSize:12,borderRadius:8,padding:"0 10px"}}><Keyboard size={14}/></Btn>}
           <Btn variant="outline" data-tour="vente-vider" onClick={()=>{if(!cart.length)return;if(!perm().canVoid){notify("Vider le panier : réservé au gérant (ou supprimez les lignes une à une)","error");return;}setConfirmClear(true);}} style={{flex:1,borderColor:`${C.danger}20`,color:C.danger,height:36,fontSize:12,borderRadius:8}}><RotateCcw size={9}/> Vider</Btn>
         </div>
       </div>
@@ -693,6 +709,36 @@ function SalesScreen(){
       <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
         <Btn variant="outline" onClick={()=>{setConfirmVoid(false);setVoidReason("");}}>Annuler</Btn>
         <Btn variant="danger" disabled={!voidReason} onClick={()=>{voidSale(voidReason);setConfirmVoid(false);setVoidReason("");}}>Confirmer l'annulation</Btn></div>
+    </Modal>
+
+    {/* Note sur la vente : imprimée sur le ticket et gardée avec la vente */}
+    <Modal open={noteModal} onClose={()=>setNoteModal(false)} title="Note sur la vente" sub="Imprimée sur le ticket du client">
+      <Input data-testid="saisie-note" data-tour="saisie-note-zone" autoFocus value={noteTxt} maxLength={200} onChange={e=>setNoteTxt(e.target.value)} placeholder="Ex. : à récupérer samedi, cadeau pour Léa…" style={{marginBottom:12}}/>
+      <div style={{display:"flex",gap:8}}>
+        {saleNote&&<Btn variant="outline" onClick={()=>{setSaleNote("");setNoteModal(false);}} style={{flex:1,color:C.danger}}>Retirer la note</Btn>}
+        <Btn data-testid="valider-note" onClick={()=>{setSaleNote(noteTxt.trim());setNoteModal(false);if(noteTxt.trim())notify("Note ajoutée à la vente","success");}} style={{flex:2}}>Enregistrer la note</Btn>
+      </div>
+    </Modal>
+
+    {/* Article divers : article hors catalogue à prix libre (ligne « DIVERS » du ticket, sans stock) */}
+    <Modal open={diversModal} onClose={()=>setDiversModal(false)} title="Article divers" sub="Article hors catalogue, à prix libre">
+      <div style={{fontSize:11,fontWeight:600,color:C.textMuted,marginBottom:4}}>Libellé (imprimé sur le ticket)</div>
+      <Input data-testid="divers-nom" data-tour="divers-zone" autoFocus value={diversNom} maxLength={60} onChange={e=>setDiversNom(e.target.value)} placeholder="Article divers" style={{marginBottom:10}}/>
+      <div style={{fontSize:11,fontWeight:600,color:C.textMuted,marginBottom:4}}>Prix {(settings.pricingMode||"TTC")==="TTC"?"TTC":"HT"} (€)</div>
+      <Input data-testid="divers-prix" type="number" inputMode="decimal" step="0.01" min="0" value={diversPrix} onChange={e=>setDiversPrix(e.target.value)} placeholder="0,00" style={{marginBottom:10}}/>
+      <div style={{fontSize:11,fontWeight:600,color:C.textMuted,marginBottom:4}}>Taux de TVA</div>
+      <select data-testid="divers-tva" value={diversTva} onChange={e=>setDiversTva(e.target.value)} style={{width:"100%",height:40,borderRadius:10,border:`1.5px solid ${C.border}`,padding:"0 10px",fontFamily:"inherit",fontSize:13,marginBottom:12,background:C.surface,color:C.text}}>
+        {(tvaRates?.length?tvaRates:[{label:"Normal 20%",rate:0.2},{label:"Réduit 5,5%",rate:0.055}]).map(t=>(<option key={t.rate} value={String(t.rate)}>{t.label}</option>))}
+        {!(tvaRates||[]).some(t=>Number(t.rate)===0)&&<option value="0">Exonéré 0%</option>}
+      </select>
+      <Btn data-testid="valider-divers" disabled={!(parseFloat(String(diversPrix).replace(",","."))>0)} onClick={()=>{
+        const prix=round2(parseFloat(String(diversPrix).replace(",","."))||0);if(!(prix>0))return;
+        const tva=Number(diversTva)||0;const nom=diversNom.trim()||"Article divers";
+        // Même convention que les retouches : le prix saisi est dans le mode de prix du magasin
+        addCustomItem(nom,prix,tva);
+        addAudit("ARTICLE_DIVERS",`Article divers ajouté au panier : ${nom} — ${prix.toFixed(2)}€ ${(settings.pricingMode||"TTC")} (TVA ${(tva*100).toLocaleString("fr-FR")}%)`);
+        setDiversModal(false);notify(`« ${nom} » ajouté au panier (${prix.toFixed(2)}€)`,"success");
+      }} style={{width:"100%"}}><Plus size={14}/> Ajouter au panier</Btn>
     </Modal>
 
     {/* Keyboard shortcuts help */}

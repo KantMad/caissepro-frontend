@@ -73,7 +73,7 @@ describe("CB déjà encaissée sur le TPE", () => {
     expect(hardwareManager.refund).not.toHaveBeenCalled();
   });
 
-  it("écran : bouton dédié sur l'écran de vente ; caissier prévenu qu'il faut un responsable", async () => {
+  it("écran : bouton dédié sur l'écran de vente, masqué pour le caissier", async () => {
     API.sales.checkout.mockResolvedValue({ seq: 2, hash: "h", grandTotal: "120", ticket_number: "TK-10", totalHT: 100, totalTVA: 20, totalTTC: 120, items: [], payments: [] });
     sessionStorage.setItem("caissepro_user", JSON.stringify({ id: "u1", name: "Fred", role: "manager" }));
     const r = render(<AppProvider><Harness /><SalesScreen /></AppProvider>);
@@ -92,7 +92,7 @@ describe("CB déjà encaissée sur le TPE", () => {
     cleanup(); sessionStorage.setItem("caissepro_user", JSON.stringify({ id: "u2", name: "Léa", role: "cashier" }));
     const r2 = render(<AppProvider><Harness /><SalesScreen /></AppProvider>);
     act(() => { ctx.addToCart(prod, variant); });
-    fireEvent.click(r2.getByTestId("bouton-cb-deja"));            // visible, mais refusé avec explication
+    expect(r2.queryByTestId("bouton-cb-deja")).toBeNull();        // vendeur : bouton masqué (CAISSE-25)
     expect(r2.queryByTestId("valider-cb-deja")).toBeNull();
   });
 });

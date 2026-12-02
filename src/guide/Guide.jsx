@@ -72,15 +72,20 @@ function Visite({ actif, setActif }) {
   const [taille, setTaille] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
 
   const fermer = useCallback(() => setActif(null), [setActif]);
+  // Fin du tutoriel : la notification part APRÈS la mise à jour (pas dans la fonction de mise à jour
+  // d'état : React refusait « mise à jour d'un composant pendant le rendu d'un autre »).
+  const actifRef = useRef(actif);
+  actifRef.current = actif;
   const aller = useCallback((n) => {
-    setActif(a => {
-      if (!a) return a;
-      if (n >= a.tuto.etapes.length) {
-        try { notify?.(`Tutoriel « ${a.tuto.titre} » terminé`, "success"); } catch (e) { /* notification facultative */ }
-        return null;
-      }
-      return { ...a, idx: Math.max(0, n) };
-    });
+    const a = actifRef.current;
+    if (!a) return;
+    if (n >= a.tuto.etapes.length) {
+      actifRef.current = null; // évite une 2e notification si l'étape est validée deux fois
+      setActif(null);
+      try { notify?.(`Tutoriel « ${a.tuto.titre} » terminé`, "success"); } catch (e) { /* notification facultative */ }
+      return;
+    }
+    setActif(x => (x && x.tuto.id === a.tuto.id ? { ...x, idx: Math.max(0, n) } : x));
   }, [setActif, notify]);
   const suivant = useCallback(() => aller(idx + 1), [aller, idx]);
 

@@ -2102,10 +2102,17 @@ function _getPayBridge() {
 }
 
 /** Shared manual fallback — dispatches UI event for cashier confirmation */
-function _manualPayment(amount, type = 'Encaissement', provider = '') {
-  const msg = provider
-    ? `${type}: ${amount.toFixed(2)} EUR sur ${provider} — confirmez une fois effectue`
-    : `${type}: ${amount.toFixed(2)} EUR sur le TPE — confirmez une fois effectue`;
+// raison : 'injoignable' (la caisse n'a pas pu joindre le TPE : rien n'a ete envoye), 'erreur'
+// (la liaison a coupe pendant le paiement : regarder le TPE), 'non_configure', ou vide (TPE independant).
+function _manualPayment(amount, type = 'Encaissement', provider = '', raison = '') {
+  const rembourse = type === 'Remboursement';
+  const msg = raison === 'injoignable'
+    ? `La caisse n'arrive pas à joindre le TPE (wifi coupé ou TPE en veille). Rien n'a été envoyé au TPE. Saisissez ${amount.toFixed(2)} € directement sur le TPE, puis confirmez ici quand il ${rembourse ? 'a remboursé' : 'a accepté la carte'}.`
+    : raison === 'erreur'
+      ? `La liaison avec le TPE a coupé pendant ${rembourse ? 'le remboursement' : 'le paiement'}. Regardez l'écran et le ticket du TPE : s'il affiche « accepté », confirmez. Sinon, annulez puis réessayez.`
+      : provider
+        ? `${type}: ${amount.toFixed(2)} EUR sur ${provider} — confirmez une fois effectue`
+        : `${type}: ${amount.toFixed(2)} EUR sur le TPE — confirmez une fois effectue`;
   return new Promise((resolve) => {
     // Safety timeout: if no UI responds within 3 minutes, cancel the payment
     const timeout = setTimeout(() => {
@@ -2113,7 +2120,7 @@ function _manualPayment(amount, type = 'Encaissement', provider = '') {
     }, 180000);
     const wrappedResolve = (result) => { clearTimeout(timeout); resolve(result); };
     window.dispatchEvent(new CustomEvent('caissepro:payment-manual', {
-      detail: { amount, type, message: msg, provider, resolve: wrappedResolve }
+      detail: { amount, type, message: msg, provider, raison, resolve: wrappedResolve }
     }));
   });
 }
@@ -2403,13 +2410,37 @@ class ConcertPaymentAdapter {
     }
   }
 
+  // Le TPE repond-il ? Plusieurs essais espaces : un TPE en wifi qui sort de veille ou dont le
+  // wifi vient de decrocher met quelques secondes a revenir (MCS 02/12/2026 : « le TPE se
+  // deconnecte souvent »). Un ping n'envoie AUCUN montant : on peut le repeter sans risque.
+  async joindre(essais = 3, pause = 1500) {
+    const bridge = this._getBridge();
+    const host = this.config.tpeHost;
+    const port = parseInt(this.config.tpePort) || 8888;
+    if (!bridge || !host) return false;
+    for (let i = 0; i < essais; i++) {
+      try {
+        const r = await bridge.ping({ host, port });
+        if (r && r.success === true) { this.connected = true; return true; }
+      } catch (e) { /* essai suivant */ }
+      if (i < essais - 1) await new Promise(res => setTimeout(res, pause));
+    }
+    this.connected = false;
+    return false;
+  }
+
   async charge(amount, options = {}) {
     const bridge = this._getBridge();
     const host = this.config.tpeHost;
     const port = parseInt(this.config.tpePort) || 8888;
 
     if (!bridge || !host) {
-      return _manualPayment(amount, 'Encaissement', 'TPE Concert (non configure)');
+      return _manualPayment(amount, 'Encaissement', 'TPE Concert (non configure)', 'non_configure');
+    }
+
+    // TPE injoignable apres plusieurs essais : rien n'a ete envoye au TPE -> saisie manuelle claire
+    if (!(await this.joindre())) {
+      return _manualPayment(amount, 'Encaissement', 'TPE Concert', 'injoignable');
     }
 
     try {
@@ -2445,7 +2476,7 @@ class ConcertPaymentAdapter {
       }
     } catch (e) {
       console.error('[Concert] Sale error:', e.message || e);
-      return _manualPayment(amount, 'Encaissement', 'TPE Concert (erreur connexion)');
+      return _manualPayment(amount, 'Encaissement', 'TPE Concert', 'erreur');
     }
   }
 
@@ -2456,6 +2487,9 @@ class ConcertPaymentAdapter {
 
     if (!bridge || !host) {
       return _manualPayment(amount, 'Remboursement', 'TPE Concert');
+    }
+    if (!(await this.joindre())) {
+      return _manualPayment(amount, 'Remboursement', 'TPE Concert', 'injoignable');
     }
 
     try {
@@ -2474,7 +2508,7 @@ class ConcertPaymentAdapter {
         return { success: false, status: result.status || 'error', error: result.error || result.errorLabel || 'Remboursement refuse' };
       }
     } catch (e) {
-      return _manualPayment(amount, 'Remboursement', 'TPE Concert');
+      return _manualPayment(amount, 'Remboursement', 'TPE Concert', 'erreur');
     }
   }
 
@@ -2705,6 +2739,36 @@ class HardwareManager {
   get scanner() { return this._scanner; }
 
   on(fn) { this._listeners.add(fn); return () => this._listeners.delete(fn); }
+
+  // ── Surveillance du TPE en IP (Concert) : un ping par minute, hors paiement en cours ──
+  // Garde le wifi du TPE actif, et previent le caissier AVANT l'encaissement si le TPE ne repond
+  // plus. Les coupures du jour sont gardees en memoire (diagnostic Parametres > Terminal paiement).
+  get tpeEtat() { return this._tpeEtat || { suivi: false, joignable: null, depuis: null, coupures: [] }; }
+  _majTpeEtat(joignable) {
+    const avant = this.tpeEtat;
+    const maintenant = Date.now();
+    const coupures = avant.coupures.filter(c => maintenant - c.debut < 24 * 3600 * 1000);
+    if (avant.joignable !== false && joignable === false) coupures.push({ debut: maintenant, fin: null });
+    if (avant.joignable === false && joignable === true && coupures.length && !coupures[coupures.length - 1].fin) coupures[coupures.length - 1].fin = maintenant;
+    const change = avant.joignable !== joignable;
+    this._tpeEtat = { suivi: true, joignable, depuis: change ? maintenant : avant.depuis, dernierTest: maintenant, coupures };
+    this._emit('tpe-etat', this._tpeEtat);
+  }
+  async verifierTpe() {
+    if (this._paymentId !== 'concert' || !this._payment?.joindre || !this._paymentConfig?.tpeHost || !this._payment._getBridge?.()) {
+      if (this._tpeEtat?.suivi) { this._tpeEtat = null; this._emit('tpe-etat', this.tpeEtat); }
+      return null;
+    }
+    if (this._paiementEnCours) return this.tpeEtat.joignable;
+    const ok = await this._payment.joindre(2, 1500);
+    if (!this._paiementEnCours) this._majTpeEtat(ok);
+    return ok;
+  }
+  demarrerSurveillanceTpe(intervalle = 60000) {
+    if (this._minuterieTpe) clearInterval(this._minuterieTpe);
+    this._minuterieTpe = setInterval(() => { this.verifierTpe().catch(() => {}); }, intervalle);
+    setTimeout(() => { this.verifierTpe().catch(() => {}); }, 3000);
+  }
   _emit(event, data) { this._listeners.forEach(fn => fn(event, data)); }
 
   // Initialize with auto-detect or saved preference
@@ -2755,13 +2819,15 @@ class HardwareManager {
     localStorage.setItem('caissepro_payment_type', id);
     localStorage.setItem('caissepro_payment_config', JSON.stringify(config));
     this._initPaymentAdapter();
+    this._tpeEtat = null;
     this._emit('payment-changed', { id, profile: PAYMENT_PROFILES[id] });
+    this.verifierTpe().catch(() => {});
   }
 
   updatePaymentConfig(config) {
     this._paymentConfig = { ...this._paymentConfig, ...config };
     localStorage.setItem('caissepro_payment_config', JSON.stringify(this._paymentConfig));
-    this._initPaymentAdapter();
+    this._initPaymentAdapter();   // verification du TPE au clic sur « Sauvegarder » (pas a chaque touche)
   }
 
   _initAdapters() {
@@ -2811,10 +2877,15 @@ class HardwareManager {
   // Charge via payment terminal (auto-connect if needed)
   async charge(amount, options = {}) {
     if (!this._payment) return { success: false, error: 'Aucun terminal configure' };
-    if (!this._payment.connected) {
+    if (!this._payment.connected && !this._payment.joindre) {
       try { await this._payment.connect(); } catch (e) { console.warn('[HAL] Payment connect on charge:', e); }
     }
-    return await this._payment.charge(amount, options);
+    this._paiementEnCours = true;
+    try {
+      const r = await this._payment.charge(amount, options);
+      if (this._paymentId === 'concert' && this._paymentConfig?.tpeHost) this._majTpeEtat(this._payment.connected === true);
+      return r;
+    } finally { this._paiementEnCours = false; }
   }
 
   // Refund via payment terminal
