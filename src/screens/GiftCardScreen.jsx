@@ -21,12 +21,12 @@ function GiftCardScreen(){
         <h3 style={{fontSize:14,fontWeight:700,marginBottom:10}}><Gift size={16} style={{verticalAlign:"middle"}}/> Créer une carte</h3>
         <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:12}}>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>MONTANT (€)</label>
-            <Input type="number" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="50.00"/></div>
+            <Input data-tour="cadeau-montant" type="number" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="50.00"/></div>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>NOM DU BÉNÉFICIAIRE (optionnel)</label>
             <Input value={custName} onChange={e=>setCustName(e.target.value)} placeholder="Nom…"/></div>
           <div style={{display:"flex",gap:6}}>{[25,50,75,100].map(v=>(<Btn key={v} variant="outline" onClick={()=>setAmount(String(v))} style={{flex:1,fontSize:11}}>{v}€</Btn>))}</div>
           <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted}}>PAYÉE PAR LE CLIENT EN</label>
-            <div style={{display:"flex",gap:6,marginTop:3}}>{[["cash","Espèces"],["card","Carte bancaire"],["other","Autre"]].map(([k,l])=>(
+            <div data-tour="cadeau-paiement" style={{display:"flex",gap:6,marginTop:3}}>{[["cash","Espèces"],["card","Carte bancaire"],["other","Autre"]].map(([k,l])=>(
               <Btn key={k} variant={payMode===k?"primary":"outline"} onClick={()=>setPayMode(k)} style={{flex:1,fontSize:11}}>{l}</Btn>))}</div>
             <div style={{fontSize:9,color:C.textMuted,marginTop:4,lineHeight:1.4}}>
               {payMode==="cash"?"Un apport « Vente carte cadeau » est ajouté au tiroir-caisse : l'espèce attendue au Z reste juste. Hors chiffre d'affaires (TVA due à l'utilisation).":"Hors chiffre d'affaires (TVA due à l'utilisation de la carte)."}</div></div></div>
@@ -42,7 +42,7 @@ function GiftCardScreen(){
             (gc.barcode?ean13SvgHtml(gc.barcode,160,45):"")+
             `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}}
           }}}
-          disabled={!amount} style={{flex:1,height:40,background:C.accent}}><Gift size={14}/> Créer + Étiquette</Btn>
+          data-tour="cadeau-creer" disabled={!amount} style={{flex:1,height:40,background:C.accent}}><Gift size={14}/> Créer + Étiquette</Btn>
         <Btn variant="outline" onClick={async()=>{if(amount){const gc=await createGiftCard(parseFloat(amount),custName,payMode);setAmount("");setCustName("");if(gc&&wallet)setWalletCode(gc.code);}}}
           disabled={!amount} style={{height:40}}><Plus size={14}/> Sans impression</Btn>
         </div>

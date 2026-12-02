@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Archive, HelpCircle, ChevronDown } from "lucide-react";
 import { C } from "../constants.jsx";
+import { RechercheAide } from "../guide/Guide.jsx";
 
 function HelpCashierScreen(){
   const[openIdx,setOpenIdx]=useState(null);
@@ -314,9 +315,12 @@ function HelpCashierScreen(){
       <div style={{width:44,height:44,borderRadius:14,background:C.primary,display:"flex",alignItems:"center",justifyContent:"center"}}>
         <HelpCircle size={22} color="#fff"/></div>
       <div><h2 style={{fontSize:22,fontWeight:800,margin:0}}>Aide Caissier</h2>
-        <p style={{fontSize:12,color:C.textMuted,margin:0}}>Guide complet — cliquez sur une section pour voir les instructions détaillées</p></div></div>
+        <p style={{fontSize:12,color:C.textMuted,margin:0}}>Cherchez « comment faire… » ou suivez un tutoriel guidé — ou ouvrez une section du guide pour voir les instructions détaillées</p></div></div>
+    <RechercheAide sections={sections} onOuvrirSection={(idx)=>{setOpenIdx(idx);
+      setTimeout(()=>{try{document.getElementById(`aide-section-${idx}`)?.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){/* défilement facultatif */}},60);}}/>
+    <div style={{fontSize:11,fontWeight:800,color:C.textMuted,textTransform:"uppercase",letterSpacing:"0.04em",margin:"0 0 8px"}}>Guide complet</div>
     <div style={{display:"flex",flexDirection:"column",gap:8}}>
-      {sections.map((s,idx)=>(<div key={s.title} style={{background:C.surface,borderRadius:16,border:`1.5px solid ${openIdx===idx?C.primary:C.border}`,boxShadow:`0 1px 4px ${C.shadow}`,overflow:"hidden",transition:"all 0.2s"}}>
+      {sections.map((s,idx)=>(<div key={s.title} id={`aide-section-${idx}`} style={{background:C.surface,borderRadius:16,border:`1.5px solid ${openIdx===idx?C.primary:C.border}`,boxShadow:`0 1px 4px ${C.shadow}`,overflow:"hidden",transition:"all 0.2s"}}>
         <button onClick={()=>setOpenIdx(openIdx===idx?null:idx)} style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"14px 18px",background:"transparent",border:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
           <span style={{fontSize:26}}>{s.icon}</span>
           <div style={{flex:1}}><div style={{fontSize:14,fontWeight:700,color:C.text}}>{s.title}</div>

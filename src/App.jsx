@@ -5,6 +5,7 @@ import React,{useState,useEffect,useCallback} from "react";
 import AppProvider from "./context.jsx";
 import { ErrorBoundary, ToastContainer } from "./ui.jsx";
 import { AppContent } from "./nav.jsx";
+import { GuideProvider } from "./guide/Guide.jsx";
 import { C } from "./constants.jsx";
 
 /* ══════════ Manual Payment Confirmation Modal ══════════ */
@@ -68,7 +69,7 @@ export function TpeWaitModal(){
 
 /* ══════════ APP ══════════ */
 export default function App(){
-  return(<ErrorBoundary><AppProvider><AppContent/><ToastContainer/><TpeWaitModal/><ManualPaymentModal/>
+  return(<ErrorBoundary><AppProvider><GuideProvider><AppContent/></GuideProvider><ToastContainer/><TpeWaitModal/><ManualPaymentModal/>
     <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900&display=swap');
       *{margin:0;padding:0;box-sizing:border-box}
       :root{--cart-w:380px;--nav-w:72px;--bottomnav-h:0px;--tap:44px;--pad:20px;--pad-sm:14px;--gap:14px;--gap-sm:10px;--radius:14px;--radius-sm:10px;--card-min:155px;--prod-cols:5;--font-base:13px;--topbar-pad:12px 20px;--cart-pad:16px 20px 12px;--cart-item-pad:12px;--total-pad:16px;--btn-h:52px;--btn-font:14px}

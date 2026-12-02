@@ -165,7 +165,7 @@ function ReturnScreen(){
         <Badge color={C.textMuted}>Délai: {returnWindow}j</Badge></div></div>
 
     {/* Mode tabs */}
-    <div style={{display:"flex",gap:6,marginBottom:14}}>
+    <div data-tour="retour-modes" style={{display:"flex",gap:6,marginBottom:14}}>
       {[{id:"ticket",l:"Par ticket de caisse",i:Receipt},
         ...(rp.requireReceipt===true?[]:[{id:"scan",l:"Par scan / recherche produit",i:ScanLine},{id:"free",l:"Retour libre (sans ticket)",i:Edit}])
       ].map(m=>(
@@ -182,7 +182,7 @@ function ReturnScreen(){
       <div>
         {mode==="ticket"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>RECHERCHER UN TICKET</label>
-          <Input value={searchTk} onChange={e=>setSearchTk(e.target.value)} placeholder="N° ticket, nom client…" style={{marginBottom:8,height:40}}/>
+          <Input data-tour="retour-recherche" value={searchTk} onChange={e=>setSearchTk(e.target.value)} placeholder="N° ticket, nom client…" style={{marginBottom:8,height:40}}/>
           {!selectedTk&&foundTickets.map(t=>{const expired=isExpired(t);return(
             <div key={t.ticketNumber} onClick={()=>{setSelectedTk(t);setReturnItems([]);}}
               style={{display:"flex",alignItems:"center",gap:10,padding:10,borderRadius:10,border:`1.5px solid ${expired?C.danger+"44":C.border}`,
@@ -311,7 +311,7 @@ function ReturnScreen(){
 
         <div style={{marginBottom:10}}>
           <label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:4}}>MODE DE REMBOURSEMENT</label>
-          <div style={{display:"flex",flexDirection:"column",gap:4}}>
+          <div data-tour="retour-remboursement" style={{display:"flex",flexDirection:"column",gap:4}}>
             {REFUND_METHODS.map(m=>(<button key={m.id} onClick={()=>setRefundMethod(m.id)}
               style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",borderRadius:8,border:`2px solid ${refundMethod===m.id?C.fiscal:C.border}`,
                 background:refundMethod===m.id?`${C.fiscal}08`:"transparent",cursor:"pointer",textAlign:"left"}}>
@@ -328,7 +328,7 @@ function ReturnScreen(){
             style={{width:16,height:16,accentColor:C.danger}}/> Produit défectueux (stock défectueux)</label>}
         {!restock&&<div style={{marginBottom:12}}/>}
 
-        <Btn onClick={doReturn} disabled={returnBusy||!returnItems.length} style={{width:"100%",height:44,background:C.fiscal,fontSize:13,opacity:returnBusy?0.6:1}}>
+        <Btn data-tour="retour-valider" onClick={doReturn} disabled={returnBusy||!returnItems.length} style={{width:"100%",height:44,background:C.fiscal,fontSize:13,opacity:returnBusy?0.6:1}}>
           {returnBusy?<span className="spin-loader"/>:<RotateCcw size={16}/>} {returnBusy?"Traitement...":"Valider le retour"} — {returnTotal.toFixed(2)}EUR</Btn>
       </div>}
     </div>

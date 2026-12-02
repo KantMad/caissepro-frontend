@@ -86,11 +86,11 @@ export default function TiroirCaisseScreen() {
 
       {/* Boutons d'action */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 22 }}>
-        <button onClick={() => open("in")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "22px 12px", borderRadius: 16, border: `2px solid #05966933`, background: "#05966910", cursor: "pointer", color: "#059669", fontWeight: 800, fontSize: 16 }}>
+        <button data-tour="tiroir-apport" onClick={() => open("in")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "22px 12px", borderRadius: 16, border: `2px solid #05966933`, background: "#05966910", cursor: "pointer", color: "#059669", fontWeight: 800, fontSize: 16 }}>
           <ArrowDownCircle size={32} /> Ajout de caisse
           <span style={{ fontSize: 11, fontWeight: 600, color: C.textMuted }}>Apport d'espèces (monnaie, fond…)</span>
         </button>
-        <button onClick={() => open("out")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "22px 12px", borderRadius: 16, border: `2px solid ${C.danger}33`, background: `${C.danger}10`, cursor: "pointer", color: C.danger, fontWeight: 800, fontSize: 16 }}>
+        <button data-tour="tiroir-prelevement" onClick={() => open("out")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "22px 12px", borderRadius: 16, border: `2px solid ${C.danger}33`, background: `${C.danger}10`, cursor: "pointer", color: C.danger, fontWeight: 800, fontSize: 16 }}>
           <ArrowUpCircle size={32} /> Sortie de caisse
           <span style={{ fontSize: 11, fontWeight: 600, color: C.textMuted }}>Prélèvement (banque, dépense…)</span>
         </button>

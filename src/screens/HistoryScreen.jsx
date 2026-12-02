@@ -87,14 +87,14 @@ function HistoryScreen(){
       <Btn variant={tab==="avoirs"?"danger":"outline"} onClick={()=>setTab("avoirs")} style={{fontSize:11}}>Avoirs ({avoirs.length})</Btn>
       <Btn variant={tab==="retouches"?"primary":"outline"} onClick={()=>setTab("retouches")} style={{fontSize:11}}>Retouches ({retoucheBons.length})</Btn>
       <div style={{flex:1}}/>
-      <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher N°, client, caissier…" style={{width:220,height:32,fontSize:11,padding:"4px 10px"}}/>
+      <Input data-tour="hist-recherche" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher N°, client, caissier…" style={{width:220,height:32,fontSize:11,padding:"4px 10px"}}/>
       <Input type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)} style={{width:140,height:32,fontSize:11,padding:"4px 10px"}}/>
       </div>
     {tab==="tickets"&&(<>{pagedTickets.length?pagedTickets.map((t,idx)=>(
       <div key={t.ticketNumber||t.id||idx} style={{display:"flex",alignItems:"center",gap:10,padding:12,borderRadius:12,background:C.surface,border:`1.5px solid ${C.border}`,marginBottom:5,transition:"all 0.12s"}}
         onMouseEnter={e=>e.currentTarget.style.borderColor=C.primary+"44"} onMouseLeave={e=>e.currentTarget.style.borderColor=C.border}>
         <Receipt size={14} color={C.textMuted}/>
-        <div style={{flex:1,cursor:"pointer"}} onClick={()=>setReprintTk({...t})}>
+        <div data-tour={idx===0?"hist-ticket":undefined} style={{flex:1,cursor:"pointer"}} onClick={()=>setReprintTk({...t})}>
           <div style={{fontSize:13,fontWeight:700}}>N° {t.ticketNumber} <Badge color={C.info}>{getPaymentLabel(t.paymentMethod||t.payment_method,"full")}</Badge>
           {t.customerName&&<Badge color={C.accent}>{t.customerName}</Badge>}
           {t.offlineAt&&<Badge color={C.warn}>HORS-LIGNE</Badge>}</div>
@@ -285,7 +285,7 @@ function HistoryScreen(){
         <div style={{textAlign:"center",fontSize:8,color:C.textMuted,fontWeight:600,marginTop:4}}>{CO.sw} v{CO.ver} — Conforme NF525</div>
       </div>
       <div style={{display:"flex",gap:8,marginTop:10,flexWrap:"wrap"}}>
-        <Btn variant="outline" onClick={()=>thermalPrint("receipt",{...tk,_duplicata:true})} style={{flex:1}}><Printer size={14}/> {printerConnected?"Ticket":"Réimprimer"}</Btn>
+        <Btn variant="outline" data-tour="hist-imprimer" onClick={()=>thermalPrint("receipt",{...tk,_duplicata:true})} style={{flex:1}}><Printer size={14}/> {printerConnected?"Ticket":"Réimprimer"}</Btn>
         <Btn variant="outline" onClick={async()=>{
           const giftTk={...tk,_giftCard:true};
           const printed=await thermalPrint("receipt",giftTk);

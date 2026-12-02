@@ -210,7 +210,7 @@ function StockScreen(){
     </div>}
     <div style={{display:"flex",gap:6,marginBottom:12}}>
       {[{id:"matrix",l:"Matrice"},{id:"reception",l:"Réception"},{id:"alerts",l:"Alertes"},{id:"moves",l:"Mouvements"},{id:"inventory",l:"Inventaire"},{id:"adjust",l:"Ajustement"},{id:"defective",l:"Défectueux"},{id:"tenues",l:"Tenues"},{id:"transfers",l:"Transferts"},{id:"aging",l:"Vieillissement"},{id:"ventes",l:"Ventes"},...(epicerie?[{id:"dates",l:"Dates limites"},{id:"coffrets",l:"Coffrets"}]:[])].map(t=>(
-        <button key={t.id} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
+        <button key={t.id} data-tour={`stock-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
     {tab==="matrix"&&<><Input value={stSearchMatrix} onChange={e=>{setStSearchMatrix(e.target.value);}} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:6,height:32,fontSize:11,padding:"4px 10px"}}
@@ -243,7 +243,7 @@ function StockScreen(){
       {/* Scanner input — always visible, auto-focused */}
       <div style={{display:"flex",gap:8,marginBottom:12}}>
         <div style={{flex:1,position:"relative"}}>
-          <Input ref={batchScanRef} autoFocus placeholder="Scanner un code-barres ou saisir EAN..."
+          <Input data-tour="recep-scan" ref={batchScanRef} autoFocus placeholder="Scanner un code-barres ou saisir EAN..."
             style={{height:44,fontSize:15,fontWeight:600,paddingLeft:12,paddingRight:12,borderColor:C.primary,borderWidth:2}}
             onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();const v=e.target.value.trim();if(v){batchAddByEAN(v);e.target.value="";e.target.focus();}}}}/>
           <div style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50)",fontSize:9,color:C.textLight,pointerEvents:"none"}}>ENTREE pour ajouter</div>
@@ -309,7 +309,7 @@ function StockScreen(){
             setBatchItems([]);setBatchSupplier("");
             if(batchScanRef.current)batchScanRef.current.focus();
           }catch(e){}finally{setBatchSaving(false);}
-        }} disabled={batchSaving} style={{height:40,minWidth:160,background:C.primary,fontSize:13,fontWeight:700}}>
+        }} data-tour="recep-valider" disabled={batchSaving} style={{height:40,minWidth:160,background:C.primary,fontSize:13,fontWeight:700}}>
           {batchSaving?"Enregistrement...":"Valider la réception"}</Btn>
       </div>}
     </div>}
@@ -497,19 +497,19 @@ function StockScreen(){
         Les ventes faites pendant la pause seront déduites à la validation.</div>}
       <label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,marginBottom:8,cursor:"pointer"}}>
         <input type="checkbox" checked={invComptesSeuls} onChange={e=>setInvComptesSeuls(e.target.checked)}/> Afficher seulement les articles déjà comptés</label>
-      <Input value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:10,height:32,fontSize:11,padding:"4px 10px"}}
+      <Input data-tour="inv-recherche" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Rechercher produit (nom, SKU, EAN)..." style={{marginBottom:10,height:32,fontSize:11,padding:"4px 10px"}}
         onKeyDown={e=>{if(e.key==="Enter"){const r=resolveEAN(invSearch.trim());if(r){setInvSearch(r.product.name);notify(`${r.product.name} ${r.variant.color}/${r.variant.size}`,"info");}}}}/>
       <div style={{maxHeight:400,overflowY:"auto",marginBottom:12}}>
         <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
           <thead><tr style={{borderBottom:`2px solid ${C.border}`,position:"sticky",top:0,background:C.surface}}>
             {["Produit","Variante","EAN","Stock actuel","Stock compté","Écart"].map(h=>(<th key={h} style={{padding:6,textAlign:"left",fontSize:9,fontWeight:700,color:C.textMuted}}>{h}</th>))}</tr></thead>
-          <tbody>{invLignes.lignes.map(({p,v})=>{const key=`${p.id}_${v.id}`;const counted=invCounts[key];const diff=counted!==undefined&&counted!==""?parseInt(counted)-(invVu[key]??v.stock):null;
+          <tbody>{invLignes.lignes.map(({p,v},idxL)=>{const key=`${p.id}_${v.id}`;const counted=invCounts[key];const diff=counted!==undefined&&counted!==""?parseInt(counted)-(invVu[key]??v.stock):null;
               return(<tr key={key} style={{borderBottom:`1px solid ${C.border}`,background:diff!==null&&diff!==0?(diff>0?C.primaryLight:C.dangerLight):"transparent"}}>
                 <td style={{padding:6,fontWeight:600}}>{p.name} <span style={{color:C.textMuted,fontSize:9}}>({p.sku})</span></td>
                 <td style={{padding:6}}>{v.color}/{v.size}</td>
                 <td style={{padding:6,fontFamily:"monospace",fontSize:9}}>{v.ean||"—"}</td>
                 <td style={{padding:6,fontWeight:700}}>{affStock(p,v.stock)}</td>
-                <td style={{padding:6}}><input type="number" min="0" value={invCounts[key]??""}
+                <td style={{padding:6}}><input data-tour={idxL===0?"inv-compte":undefined} type="number" min="0" value={invCounts[key]??""}
                   onChange={e=>{const val=e.target.value;setInvCounts(prev=>({...prev,[key]:val}));
                     // stock vu au moment du comptage : à la validation, une vente faite depuis
                     // (inventaire en pause) est déduite au lieu d'être effacée
@@ -519,7 +519,7 @@ function StockScreen(){
                   {diff!==null?(diff>0?`+${diff}`:diff):"—"}</td></tr>);})}</tbody></table>
         {invLignes.reste>0&&<div style={{padding:8,fontSize:11,color:C.textMuted,textAlign:"center"}}>… {invLignes.reste} autre(s) variante(s) : recherchez ou scannez un article pour le compter</div>}</div>
       <div style={{display:"flex",gap:8,marginBottom:8}}>
-        <Btn variant="outline" data-testid="inv-pause" onClick={async()=>{
+        <Btn variant="outline" data-testid="inv-pause" data-tour="inv-pause" onClick={async()=>{
           const ok=await invEnvoyer();
           if(!ok){notify("Comptage non enregistré : vérifiez la connexion avant de quitter","error");return;}
           if(!invSession&&!Object.values(invCounts).some(v=>v!==""&&v!==undefined)){notify("Aucun article compté","info");return;}
@@ -551,7 +551,7 @@ function StockScreen(){
           notify(`${ok} ajustement(s) enregistré(s), ${ko} refusé(s) — restés dans l'inventaire en cours`,"error");}
         else{try{await API.stock.closeInventorySession("done");}catch(e){}invRaz();notify(`${ok} ajustement(s) enregistré(s)`,"success");}}}
         disabled={!Object.values(invCounts).some(v=>v!==""&&v!==undefined)}
-        style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> Valider l'inventaire</Btn>
+        data-tour="inv-valider" style={{width:"100%",height:40,background:C.primary}}><Save size={14}/> Valider l'inventaire</Btn>
     </div>}
 
     {/* Stock receipt modal */}

@@ -77,11 +77,11 @@ function CashierNav({active,onNav}){
       <div style={{position:"fixed",left:0,right:0,bottom:0,height:"var(--bottomnav-h,60px)",zIndex:300,background:"#0F172A",
         display:"flex",alignItems:"stretch",borderTop:"1px solid rgba(255,255,255,0.08)",boxShadow:"0 -4px 20px rgba(0,0,0,0.3)",
         paddingBottom:"env(safe-area-inset-bottom,0px)"}}>
-        {primary.map(({id,l,i:I})=>(<button key={id} onClick={()=>onNav(id)} style={tab(active===id)}>
+        {primary.map(({id,l,i:I})=>(<button key={id} data-tour={`nav-${id}`} data-actif={active===id?"1":"0"} onClick={()=>onNav(id)} style={tab(active===id)}>
           <I size={21}/><span style={{fontSize:10,fontWeight:active===id?700:500,letterSpacing:"-0.01em"}}>{l}</span>
           {active===id&&<div style={{position:"absolute",top:0,width:28,height:3,borderRadius:2,background:C.primary}}/>}
         </button>))}
-        <button onClick={()=>setMoreOpen(true)} style={tab(moreActive)}>
+        <button data-tour="nav-plus" onClick={()=>setMoreOpen(true)} style={tab(moreActive)}>
           <Grid size={21}/><span style={{fontSize:10,fontWeight:moreActive?700:500}}>Plus</span>
           {stockAlerts.length>0&&<span style={{position:"absolute",top:6,right:"22%",width:8,height:8,borderRadius:4,background:C.danger}}/>}
         </button>
@@ -99,7 +99,7 @@ function CashierNav({active,onNav}){
               <span style={{fontSize:11,color:C.textMuted,fontWeight:600}}>{isOnline?"En ligne":"Offline"}</span></div>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:14}}>
-            {moreItems.map(({id,l,i:I})=>(<button key={id} onClick={()=>{onNav(id);setMoreOpen(false);}} style={{position:"relative",border:`1px solid ${active===id?C.primary:C.border}`,
+            {moreItems.map(({id,l,i:I})=>(<button key={id} data-tour={`nav-${id}`} data-actif={active===id?"1":"0"} onClick={()=>{onNav(id);setMoreOpen(false);}} style={{position:"relative",border:`1px solid ${active===id?C.primary:C.border}`,
               background:active===id?C.primaryLight:C.surfaceAlt,borderRadius:14,minHeight:72,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,
               color:active===id?C.primary:C.text,fontFamily:"inherit"}}>
               <I size={22}/><span style={{fontSize:11,fontWeight:600}}>{l}</span>
@@ -136,7 +136,7 @@ function CashierNav({active,onNav}){
       <button onClick={clockIn} title="Pointer entree" style={{width:26,height:22,borderRadius:6,border:"none",cursor:"pointer",background:"rgba(52,211,153,0.15)",color:"#34D399",fontSize:8,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.15s"}}>IN</button>
       <button onClick={clockOut} title="Pointer sortie" style={{width:26,height:22,borderRadius:6,border:"none",cursor:"pointer",background:"rgba(248,113,113,0.15)",color:"#F87171",fontSize:8,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.15s"}}>OUT</button></div>
     <div style={{flex:1,display:"flex",flexDirection:"column",gap:1,overflowY:"auto",width:"100%",padding:"0 8px"}}>
-      {items.map(({id,l,i:I})=>(<button key={id} onClick={()=>onNav(id)} title={l} style={{width:"100%",height:42,borderRadius:8,border:"none",cursor:"pointer",
+      {items.map(({id,l,i:I})=>(<button key={id} data-tour={`nav-${id}`} data-actif={active===id?"1":"0"} onClick={()=>onNav(id)} title={l} style={{width:"100%",height:42,borderRadius:8,border:"none",cursor:"pointer",
         display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,
         background:active===id?"rgba(255,255,255,0.1)":"transparent",
         color:active===id?"#fff":"rgba(255,255,255,0.45)",position:"relative",
@@ -275,7 +275,7 @@ function UsersScreen(){
   return(<div style={{height:"100%",overflowY:"auto",padding:20,background:C.bg}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
       <h2 style={{fontSize:22,fontWeight:800,margin:0}}>Utilisateurs ({users.length})</h2>
-      <Btn onClick={()=>{setForm({name:"",role:"cashier",pin:""});setNewModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouvel utilisateur</Btn></div>
+      <Btn data-tour="users-nouveau" onClick={()=>{setForm({name:"",role:"cashier",pin:""});setNewModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouvel utilisateur</Btn></div>
     <div style={{display:"flex",flexDirection:"column",gap:6}}>
       {users.map(u=>(<div key={u.id} style={{display:"flex",alignItems:"center",gap:10,padding:12,borderRadius:12,background:C.surface,border:`1.5px solid ${C.border}`}}>
         <div style={{width:36,height:36,borderRadius:18,background:u.role==="admin"?C.accent:C.primary,
@@ -342,7 +342,7 @@ function DashboardNav({active,onNav,vp,mobileOpen,onCloseMobile}){
     <nav style={{flex:1,padding:"12px 12px",overflowY:"auto"}}>
       {sections.map((sec,si)=>(<div key={si} style={{marginBottom:sec.title?16:8}}>
         {sec.title&&<div style={{fontSize:10,fontWeight:500,color:"rgba(255,255,255,0.3)",padding:"0 10px",marginBottom:6,letterSpacing:"0.02em"}}>{sec.title}</div>}
-        {sec.items.map(({id,l,i:I})=>(<button key={id} onClick={()=>onNav(id)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:8,border:"none",cursor:"pointer",marginBottom:1,
+        {sec.items.map(({id,l,i:I})=>(<button key={id} data-tour={`nav-${id}`} data-actif={active===id?"1":"0"} onClick={()=>onNav(id)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:8,border:"none",cursor:"pointer",marginBottom:1,
       background:active===id?"rgba(255,255,255,0.08)":"transparent",color:active===id?"#fff":"rgba(255,255,255,0.5)",fontSize:12,fontWeight:active===id?500:400,textAlign:"left",
       transition:"all 0.15s",fontFamily:"inherit"}}
       onMouseEnter={e=>{if(active!==id){e.currentTarget.style.background="rgba(255,255,255,0.04)";e.currentTarget.style.color="rgba(255,255,255,0.8)";}}}
@@ -681,7 +681,7 @@ function DashboardInterface(){
   if(vp.isMobile){
     return(<div style={{display:"flex",flexDirection:"column",height:"100vh",fontFamily:"'DM Sans',system-ui,sans-serif"}}>
       <div style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",background:"#0F172A",flexShrink:0,boxShadow:"0 2px 12px rgba(0,0,0,0.2)"}}>
-        <button onClick={()=>setDrawerOpen(true)} style={{width:44,height:44,borderRadius:11,border:"none",cursor:"pointer",background:"rgba(255,255,255,0.08)",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit"}}><Grid size={20}/></button>
+        <button data-tour="nav-menu" onClick={()=>setDrawerOpen(true)} style={{width:44,height:44,borderRadius:11,border:"none",cursor:"pointer",background:"rgba(255,255,255,0.08)",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit"}}><Grid size={20}/></button>
         <img src={logo} alt="" style={{width:28,height:28,objectFit:"contain"}}/>
         <div style={{color:"#fff",fontSize:16,fontWeight:700,letterSpacing:"-0.3px"}}>{titles[sc]||"Tech in Cash"}</div>
       </div>

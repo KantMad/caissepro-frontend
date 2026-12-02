@@ -1,0 +1,253 @@
+// ══════════ AIDE GUIDÉE : moteur des tutoriels pas à pas + recherche ══════════
+// Voir le format des tutoriels dans ./tutoriels.js. Le moteur :
+//  - cherche à l'écran l'élément [data-tour="<cible>"] de l'étape (toutes les 200 ms : il peut
+//    apparaître plus tard — écran chargé à la demande, fenêtre ouverte, menu téléphone…) ;
+//  - l'entoure d'un halo (le reste de l'écran est assombri MAIS reste cliquable) ;
+//  - affiche une bulle à côté avec la consigne ; passe à l'étape suivante au clic sur l'élément
+//    (action "clic"), à l'apparition d'une autre cible ("attendre") ou au bouton « Suivant ».
+// Rien n'est enregistré : c'est de l'affichage pur (pas de localStorage, pas d'API).
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
+import { Search, Play, X, ChevronLeft, ChevronRight, BookOpen, Sparkles } from "lucide-react";
+import { C } from "../constants.jsx";
+import { useApp } from "../context.jsx";
+import { TUTORIELS, chercherTutoriels, chercherArticles, tutorielDuMode } from "./tutoriels.js";
+
+const GuideCtx = createContext({ demarrer: () => {}, arreter: () => {}, actif: null });
+export const useGuide = () => useContext(GuideCtx);
+
+const modeEcranDe = (mode) => (mode === "dashboard" ? "gestion" : "caisse");
+const LIBELLE_MODE = { caisse: "Caisse", gestion: "Gestion (Dashboard)" };
+
+function visible(el) {
+  if (!el || !el.isConnected) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && el.getClientRects().length > 0;
+}
+export function trouverCible(nom) {
+  if (!nom || typeof document === "undefined") return null;
+  const els = document.querySelectorAll(`[data-tour="${nom}"]`);
+  for (const el of els) if (visible(el)) return el;
+  return null;
+}
+
+export function GuideProvider({ children }) {
+  const [actif, setActif] = useState(null); // { tuto, idx } — idx -1 = étape « changer de mode »
+  const { mode } = useApp();
+  const demarrer = useCallback((tuto) => {
+    setActif({ tuto, idx: tutorielDuMode(tuto, modeEcranDe(mode)) ? 0 : -1 });
+  }, [mode]);
+  const arreter = useCallback(() => setActif(null), []);
+  const valeur = useMemo(() => ({ demarrer, arreter, actif }), [demarrer, arreter, actif]);
+  return (<GuideCtx.Provider value={valeur}>{children}{actif && <Visite actif={actif} setActif={setActif} />}</GuideCtx.Provider>);
+}
+
+// ══════════ La visite guidée (halo + bulle) ══════════
+function Visite({ actif, setActif }) {
+  const { mode, setMode, perm, notify } = useApp();
+  const { tuto, idx } = actif;
+  const etape = idx >= 0 ? tuto.etapes[idx] : null;
+  const nomCible = etape ? (etape.nav ? `nav-${etape.nav}` : etape.cible) : null;
+  const [vue, setVue] = useState({ rect: null, repli: false });
+  const elRef = useRef(null);
+  const derniereEtapeDefilee = useRef(null);
+  const bulleRef = useRef(null);
+  const [hBulle, setHBulle] = useState(180);
+  const [taille, setTaille] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+
+  const fermer = useCallback(() => setActif(null), [setActif]);
+  const aller = useCallback((n) => {
+    setActif(a => {
+      if (!a) return a;
+      if (n >= a.tuto.etapes.length) {
+        try { notify?.(`Tutoriel « ${a.tuto.titre} » terminé`, "success"); } catch (e) { /* notification facultative */ }
+        return null;
+      }
+      return { ...a, idx: Math.max(0, n) };
+    });
+  }, [setActif, notify]);
+  const suivant = useCallback(() => aller(idx + 1), [aller, idx]);
+
+  // Recherche de l'élément à l'écran (polling : les écrans et fenêtres apparaissent à tout moment)
+  useEffect(() => {
+    if (!etape) { elRef.current = null; setVue({ rect: null, repli: false }); return; }
+    let fini = false;
+    const tick = () => {
+      if (fini) return;
+      if (etape.attendre && trouverCible(etape.attendre)) { aller(idx + 1); return; }
+      let el = trouverCible(nomCible), repli = false;
+      if (el && etape.nav && el.dataset.actif === "1") { aller(idx + 1); return; } // écran déjà ouvert
+      if (!el && etape.nav) { el = trouverCible("nav-plus") || trouverCible("nav-menu"); repli = !!el; }
+      elRef.current = el ? { el, repli } : null;
+      if (el && derniereEtapeDefilee.current !== `${tuto.id}:${idx}:${repli}`) {
+        derniereEtapeDefilee.current = `${tuto.id}:${idx}:${repli}`;
+        try { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch (e) { /* vieux navigateur */ }
+      }
+      const r = el ? el.getBoundingClientRect() : null;
+      setVue(v => {
+        const nr = r ? { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) } : null;
+        const meme = v.repli === repli && ((!nr && !v.rect) || (nr && v.rect && nr.top === v.rect.top && nr.left === v.rect.left && nr.width === v.rect.width && nr.height === v.rect.height));
+        return meme ? v : { rect: nr, repli };
+      });
+    };
+    tick();
+    const t = setInterval(tick, 200);
+    return () => { fini = true; clearInterval(t); };
+  }, [tuto.id, idx, etape, nomCible, aller]);
+
+  // Clic sur l'élément en surbrillance → étape suivante (laisse l'appli réagir d'abord)
+  useEffect(() => {
+    if (!etape || !(etape.action === "clic" || etape.nav)) return;
+    const auClic = (e) => {
+      const cur = elRef.current;
+      if (cur && !cur.repli && cur.el.contains(e.target)) setTimeout(() => aller(idx + 1), 250);
+    };
+    document.addEventListener("click", auClic, true);
+    return () => document.removeEventListener("click", auClic, true);
+  }, [etape, idx, aller]);
+
+  useEffect(() => {
+    const auClavier = (e) => { if (e.key === "Escape") fermer(); };
+    const auRedim = () => setTaille({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("keydown", auClavier);
+    window.addEventListener("resize", auRedim);
+    return () => { window.removeEventListener("keydown", auClavier); window.removeEventListener("resize", auRedim); };
+  }, [fermer]);
+
+  useLayoutEffect(() => { if (bulleRef.current) setHBulle(bulleRef.current.offsetHeight); });
+
+  // ── Texte de la bulle ──
+  const modeCible = tuto.mode === "gestion" ? "gestion" : "caisse";
+  let texte, consigneClic = false;
+  if (!etape) texte = `Ce guide se fait dans le mode ${LIBELLE_MODE[modeCible]}.${modeCible === "caisse" ? " Si l'écran d'ouverture de caisse apparaît, ouvrez la caisse : le guide continuera ensuite." : ""}`;
+  else if (vue.repli) { texte = "Ouvrez le menu en touchant ce bouton."; consigneClic = true; }
+  else if (!vue.rect && etape.nav) texte = `${etape.texte} (Changement d'écran en cours…)`;
+  else if (!vue.rect && etape.cible) texte = `${etape.texte}\n\nCe bouton n'est pas visible pour l'instant (étape précédente pas encore faite, panier vide ou fonction réservée). Vous pouvez passer à la suite.`;
+  else { texte = etape.texte; consigneClic = !!(etape.action === "clic" || etape.nav); }
+  const sansDroit = tuto.droit && !(perm?.() || {})[tuto.droit];
+
+  // ── Placement de la bulle ──
+  const vw = taille.w, vh = taille.h, M = 12, GAP = 14;
+  const W = Math.min(330, vw - 2 * M);
+  const rect = vue.rect;
+  let pos = { left: (vw - W) / 2, top: vh - hBulle - 24 }, fleche = null;
+  if (rect) {
+    const cx = rect.left + rect.width / 2;
+    const clampL = (l) => Math.max(M, Math.min(vw - W - M, l));
+    const clampT = (t) => Math.max(M, Math.min(vh - hBulle - M, t));
+    const place = [];
+    if ((nomCible || "").startsWith("nav-") && rect.left < vw / 3) place.push("droite");
+    place.push("bas", "haut", "droite", "gauche");
+    const ok = { bas: vh - rect.bottom - 6 >= hBulle + GAP + M, haut: rect.top - 6 >= hBulle + GAP + M,
+      droite: vw - (rect.left + rect.width) - 6 >= W + GAP + M, gauche: rect.left - 6 >= W + GAP + M };
+    const p = place.find(x => ok[x]);
+    if (p === "bas") { pos = { left: clampL(cx - W / 2), top: rect.top + rect.height + 6 + GAP }; fleche = { cote: "haut", x: cx }; }
+    else if (p === "haut") { pos = { left: clampL(cx - W / 2), top: rect.top - 6 - GAP - hBulle }; fleche = { cote: "bas", x: cx }; }
+    else if (p === "droite") { pos = { left: rect.left + rect.width + 6 + GAP, top: clampT(rect.top + rect.height / 2 - hBulle / 2) }; fleche = { cote: "gauche", y: rect.top + rect.height / 2 }; }
+    else if (p === "gauche") { pos = { left: rect.left - 6 - GAP - W, top: clampT(rect.top + rect.height / 2 - hBulle / 2) }; fleche = { cote: "droite", y: rect.top + rect.height / 2 }; }
+    // sinon : bulle en bas de l'écran (élément très grand)
+  }
+
+  const total = tuto.etapes.length;
+  const dernier = idx === total - 1;
+  const accent = C.accent || "#F59E0B";
+  const btn = (primaire) => ({ display: "inline-flex", alignItems: "center", gap: 4, border: primaire ? "none" : `1.5px solid ${C.border}`, borderRadius: 9,
+    padding: "0 12px", minHeight: 34, fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+    background: primaire ? C.primary : C.surface, color: primaire ? "#fff" : C.text });
+
+  return (<>
+    <style>{`@keyframes guideHalo{0%,100%{box-shadow:0 0 0 9999px rgba(15,23,42,0.5),0 0 0 0 ${accent}aa}50%{box-shadow:0 0 0 9999px rgba(15,23,42,0.5),0 0 0 8px ${accent}00}}
+      @keyframes guideBulle{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}`}</style>
+    {rect
+      ? <div data-testid="guide-halo" aria-hidden="true" style={{ position: "fixed", top: rect.top - 6, left: rect.left - 6, width: rect.width + 12, height: rect.height + 12,
+          borderRadius: 12, border: `3px solid ${accent}`, pointerEvents: "none", zIndex: 99990, animation: "guideHalo 1.6s ease-in-out infinite",
+          transition: "top .2s, left .2s, width .2s, height .2s" }} />
+      : <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.35)", pointerEvents: "none", zIndex: 99990 }} />}
+    <div ref={bulleRef} role="dialog" aria-label={`Tutoriel : ${tuto.titre}`} data-testid="guide-bulle"
+      style={{ position: "fixed", left: pos.left, top: Math.max(M, pos.top), width: W, boxSizing: "border-box", zIndex: 99991, background: C.surface, color: C.text,
+        borderRadius: 14, boxShadow: "0 12px 40px rgba(15,23,42,0.35)", border: `2px solid ${accent}`, padding: "12px 14px",
+        fontFamily: "'DM Sans',system-ui,sans-serif", animation: "guideBulle .2s ease" }} key={`${idx}:${vue.repli}`}>
+      {fleche && <div aria-hidden="true" style={{ position: "fixed", width: 14, height: 14, background: C.surface, transform: "rotate(45deg)",
+        ...(fleche.cote === "haut" ? { left: fleche.x - 7, top: Math.max(M, pos.top) - 8, borderLeft: `2px solid ${accent}`, borderTop: `2px solid ${accent}` } : {}),
+        ...(fleche.cote === "bas" ? { left: fleche.x - 7, top: Math.max(M, pos.top) + hBulle - 7, borderRight: `2px solid ${accent}`, borderBottom: `2px solid ${accent}` } : {}),
+        ...(fleche.cote === "gauche" ? { left: pos.left - 8, top: fleche.y - 7, borderLeft: `2px solid ${accent}`, borderBottom: `2px solid ${accent}` } : {}),
+        ...(fleche.cote === "droite" ? { left: pos.left + W - 7, top: fleche.y - 7, borderRight: `2px solid ${accent}`, borderTop: `2px solid ${accent}` } : {}) }} />}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+        <span style={{ fontSize: 16 }}>{tuto.icone}</span>
+        <span style={{ flex: 1, fontSize: 11, fontWeight: 800, color: C.textMuted, textTransform: "uppercase", letterSpacing: "0.03em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tuto.titre}</span>
+        <button onClick={fermer} aria-label="Quitter le tutoriel" title="Quitter (Échap)" style={{ border: "none", background: "transparent", cursor: "pointer", color: C.textMuted, padding: 4, display: "flex" }}><X size={16} /></button>
+      </div>
+      {idx >= 0 && <div style={{ display: "flex", gap: 3, marginBottom: 8 }}>{tuto.etapes.map((_, i) => (
+        <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= idx ? accent : C.border }} />))}</div>}
+      <div style={{ fontSize: 13.5, lineHeight: 1.45, whiteSpace: "pre-line" }}>{texte}</div>
+      {consigneClic && <div style={{ marginTop: 8, fontSize: 11.5, fontWeight: 700, color: C.primary }}>👆 Touchez l'élément entouré</div>}
+      {sansDroit && idx <= 0 && <div style={{ marginTop: 8, fontSize: 11, color: C.danger, fontWeight: 600 }}>Votre compte n'a peut-être pas accès à cette fonction : demandez à un gérant.</div>}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12 }}>
+        {idx >= 0 && <span style={{ fontSize: 11, color: C.textMuted, fontWeight: 600 }}>Étape {idx + 1}/{total}</span>}
+        <div style={{ flex: 1 }} />
+        {idx > 0 && !tuto.etapes[idx - 1].nav && <button onClick={() => aller(idx - 1)} style={btn(false)}><ChevronLeft size={14} /> Retour</button>}
+        {!etape
+          ? <button data-testid="guide-changer-mode" onClick={() => { setMode(modeCible === "gestion" ? "dashboard" : "cashier"); setActif(a => a && { ...a, idx: 0 }); }} style={btn(true)}>Passer en mode {modeCible === "gestion" ? "Gestion" : "Caisse"}</button>
+          : <button data-testid="guide-suivant" onClick={suivant} style={btn(true)}>{dernier ? "Terminer" : <>Suivant <ChevronRight size={14} /></>}</button>}
+      </div>
+    </div>
+  </>);
+}
+
+// ══════════ Recherche « Comment faire… ? » (en haut des écrans d'aide) ══════════
+// sections = sections de l'aide classique de l'écran ; onOuvrirSection(idx) = déplier la section.
+export function RechercheAide({ sections, onOuvrirSection }) {
+  const { mode, perm } = useApp();
+  const { demarrer } = useGuide();
+  const [q, setQ] = useState("");
+  const modeEcran = modeEcranDe(mode);
+  const tutos = useMemo(() => (q.trim() ? chercherTutoriels(q) : TUTORIELS.filter(t => tutorielDuMode(t, modeEcran))), [q, modeEcran]);
+  const articles = useMemo(() => (q.trim() ? chercherArticles(q, sections).slice(0, 5) : []), [q, sections]);
+  const droits = perm?.() || {};
+
+  const carte = (t) => {
+    const autreMode = !tutorielDuMode(t, modeEcran);
+    return (<button key={t.id} data-testid={`tuto-${t.id}`} onClick={() => demarrer(t)}
+      style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 12, border: `1.5px solid ${C.border}`,
+        background: C.surface, cursor: "pointer", textAlign: "left", fontFamily: "inherit", width: "100%" }}>
+      <span style={{ fontSize: 22 }}>{t.icone}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.titre}</div>
+        <div style={{ fontSize: 11, color: C.textMuted }}>{t.resume}</div>
+        {(autreMode || (t.droit && !droits[t.droit])) && <div style={{ display: "flex", gap: 4, marginTop: 4, flexWrap: "wrap" }}>
+          {autreMode && <span style={{ fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.surfaceAlt, color: C.textMuted }}>Mode {t.mode === "gestion" ? "Gestion" : "Caisse"}</span>}
+          {t.droit && !droits[t.droit] && <span style={{ fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 5, background: C.dangerLight, color: C.danger }}>Réservé au gérant</span>}
+        </div>}
+      </div>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#fff", background: C.primary, borderRadius: 8, padding: "6px 10px", whiteSpace: "nowrap" }}>
+        <Play size={11} /> Me montrer</span>
+    </button>);
+  };
+
+  return (<div style={{ background: C.surface, borderRadius: 16, border: `1.5px solid ${C.border}`, padding: 16, marginBottom: 18, boxShadow: `0 1px 4px ${C.shadow}` }}>
+    <div style={{ position: "relative" }}>
+      <Search size={18} color={C.textMuted} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
+      <input data-testid="recherche-aide" value={q} onChange={e => setQ(e.target.value)} placeholder="Comment faire… ? (ex. : comment faire un inventaire)"
+        style={{ width: "100%", boxSizing: "border-box", height: 48, padding: "0 40px 0 42px", borderRadius: 12, border: `2px solid ${C.primary}55`,
+          fontSize: 15, fontFamily: "inherit", outline: "none", background: C.surface, color: C.text }} />
+      {q && <button onClick={() => setQ("")} aria-label="Effacer la recherche" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent", cursor: "pointer", color: C.textMuted, padding: 6, display: "flex" }}><X size={16} /></button>}
+    </div>
+
+    <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "14px 0 8px", fontSize: 11, fontWeight: 800, color: C.textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+      <Sparkles size={13} /> {q.trim() ? "Tutoriels guidés" : "Tutoriels guidés — je vous montre où cliquer"}</div>
+    {tutos.length
+      ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))", gap: 8 }}>{tutos.map(carte)}</div>
+      : <div style={{ fontSize: 12, color: C.textMuted, padding: "4px 2px" }}>Aucun tutoriel pour « {q} ».{articles.length ? " Voyez les fiches ci-dessous." : " Essayez avec un autre mot (ex. : stock, retour, clôture, remise)."}</div>}
+
+    {articles.length > 0 && <>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "14px 0 8px", fontSize: 11, fontWeight: 800, color: C.textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+        <BookOpen size={13} /> Dans le guide</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>{articles.map(({ idx, s }) => (
+        <button key={idx} data-testid={`article-${idx}`} onClick={() => onOuvrirSection?.(idx)}
+          style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceAlt || C.surface, cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
+          <span style={{ fontSize: 18 }}>{s.icon}</span>
+          <div style={{ flex: 1 }}><div style={{ fontSize: 12.5, fontWeight: 700, color: C.text }}>{s.title}</div><div style={{ fontSize: 11, color: C.textMuted }}>{s.desc}</div></div>
+          <ChevronRight size={15} color={C.textMuted} />
+        </button>))}</div>
+    </>}
+  </div>);
+}

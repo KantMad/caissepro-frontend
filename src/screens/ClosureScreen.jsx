@@ -137,7 +137,7 @@ function ClosureScreen(){
         <span style={{fontSize:12,fontWeight:700,color:C.primary}}>CA NET DU JOUR</span>
         <span style={{fontSize:18,fontWeight:800,color:C.primary}}>{(totalTTC-totalReturns).toFixed(2)}€</span></div></div>
 
-    <div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
+    <div data-tour="z-comptage" style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`,marginBottom:14}}>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14}}>
         <span style={{fontSize:14,fontWeight:700}}>Comptage espèces</span>
         <div style={{display:"flex",gap:6,marginLeft:"auto"}}>
@@ -185,7 +185,7 @@ function ClosureScreen(){
         <Input type="number" step="0.01" value={aCard} onChange={e=>setACard(e.target.value)} placeholder={card.toFixed(2)}/>
         {cardDiff!==null&&<div style={{fontSize:10,fontWeight:600,marginTop:3,color:Math.abs(cardDiff)<0.01?"#059669":C.danger}}>
           Écart: {cardDiff>=0?"+":""}{cardDiff.toFixed(2)}€ {Math.abs(cardDiff)<0.01?"(OK)":"(attention)"}</div>}</div>
-      <Btn variant="danger" onClick={async()=>{
+      <Btn variant="danger" data-tour="z-cloturer" onClick={async()=>{
         // M2 fix: check both local AND server for existing daily closure
         // Ventes hors-ligne pas encore reçues par le serveur : le Z les oublierait.
         const ventesEnFile=(pendingSync||[]).filter(a=>a.type==="offlineSale").length;

@@ -109,7 +109,7 @@ function LabelsScreen() {
               onKeyDown={e => { if (e.key === "Enter") { onScan(e.target.value); e.target.value = ""; } }} />
           </div>
         </div>
-        <div style={{ position: "relative", marginBottom: 10 }}>
+        <div data-tour="etiq-recherche" style={{ position: "relative", marginBottom: 10 }}>
           <Search size={14} style={{ position: "absolute", left: 10, top: 12, color: C.textMuted }} />
           <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un article (nom ou référence)…"
             style={{ paddingLeft: 30, height: 38 }} />
@@ -223,7 +223,7 @@ function LabelsScreen() {
               {opts.price && <div style={{ fontSize: 12, fontWeight: 800 }}>{(settings?.pricingMode === "HT" ? Number(lines[0].price) * (1 + (Number(lines[0].taxRate) || 0.20)) : Number(lines[0].price)).toFixed(2)}€</div>}
             </div></div>}
 
-          <Btn onClick={doPrint} disabled={!total} style={{ width: "100%", height: 44, background: C.primary, gap: 8 }}>
+          <Btn data-tour="etiq-imprimer" onClick={doPrint} disabled={!total} style={{ width: "100%", height: 44, background: C.primary, gap: 8 }}>
             <Printer size={16} /> Imprimer {total || ""} étiquette{total > 1 ? "s" : ""}</Btn>
           <Btn variant="outline" onClick={saveDefaults} style={{ width: "100%", height: 34, fontSize: 11, marginTop: 8 }}>
             Enregistrer ces réglages pour ce magasin</Btn>

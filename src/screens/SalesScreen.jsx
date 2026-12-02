@@ -226,12 +226,12 @@ function SalesScreen(){
           <span style={{fontSize:13,fontWeight:700,color:C.primary,fontVariantNumeric:"tabular-nums"}}>{clock.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</span></div>
       </div>
       <div style={{display:"flex",gap:"var(--gap-sm,6px)",marginBottom:"var(--gap,10px)"}}>
-        <div style={{position:"relative",flex:1}}>
+        <div data-tour="vente-recherche" style={{position:"relative",flex:1}}>
           <Search size={14} color={C.textMuted} style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)"}}/>
           <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher produit, SKU ou scanner…" style={{paddingLeft:34,height:38,fontSize:"var(--font-base,13px)",borderRadius:"var(--radius,14px)"}}/></div>
         {scanCameraPossible&&<Btn variant="outline" data-testid="bouton-scan-camera" onClick={()=>setScanCamera(true)} style={{height:38,padding:"0 12px",borderRadius:"var(--radius,14px)"}} title="Scanner avec l'appareil photo" aria-label="Scanner avec l'appareil photo">
           <ScanLine size={16}/></Btn>}
-        <Btn variant="outline" onClick={()=>setParkedModal(true)} style={{height:38,padding:"0 12px",position:"relative",borderRadius:"var(--radius,14px)"}} title="Paniers en attente">
+        <Btn variant="outline" data-tour="vente-paniers-attente" onClick={()=>setParkedModal(true)} style={{height:38,padding:"0 12px",position:"relative",borderRadius:"var(--radius,14px)"}} title="Paniers en attente">
           <Pause size={14}/>{parked.length>0&&<span style={{position:"absolute",top:-5,right:-5,width:16,height:16,borderRadius:8,
             background:C.danger,color:"#fff",fontSize:8,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",
             boxShadow:"0 2px 6px rgba(209,69,59,0.4)"}}>{parked.length}</span>}</Btn>
@@ -262,7 +262,7 @@ function SalesScreen(){
               :<><div style={{fontSize:14,fontWeight:700,marginBottom:4,color:C.text}}>{cat==="Favoris"?"Aucun favori":"Aucun article dans ce magasin"}</div>
                 <div style={{fontSize:12}}>{cat==="Favoris"?"Touchez l'étoile d'un article pour l'ajouter ici":"Ajoutez des articles depuis le tableau de bord (Produits) ou scannez un code-barres"}</div></>}</div>}
         {gridSource.length>=SRV_LIMIT&&<div style={{fontSize:11,color:C.textMuted,padding:"2px 2px 8px"}}>Premiers {SRV_LIMIT} résultats — affinez la recherche ou scannez le code-barres.</div>}
-        <div style={{display:"grid",gridTemplateColumns:"repeat(var(--prod-cols,4),1fr)",gap:"var(--gap,10px)"}}>
+        <div data-tour="vente-grille" style={{display:"grid",gridTemplateColumns:"repeat(var(--prod-cols,4),1fr)",gap:"var(--gap,10px)"}}>
         {gridSource.map(p=>{const ts=(p.variants||[]).reduce((s,v)=>s+v.stock,0);const ha=(p.variants||[]).some(v=>v.stock<=(v.stockAlert||5));
           const cc=CAT_COLORS[p.category]||C.primary;
           return(<div key={p.id} onClick={()=>p.variants.length===1?addToCart(p,p.variants[0]):setVm(p)}
@@ -333,12 +333,12 @@ function SalesScreen(){
                 sur la copie de l'appareil */}
             {(vendeurs.length?vendeurs:users).filter(u=>u.name!==currentUser?.name&&u.active!==false).map(u=>(<option key={u.id} value={u.name}>{u.name}</option>))}
           </select>
-          <Btn variant="outline" onClick={parkCart} disabled={!cart.length} style={{padding:"0 12px",height:34,borderRadius:8,fontSize:12,fontWeight:700,gap:5,position:"relative",whiteSpace:"nowrap"}} title="Mettre en attente"><Pause size={13}/> Attente
+          <Btn variant="outline" data-tour="vente-attente" onClick={parkCart} disabled={!cart.length} style={{padding:"0 12px",height:34,borderRadius:8,fontSize:12,fontWeight:700,gap:5,position:"relative",whiteSpace:"nowrap"}} title="Mettre en attente"><Pause size={13}/> Attente
             {parked.length>0&&<span style={{position:"absolute",top:-5,right:-5,width:14,height:14,borderRadius:7,background:C.danger,color:"#fff",fontSize:7,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"}}>{parked.length}</span>}</Btn>
         </div>
 
         {/* Customer */}
-        <button onClick={()=>setCustModal(true)} style={{display:"flex",alignItems:"center",gap:6,padding:"5px 10px",minHeight:34,borderRadius:8,width:"100%",
+        <button data-tour="vente-client" onClick={()=>setCustModal(true)} style={{display:"flex",alignItems:"center",gap:6,padding:"5px 10px",minHeight:34,borderRadius:8,width:"100%",
           border:`1.5px dashed ${selCust?C.primary:C.border}`,background:selCust?`${C.primary}08`:"transparent",cursor:"pointer",marginBottom:5,
           fontSize:12,fontWeight:600,color:selCust?C.primary:C.textMuted,transition:"all 0.15s"}}
           onMouseEnter={e=>{if(!selCust)e.currentTarget.style.borderColor=C.primary+"66";}} onMouseLeave={e=>{if(!selCust)e.currentTarget.style.borderColor=C.border;}}>
@@ -347,7 +347,7 @@ function SalesScreen(){
         </button>
 
         {/* Promo code input */}
-        <div style={{display:"flex",gap:4}}>
+        <div data-tour="vente-promo" style={{display:"flex",gap:4}}>
           <Input value={codeInput} onChange={e=>setCodeInput(e.target.value)} placeholder="Code promo…" style={{height:34,fontSize:12,padding:"3px 10px",borderRadius:8}}/>
           <Btn variant="outline" data-testid="valider-code-promo" onClick={()=>{const c=codeInput.trim();
             // Retour immédiat (21/11/2026) : avant, un code faux ou inactif ne disait rien
@@ -361,7 +361,7 @@ function SalesScreen(){
       </div>
 
       {/* Cart items */}
-      <div style={{flex:1,overflowY:"auto",padding:"var(--pad-sm,8px) var(--pad-sm,12px)"}}>
+      <div data-tour="vente-panier" style={{flex:1,overflowY:"auto",padding:"var(--pad-sm,8px) var(--pad-sm,12px)"}}>
         {!cart.length?<div style={{textAlign:"center",padding:"30px 0",color:C.textLight}}>
           {logoMarque?<img src={logoMarque} alt="" style={{width:120,height:120,objectFit:"contain",opacity:.9,marginBottom:8}}/>
           :<div style={{width:44,height:44,borderRadius:12,background:C.surfaceAlt,display:"inline-flex",alignItems:"center",justifyContent:"center",marginBottom:8}}>
@@ -444,7 +444,7 @@ function SalesScreen(){
           <span style={{fontSize:18,fontWeight:900,color:C.primary,letterSpacing:"-0.5px"}}>{change.toFixed(2)}€</span></div>}
 
         <div style={{display:"flex",gap:4,marginBottom:5}}>
-          <Btn variant="outline" onClick={()=>{setGm(true);setGPct(gDiscPct?String(gDiscPct):"");setGEur(gDiscAmt?String(gDiscAmt):"");}}
+          <Btn variant="outline" data-tour="vente-remise-globale" onClick={()=>{setGm(true);setGPct(gDiscPct?String(gDiscPct):"");setGEur(gDiscAmt?String(gDiscAmt):"");}}
             style={{flex:1,height:36,fontSize:12,padding:"0 8px",borderRadius:8,borderColor:(gDiscPct||gDiscAmt)?C.accent:undefined,color:(gDiscPct||gDiscAmt)?C.accent:undefined}}><Percent size={14}/>
             {gDiscPct||gDiscAmt?`Remise ${[gDiscPct?`-${gDiscPct}%`:null,gDiscAmt?`-${Number(gDiscAmt).toFixed(2)}€`:null].filter(Boolean).join(" ")}`:"Remise globale"}</Btn>
           </div>
@@ -452,7 +452,7 @@ function SalesScreen(){
         {selectedAvoir&&totals.tTTC<=0?
           <Btn onClick={async()=>await quickPay("avoir")} disabled={!cart.length||busy} style={{width:"100%",height:"var(--btn-h,52px)",borderRadius:"var(--radius,14px)",background:C.fiscal,fontSize:"var(--btn-font,14px)",gap:6,boxShadow:`0 4px 16px ${C.fiscal}30`,marginBottom:5,letterSpacing:"-0.3px"}}>
             {busy?<span className="spin-loader"/>:<><CheckCircle2 size={16}/> Valider (avoir) — 0.00€</>}</Btn>
-        :<Btn onClick={()=>setPayMethodModal(true)} disabled={!cart.length||busy} style={{width:"100%",height:"var(--btn-h,52px)",borderRadius:"var(--radius,14px)",background:C.primary,fontSize:"var(--btn-font,14px)",gap:6,boxShadow:`0 4px 16px ${C.primary}30`,marginBottom:5,letterSpacing:"-0.3px"}}>
+        :<Btn data-tour="vente-reglement" onClick={()=>setPayMethodModal(true)} disabled={!cart.length||busy} style={{width:"100%",height:"var(--btn-h,52px)",borderRadius:"var(--radius,14px)",background:C.primary,fontSize:"var(--btn-font,14px)",gap:6,boxShadow:`0 4px 16px ${C.primary}30`,marginBottom:5,letterSpacing:"-0.3px"}}>
           {busy?<span className="spin-loader"/>:<><Wallet size={16}/> Règlement — {totals.tTTC.toFixed(2)}€</>}</Btn>}
         <Btn variant="outline" data-testid="bouton-cb-deja" onClick={ouvrirCbDeja} disabled={!cart.length||busy}
           style={{width:"100%",height:36,fontSize:12,borderRadius:8,gap:6,marginBottom:4,borderColor:"#D97706",color:"#92400E",background:"#FEF3C7"}}>

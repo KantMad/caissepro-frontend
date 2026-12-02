@@ -51,7 +51,7 @@ function ProductsScreen(){
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
       <h2 style={{fontSize:20,fontWeight:800,margin:0}}>Produits ({products.length})</h2>
       <div style={{display:"flex",gap:6}}>
-        <Btn variant="outline" onClick={()=>setImportWizardOpen(true)} style={{fontSize:11}}><Upload size={12}/> CSV</Btn>
+        <Btn variant="outline" data-tour="produits-csv" onClick={()=>setImportWizardOpen(true)} style={{fontSize:11}}><Upload size={12}/> CSV</Btn>
         <Btn variant="outline" onClick={()=>setPhotoModal(true)} style={{fontSize:11}}><Image size={12}/> Photos</Btn>
         <Btn variant="outline" onClick={exportCatalog} style={{fontSize:11}}><Download size={12}/> Export</Btn>
         {p().canCreateProduct&&<Btn variant="outline" onClick={async()=>{
@@ -65,7 +65,7 @@ function ProductsScreen(){
           if(count>0){await refreshProducts();notify(`${count} produit(s) réordonné(s)`,"success");}
           else notify("Tous les produits sont déjà dans le bon ordre","info");
         }} style={{fontSize:11,color:C.info,borderColor:C.info+"44"}}><Zap size={12}/> Réordonner tailles</Btn>}
-        {p().canCreateProduct&&<Btn onClick={()=>{setNp(npVide());setCreateModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau</Btn>}</div></div>
+        {p().canCreateProduct&&<Btn data-tour="produits-nouveau" onClick={()=>{setNp(npVide());setCreateModal(true);}} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau</Btn>}</div></div>
     <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par nom ou SKU…" style={{marginBottom:12,height:36,maxWidth:300}}/>
     <div style={{background:C.surface,borderRadius:14,border:`1.5px solid ${C.border}`,overflow:"hidden"}}>
       <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>

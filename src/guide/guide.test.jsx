@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+// Aide guidée : recherche « comment faire… ? » et tutoriel pas à pas avec bulle.
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+
+const app = { mode: "cashier", setMode: vi.fn(), perm: () => ({ canCloseZ: true }), notify: vi.fn() };
+vi.mock("../context.jsx", () => ({ useApp: () => app }));
+const { TUTORIELS, chercherTutoriels, chercherArticles, motsRecherche } = await import("./tutoriels.js");
+const { GuideProvider, RechercheAide } = await import("./Guide.jsx");
+
+const ids = (q) => chercherTutoriels(q).map((t) => t.id);
+
+describe("recherche dans l'aide", () => {
+  it("« comment faire un inventaire ? » → tutoriel Inventaire en premier", () => {
+    expect(ids("comment faire un inventaire ?")[0]).toBe("inventaire");
+  });
+  it("accents, pluriels et verbes rapprochés", () => {
+    expect(ids("Clôturer la journée")[0]).toBe("cloture");
+    expect(ids("je veux compter le stock")).toContain("inventaire");
+    expect(ids("rembourser un client")[0]).toBe("retour");
+    expect(ids("imprimer des étiquettes")[0]).toBe("etiquettes");
+    expect(ids("réimprimer un ticket")[0]).toBe("reimprimer");
+    expect(ids("ajouter une vendeuse")[0]).toBe("utilisateur");
+  });
+  it("les mots vides seuls ne trouvent rien", () => {
+    expect(motsRecherche("comment je fais pour")).toEqual([]);
+    expect(ids("comment faire")).toEqual([]);
+    expect(ids("zzzz")).toEqual([]);
+  });
+  it("cherche aussi dans les fiches de l'aide classique", () => {
+    const sections = [{ title: "Mode hors-ligne", desc: "Connexion perdue", steps: ["Synchronisation automatique"] },
+      { title: "Vente en détaxe", desc: "Client hors UE", steps: [] }];
+    expect(chercherArticles("connexion perdue", sections).map((a) => a.idx)).toEqual([0]);
+    expect(chercherArticles("detaxe", sections).map((a) => a.idx)).toEqual([1]);
+  });
+  it("chaque tutoriel est complet", () => {
+    for (const t of TUTORIELS) {
+      expect(t.id && t.titre && t.resume && t.motsCles.length && t.etapes.length, t.id).toBeTruthy();
+      expect(["caisse", "gestion", "tous"]).toContain(t.mode);
+      for (const e of t.etapes) expect(e.texte, t.id).toBeTruthy();
+    }
+    expect(new Set(TUTORIELS.map((t) => t.id)).size).toBe(TUTORIELS.length);
+  });
+});
+
+// jsdom ne calcule pas de mise en page : on donne une taille aux éléments repérés.
+function rendreVisible(el) {
+  el.getBoundingClientRect = () => ({ top: 100, left: 100, width: 120, height: 40, right: 220, bottom: 140 });
+  el.getClientRects = () => [1];
+  el.scrollIntoView = () => {};
+}
+
+describe("tutoriel pas à pas", () => {
+  beforeEach(() => { cleanup(); app.mode = "cashier"; app.setMode.mockClear(); vi.useFakeTimers(); });
+
+  it("bulle sur le bouton, passe au clic, puis « Suivant » jusqu'à la fin", async () => {
+    function Ecran() {
+      const [onglet, setOnglet] = React.useState("matrix");
+      return (<div>
+        <button data-tour="nav-stock" data-actif="0" ref={(el) => el && rendreVisible(el)}>Stock</button>
+        <button data-tour="stock-onglet-inventory" ref={(el) => el && rendreVisible(el)} onClick={() => setOnglet("inventory")}>Inventaire</button>
+        {onglet === "inventory" && <input data-tour="inv-recherche" ref={(el) => el && rendreVisible(el)} />}
+      </div>);
+    }
+    render(<GuideProvider><RechercheAide sections={[]} onOuvrirSection={() => {}} /><Ecran /></GuideProvider>);
+    fireEvent.change(screen.getByTestId("recherche-aide"), { target: { value: "comment faire un inventaire" } });
+    fireEvent.click(screen.getByTestId("tuto-inventaire"));
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("Ouvrez l'écran « Stock »");
+    expect(screen.getByTestId("guide-halo")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Stock"));
+    await act(async () => { vi.advanceTimersByTime(500); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("onglet « Inventaire »");
+
+    fireEvent.click(screen.getByText("Inventaire"));
+    await act(async () => { vi.advanceTimersByTime(500); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("Scannez un article");
+
+    // Étapes suivantes : éléments absents de cet écran de test → bulle centrée, « Suivant » toujours possible
+    for (let i = 0; i < 3; i++) { fireEvent.click(screen.getByTestId("guide-suivant")); await act(async () => { vi.advanceTimersByTime(250); }); }
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("Valider l'inventaire");
+    expect(screen.getByTestId("guide-suivant").textContent).toBe("Terminer");
+    fireEvent.click(screen.getByTestId("guide-suivant"));
+    expect(screen.queryByTestId("guide-bulle")).toBeNull();
+    expect(app.notify).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("écran déjà ouvert : l'étape « ouvrez l'écran » est sautée", async () => {
+    render(<GuideProvider><RechercheAide sections={[]} /><button data-tour="nav-stock" data-actif="1" ref={(el) => el && rendreVisible(el)}>Stock</button></GuideProvider>);
+    fireEvent.click(screen.getByTestId("tuto-inventaire"));
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("onglet « Inventaire »");
+    vi.useRealTimers();
+  });
+
+  it("tutoriel de l'autre mode : propose de changer de mode", async () => {
+    render(<GuideProvider><RechercheAide sections={[]} /></GuideProvider>);
+    fireEvent.change(screen.getByTestId("recherche-aide"), { target: { value: "créer un produit" } });
+    fireEvent.click(screen.getByTestId("tuto-produit"));
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("mode Gestion");
+    fireEvent.click(screen.getByTestId("guide-changer-mode"));
+    expect(app.setMode).toHaveBeenCalledWith("dashboard");
+    vi.useRealTimers();
+  });
+
+  it("Échap ferme le tutoriel", async () => {
+    render(<GuideProvider><RechercheAide sections={[]} /></GuideProvider>);
+    fireEvent.click(screen.getByTestId("tuto-vente"));
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(screen.getByTestId("guide-bulle")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("guide-bulle")).toBeNull();
+    vi.useRealTimers();
+  });
+});

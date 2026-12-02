@@ -111,7 +111,7 @@ function PromosScreen(){
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
       <div><h2 style={{fontSize:22,fontWeight:800,margin:0}}>Promotions</h2>
         <p style={{fontSize:12,color:C.textMuted,marginTop:2}}>{promos.filter(p=>p.active).length} active{promos.filter(p=>p.active).length>1?"s":""} sur {promos.length}</p></div>
-      <Btn onClick={()=>{setEditId(null);setNp(defaultNp);setCreateModal(true);}} style={{fontSize:11,background:C.warn}}><Plus size={12}/> Nouvelle promo</Btn></div>
+      <Btn data-tour="promos-nouvelle" onClick={()=>{setEditId(null);setNp(defaultNp);setCreateModal(true);}} style={{fontSize:11,background:C.warn}}><Plus size={12}/> Nouvelle promo</Btn></div>
 
     <div style={{display:"flex",flexDirection:"column",gap:10}}>
       {promos.map(pm=>{const t=pm.promo_type||pm.type;const dt=pm.discount_type||pm.discountType||"percent";

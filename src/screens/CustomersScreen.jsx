@@ -71,7 +71,7 @@ function CustomersScreen(){
         <Btn variant="outline" onClick={()=>{setCsvModal(true);setCsvStep(0);setCsvData([]);}} style={{fontSize:11}}><Upload size={12}/> Import CSV</Btn>
         {perm?.().canExport&&<Btn variant="outline" data-testid="exporter-clients" onClick={()=>exporterClients("xlsx")} style={{fontSize:11}} title="Tous les clients avec toutes les infos de leur fiche (Excel)"><Download size={12}/> Exporter (Excel)</Btn>}
         {perm?.().canExport&&<Btn variant="outline" data-testid="exporter-clients-csv" onClick={()=>exporterClients("csv")} style={{fontSize:11}} title="Même fichier au format CSV"><Download size={12}/> CSV</Btn>}
-        <Btn onClick={()=>setNewCustModal(true)} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau client</Btn></div></div>
+        <Btn data-tour="clients-nouveau" onClick={()=>setNewCustModal(true)} style={{fontSize:11,background:C.primary}}><Plus size={12}/> Nouveau client</Btn></div></div>
     <div style={{display:"flex",gap:10}}>
       <div style={{flex:sel?`0 0 280px`:"1",transition:"flex 0.3s ease",maxHeight:"calc(100vh - 140px)",overflowY:"auto"}}>
         <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher nom, email, téléphone…" style={{marginBottom:10,height:36}}/>
