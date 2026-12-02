@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Ventes en ligne (liaison site <-> caisse, Happy Blue Tea 02/12/2026) : commandes du site, non fiscal.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, cleanup, waitFor } from "@testing-library/react";
+import { render, cleanup, waitFor, fireEvent } from "@testing-library/react";
 import React from "react";
 
 const ventesEnLigne = vi.fn();
@@ -29,6 +29,17 @@ describe("Écran Ventes en ligne", () => {
     expect(r.container.textContent).toMatch(/Alice Martin/);
     expect(r.container.textContent).toMatch(/Remboursée/);
     expect(r.queryByTestId("vel-inactif")).toBeNull();
+  });
+
+  it("sépare particuliers et professionnels, et filtre sur un canal", async () => {
+    ventesEnLigne.mockResolvedValue({ ...DONNEES,
+      par_canal: [{ canal: "site", commandes: 2, ca_ttc: 33.5, ca_ht: 31.75 }, { canal: "pro", commandes: 1, ca_ttc: 105.5, ca_ht: 100 }],
+      dernieres: [...DONNEES.dernieres, { site_ref: "PRO-000001", canal: "pro", status: "payee", placed_at: "2026-12-02T10:00:00Z", total_ttc: 105.5, nb_lignes: 2, client: "Boutique Test" }] });
+    const r = render(<VentesEnLigneScreen />);
+    await waitFor(() => expect(r.getByTestId("vel-canaux").textContent).toMatch(/Professionnels : 1 commande/));
+    expect(r.container.textContent).toMatch(/PRO-000001PRO/);
+    fireEvent.change(r.getByTestId("vel-canal"), { target: { value: "pro" } });
+    await waitFor(() => expect(ventesEnLigne).toHaveBeenLastCalledWith(expect.objectContaining({ canal: "pro" })));
   });
 
   it("prévient quand la liaison n'est pas activée", async () => {
