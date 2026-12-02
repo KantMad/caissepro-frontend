@@ -55,7 +55,15 @@ export function GuideProvider({ children }) {
   }, [mode]);
   const arreter = useCallback(() => setActif(null), []);
   const valeur = useMemo(() => ({ demarrer, arreter, actif }), [demarrer, arreter, actif]);
-  return (<GuideCtx.Provider value={valeur}>{children}{actif && <Visite actif={actif} setActif={setActif} />}</GuideCtx.Provider>);
+  return (<GuideCtx.Provider value={valeur}>{children}{actif && <GardeGuide key={actif.tuto.id} onErreur={arreter}><Visite actif={actif} setActif={setActif} /></GardeGuide>}</GuideCtx.Provider>);
+}
+
+// Garde-fou : si le guide plante, on ferme le tutoriel ; la caisse continue (pas d'écran « Erreur détectée »).
+class GardeGuide extends React.Component {
+  constructor(p) { super(p); this.state = { erreur: false }; }
+  static getDerivedStateFromError() { return { erreur: true }; }
+  componentDidCatch(e) { console.error("GUIDE_ERREUR:", e && e.message); try { this.props.onErreur?.(); } catch (x) { /* rien */ } }
+  render() { return this.state.erreur ? null : this.props.children; }
 }
 
 // ══════════ La visite guidée (halo + bulle) ══════════
@@ -136,8 +144,6 @@ function Visite({ actif, setActif }) {
     return () => { window.removeEventListener("keydown", auClavier); window.removeEventListener("resize", auRedim); };
   }, [fermer]);
 
-  useLayoutEffect(() => { if (bulleRef.current) setHBulle(bulleRef.current.offsetHeight); });
-
   // Étape « ouvrez l'écran … » la plus proche avant celle-ci : point de reprise si on s'est égaré
   let idxReprise = -1;
   if (etape) for (let i = idx - 1; i >= 0; i--) if (tuto.etapes[i].nav) { idxReprise = i; break; }
@@ -152,6 +158,14 @@ function Visite({ actif, setActif }) {
   else if (!vue.rect && etape.cible) texte = `${etape.texte}\n\nL'élément à montrer n'est pas encore à l'écran : faites d'abord ce qui est indiqué (ou l'étape précédente), il apparaîtra et le guide le montrera. S'il ne vient pas (autre écran ouvert, panier vide, fonction réservée)${idxReprise >= 0 ? ", « Reprendre » vous ramène au bon endroit" : ""}, ou passez à la suite.`;
   else { texte = etape.texte; consigneClic = !!(etape.action === "clic" || etape.nav); }
   const sansDroit = tuto.droit && !(perm?.() || {})[tuto.droit];
+
+  // Hauteur de la bulle, pour la placer. Mesurée seulement quand son contenu change, et un écart
+  // de 1-2 px est ignoré : sur la Sunmi, l'arrondi d'écran faisait varier la hauteur d'1 px selon
+  // la position, la position dépendait de la hauteur → boucle infinie (erreur React #185, appli plantée).
+  useLayoutEffect(() => {
+    const h = bulleRef.current ? bulleRef.current.offsetHeight : 0;
+    if (h) setHBulle(v => (Math.abs(v - h) > 2 ? h : v));
+  }, [texte, idx, consigneClic, sansDroit, vue.repli, vue.masque, taille.w]);
 
   // ── Placement de la bulle ──
   const vw = taille.w, vh = taille.h, M = 12, GAP = 14;
@@ -192,7 +206,7 @@ function Visite({ actif, setActif }) {
           transition: "top .2s, left .2s, width .2s, height .2s" }} />
       : !enCoin && <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.35)", pointerEvents: "none", zIndex: 99990 }} />}
     <div ref={bulleRef} role="dialog" aria-label={`Tutoriel : ${tuto.titre}`} data-testid="guide-bulle"
-      style={{ position: "fixed", left: pos.left, top: Math.max(M, pos.top), width: W, boxSizing: "border-box", zIndex: 99991, background: C.surface, color: C.text,
+      style={{ position: "fixed", left: Math.round(pos.left), top: Math.round(Math.max(M, pos.top)), width: W, boxSizing: "border-box", zIndex: 99991, background: C.surface, color: C.text,
         borderRadius: 14, boxShadow: "0 12px 40px rgba(15,23,42,0.35)", border: `2px solid ${accent}`, padding: "12px 14px",
         fontFamily: "'DM Sans',system-ui,sans-serif", animation: "guideBulle .2s ease" }} key={`${idx}:${vue.repli}:${vue.masque}`}>
       {fleche && <div aria-hidden="true" style={{ position: "fixed", width: 14, height: 14, background: C.surface, transform: "rotate(45deg)",

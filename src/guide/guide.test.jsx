@@ -150,6 +150,27 @@ describe("tutoriel pas à pas", () => {
     vi.useRealTimers();
   });
 
+  // Bug réel (erreur React #185 sur la Sunmi) : la hauteur de la bulle variait d'1 px selon sa position
+  // (arrondi d'écran), sa position dépendait de sa hauteur → boucle infinie de rendus, appli plantée.
+  it("bulle dont la hauteur change avec sa position : pas de boucle infinie", async () => {
+    const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get() {
+      if (this.dataset?.testid !== "guide-bulle") return 0;
+      return Math.round(parseFloat(this.style.top) || 0) % 2 ? 180 : 181; } });
+    const erreurs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<GuideProvider><RechercheAide sections={[]} /></GuideProvider>);
+      fireEvent.click(screen.getByTestId("tuto-vente"));
+      await act(async () => { vi.advanceTimersByTime(1000); });
+      expect(screen.getByTestId("guide-bulle")).toBeTruthy();
+      expect(erreurs.mock.calls.map(c => String(c[0])).join("\n")).not.toMatch(/Maximum update depth/);
+    } finally {
+      erreurs.mockRestore();
+      if (d) Object.defineProperty(HTMLElement.prototype, "offsetHeight", d); else delete HTMLElement.prototype.offsetHeight;
+      vi.useRealTimers();
+    }
+  });
+
   it("Échap ferme le tutoriel", async () => {
     render(<GuideProvider><RechercheAide sections={[]} /></GuideProvider>);
     fireEvent.click(screen.getByTestId("tuto-vente"));
