@@ -107,6 +107,39 @@ describe("tutoriel pas à pas", () => {
     vi.useRealTimers();
   });
 
+  it("fenêtre ouverte par-dessus le bouton : pas de halo, message et reprise automatique", async () => {
+    let recouvert = true;
+    const voile = document.createElement("div");
+    document.elementFromPoint = (x, y) => (recouvert ? voile : document.querySelector('[data-tour="vente-recherche"]'));
+    render(<GuideProvider><RechercheAide sections={[]} />
+      <button data-tour="nav-sales" data-actif="1" ref={(el) => el && rendreVisible(el)}>Vente</button>
+      <input data-tour="vente-recherche" ref={(el) => el && rendreVisible(el)} /></GuideProvider>);
+    fireEvent.click(screen.getByTestId("tuto-vente"));
+    await act(async () => { vi.advanceTimersByTime(500); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("Une fenêtre est ouverte par-dessus");
+    expect(screen.queryByTestId("guide-halo")).toBeNull();
+    recouvert = false; // fenêtre fermée
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect(screen.getByTestId("guide-bulle").textContent).not.toContain("par-dessus");
+    expect(screen.getByTestId("guide-halo")).toBeTruthy();
+    delete document.elementFromPoint;
+    vi.useRealTimers();
+  });
+
+  it("parti sur un autre écran : « Reprendre » renvoie à l'étape « ouvrez l'écran »", async () => {
+    render(<GuideProvider><RechercheAide sections={[]} />
+      <button data-tour="nav-stock" data-actif="0" ref={(el) => el && rendreVisible(el)}>Stock</button></GuideProvider>);
+    fireEvent.click(screen.getByTestId("tuto-inventaire"));
+    await act(async () => { vi.advanceTimersByTime(250); });
+    fireEvent.click(screen.getByTestId("guide-suivant")); // passe l'étape « Stock » sans y aller
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("pas visible ici");
+    fireEvent.click(screen.getByTestId("guide-reprendre"));
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("Ouvrez l'écran « Stock »");
+    vi.useRealTimers();
+  });
+
   it("Échap ferme le tutoriel", async () => {
     render(<GuideProvider><RechercheAide sections={[]} /></GuideProvider>);
     fireEvent.click(screen.getByTestId("tuto-vente"));

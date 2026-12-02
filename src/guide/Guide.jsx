@@ -23,6 +23,23 @@ function visible(el) {
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && el.getClientRects().length > 0;
 }
+// L'élément est-il recouvert (fenêtre ouverte par-dessus, ex. « Choisir une variante ») ?
+// On regarde ce qui est réellement au premier plan à son centre. Le halo est ignoré (pointer-events
+// none) ; la bulle du guide aussi. Sans elementFromPoint (tests jsdom) : jamais recouvert.
+export function estRecouvert(el, bulle) {
+  if (!el || typeof document === "undefined" || typeof document.elementFromPoint !== "function") return false;
+  const r = el.getBoundingClientRect();
+  const points = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + Math.min(10, r.width / 2), r.top + Math.min(10, r.height / 2)]];
+  let vu = 0, cache = 0;
+  for (const [x, y] of points) {
+    if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
+    const t = document.elementFromPoint(x, y);
+    if (!t) continue;
+    if (el.contains(t) || t.contains(el) || (bulle && bulle.contains(t))) vu++; else cache++;
+  }
+  return cache > 0 && vu === 0;
+}
+
 export function trouverCible(nom) {
   if (!nom || typeof document === "undefined") return null;
   const els = document.querySelectorAll(`[data-tour="${nom}"]`);
@@ -47,7 +64,7 @@ function Visite({ actif, setActif }) {
   const { tuto, idx } = actif;
   const etape = idx >= 0 ? tuto.etapes[idx] : null;
   const nomCible = etape ? (etape.nav ? `nav-${etape.nav}` : etape.cible) : null;
-  const [vue, setVue] = useState({ rect: null, repli: false });
+  const [vue, setVue] = useState({ rect: null, repli: false, masque: false });
   const elRef = useRef(null);
   const derniereEtapeDefilee = useRef(null);
   const bulleRef = useRef(null);
@@ -69,7 +86,7 @@ function Visite({ actif, setActif }) {
 
   // Recherche de l'élément à l'écran (polling : les écrans et fenêtres apparaissent à tout moment)
   useEffect(() => {
-    if (!etape) { elRef.current = null; setVue({ rect: null, repli: false }); return; }
+    if (!etape) { elRef.current = null; setVue({ rect: null, repli: false, masque: false }); return; }
     let fini = false;
     const tick = () => {
       if (fini) return;
@@ -77,16 +94,17 @@ function Visite({ actif, setActif }) {
       let el = trouverCible(nomCible), repli = false;
       if (el && etape.nav && el.dataset.actif === "1") { aller(idx + 1); return; } // écran déjà ouvert
       if (!el && etape.nav) { el = trouverCible("nav-plus") || trouverCible("nav-menu"); repli = !!el; }
+      const masque = !!el && estRecouvert(el, bulleRef.current);
       elRef.current = el ? { el, repli } : null;
-      if (el && derniereEtapeDefilee.current !== `${tuto.id}:${idx}:${repli}`) {
+      if (el && !masque && derniereEtapeDefilee.current !== `${tuto.id}:${idx}:${repli}`) {
         derniereEtapeDefilee.current = `${tuto.id}:${idx}:${repli}`;
         try { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch (e) { /* vieux navigateur */ }
       }
       const r = el ? el.getBoundingClientRect() : null;
       setVue(v => {
         const nr = r ? { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) } : null;
-        const meme = v.repli === repli && ((!nr && !v.rect) || (nr && v.rect && nr.top === v.rect.top && nr.left === v.rect.left && nr.width === v.rect.width && nr.height === v.rect.height));
-        return meme ? v : { rect: nr, repli };
+        const meme = v.repli === repli && v.masque === masque && ((!nr && !v.rect) || (nr && v.rect && nr.top === v.rect.top && nr.left === v.rect.left && nr.width === v.rect.width && nr.height === v.rect.height));
+        return meme ? v : { rect: nr, repli, masque };
       });
     };
     tick();
@@ -115,21 +133,27 @@ function Visite({ actif, setActif }) {
 
   useLayoutEffect(() => { if (bulleRef.current) setHBulle(bulleRef.current.offsetHeight); });
 
+  // Étape « ouvrez l'écran … » la plus proche avant celle-ci : point de reprise si on s'est égaré
+  let idxReprise = -1;
+  if (etape) for (let i = idx - 1; i >= 0; i--) if (tuto.etapes[i].nav) { idxReprise = i; break; }
+
   // ── Texte de la bulle ──
   const modeCible = tuto.mode === "gestion" ? "gestion" : "caisse";
   let texte, consigneClic = false;
   if (!etape) texte = `Ce guide se fait dans le mode ${LIBELLE_MODE[modeCible]}.${modeCible === "caisse" ? " Si l'écran d'ouverture de caisse apparaît, ouvrez la caisse : le guide continuera ensuite." : ""}`;
+  else if (vue.masque) texte = `${etape.texte}\n\nUne fenêtre est ouverte par-dessus. Terminez ce que vous y faites ou fermez-la (✕) : le guide reprendra ici tout seul.`;
   else if (vue.repli) { texte = "Ouvrez le menu en touchant ce bouton."; consigneClic = true; }
   else if (!vue.rect && etape.nav) texte = `${etape.texte} (Changement d'écran en cours…)`;
-  else if (!vue.rect && etape.cible) texte = `${etape.texte}\n\nCe bouton n'est pas visible pour l'instant (étape précédente pas encore faite, panier vide ou fonction réservée). Vous pouvez passer à la suite.`;
+  else if (!vue.rect && etape.cible) texte = `${etape.texte}\n\nCe bouton n'est pas visible ici (autre écran ouvert, étape précédente pas faite, panier vide ou fonction réservée).${idxReprise >= 0 ? " « Reprendre » vous ramène au bon endroit, ou passez à la suite." : " Vous pouvez passer à la suite."}`;
   else { texte = etape.texte; consigneClic = !!(etape.action === "clic" || etape.nav); }
   const sansDroit = tuto.droit && !(perm?.() || {})[tuto.droit];
 
   // ── Placement de la bulle ──
   const vw = taille.w, vh = taille.h, M = 12, GAP = 14;
   const W = Math.min(330, vw - 2 * M);
-  const rect = vue.rect;
-  let pos = { left: (vw - W) / 2, top: vh - hBulle - 24 }, fleche = null;
+  const rect = vue.masque ? null : vue.rect;
+  const enCoin = vue.masque; // fenêtre ouverte : bulle dans un coin, sans assombrir
+  let pos = enCoin ? (vw < 640 ? { left: (vw - W) / 2, top: M } : { left: vw - W - M, top: vh - hBulle - M }) : { left: (vw - W) / 2, top: vh - hBulle - 24 }, fleche = null;
   if (rect) {
     const cx = rect.left + rect.width / 2;
     const clampL = (l) => Math.max(M, Math.min(vw - W - M, l));
@@ -161,11 +185,11 @@ function Visite({ actif, setActif }) {
       ? <div data-testid="guide-halo" aria-hidden="true" style={{ position: "fixed", top: rect.top - 6, left: rect.left - 6, width: rect.width + 12, height: rect.height + 12,
           borderRadius: 12, border: `3px solid ${accent}`, pointerEvents: "none", zIndex: 99990, animation: "guideHalo 1.6s ease-in-out infinite",
           transition: "top .2s, left .2s, width .2s, height .2s" }} />
-      : <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.35)", pointerEvents: "none", zIndex: 99990 }} />}
+      : !enCoin && <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.35)", pointerEvents: "none", zIndex: 99990 }} />}
     <div ref={bulleRef} role="dialog" aria-label={`Tutoriel : ${tuto.titre}`} data-testid="guide-bulle"
       style={{ position: "fixed", left: pos.left, top: Math.max(M, pos.top), width: W, boxSizing: "border-box", zIndex: 99991, background: C.surface, color: C.text,
         borderRadius: 14, boxShadow: "0 12px 40px rgba(15,23,42,0.35)", border: `2px solid ${accent}`, padding: "12px 14px",
-        fontFamily: "'DM Sans',system-ui,sans-serif", animation: "guideBulle .2s ease" }} key={`${idx}:${vue.repli}`}>
+        fontFamily: "'DM Sans',system-ui,sans-serif", animation: "guideBulle .2s ease" }} key={`${idx}:${vue.repli}:${vue.masque}`}>
       {fleche && <div aria-hidden="true" style={{ position: "fixed", width: 14, height: 14, background: C.surface, transform: "rotate(45deg)",
         ...(fleche.cote === "haut" ? { left: fleche.x - 7, top: Math.max(M, pos.top) - 8, borderLeft: `2px solid ${accent}`, borderTop: `2px solid ${accent}` } : {}),
         ...(fleche.cote === "bas" ? { left: fleche.x - 7, top: Math.max(M, pos.top) + hBulle - 7, borderRight: `2px solid ${accent}`, borderBottom: `2px solid ${accent}` } : {}),
@@ -184,6 +208,7 @@ function Visite({ actif, setActif }) {
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12 }}>
         {idx >= 0 && <span style={{ fontSize: 11, color: C.textMuted, fontWeight: 600 }}>Étape {idx + 1}/{total}</span>}
         <div style={{ flex: 1 }} />
+        {etape && !vue.rect && !etape.nav && idxReprise >= 0 && <button data-testid="guide-reprendre" onClick={() => aller(idxReprise)} style={btn(false)}>↺ Reprendre</button>}
         {idx > 0 && !tuto.etapes[idx - 1].nav && <button onClick={() => aller(idx - 1)} style={btn(false)}><ChevronLeft size={14} /> Retour</button>}
         {!etape
           ? <button data-testid="guide-changer-mode" onClick={() => { setMode(modeCible === "gestion" ? "dashboard" : "cashier"); setActif(a => a && { ...a, idx: 0 }); }} style={btn(true)}>Passer en mode {modeCible === "gestion" ? "Gestion" : "Caisse"}</button>
