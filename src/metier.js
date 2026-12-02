@@ -132,13 +132,16 @@ export function coffretsPossibles(compo, stockDe) {
 // Étiquette EAN-13 : préfixe (2 chiffres, ex. 27/28) + code article (5) + poids en g ou prix en
 // centimes (5) + clé. Réglages : settings.balancePrefixes (« 27,28 ») et settings.balanceMode
 // (« poids » par défaut, ou « prix »). Le code article = « Code balance » de la fiche produit.
+// Préfixe 21 accepté (réglage d'usine des balances DIGI) bien que les EAN internes des produits
+// commencent par 210 : le scan cherche d'abord le produit, et une étiquette 21 au code article
+// inconnu continue vers la recherche produit au lieu d'être refusée (voir context.jsx).
 export const cleEan13Valide = (code) => {
   if (!/^\d{13}$/.test(code)) return false;
   const d = code.split("").map(Number);
   const somme = d.slice(0, 12).reduce((s, x, i) => s + x * (i % 2 ? 3 : 1), 0);
   return (10 - (somme % 10)) % 10 === d[12];
 };
-export const prefixesBalance = (settings) => String(settings?.balancePrefixes || "").split(/[\s,;]+/).filter(x => /^2[2-8]$/.test(x));
+export const prefixesBalance = (settings) => String(settings?.balancePrefixes || "").split(/[\s,;]+/).filter(x => /^2[1-8]$/.test(x));
 export function lireEtiquetteBalance(code, settings) {
   const c = String(code || "").trim();
   if (!estEpicerie(settings) || !prefixesBalance(settings).includes(c.slice(0, 2)) || !cleEan13Valide(c)) return null;

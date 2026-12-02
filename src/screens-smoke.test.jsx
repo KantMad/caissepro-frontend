@@ -8,10 +8,12 @@ import { render, cleanup, fireEvent, waitFor, act } from "@testing-library/react
 import React from "react";
 
 vi.mock("./printer.js", () => ({ default: { connect: vi.fn(), isConnected: () => false, disconnect: vi.fn(), on: () => () => {} } }));
+const scans = vi.hoisted(() => []);   // abonnés du lecteur de codes-barres simulé
 vi.mock("./hardware.js", () => ({
   // impression navigateur : toute methode (printReceipt, printAvoir…) reussit
   BrowserPrintAdapter: class { constructor() { return new Proxy(this, { get: (t, k) => (k === "then" ? undefined : () => Promise.resolve(true)) }); } },
-  default: { init: () => "browser", currentProfile: { id: "browser" }, setHardware: vi.fn(), getActiveAdapter: () => null, detect: vi.fn(), on: () => () => {}, charge: vi.fn() },
+  default: { scanner: { start() {}, stop() {}, onScan(fn) { scans.push(fn); return () => { const i = scans.indexOf(fn); if (i >= 0) scans.splice(i, 1); }; } },
+             init: () => "browser", currentProfile: { id: "browser" }, setHardware: vi.fn(), getActiveAdapter: () => null, detect: vi.fn(), on: () => () => {}, charge: vi.fn() },
 }));
 // Simulacre d'API avec des donnees REALISTES, au format exact du serveur :
 // snake_case, montants NUMERIC renvoyes en CHAINES par PostgreSQL, champs parfois nuls.
@@ -578,6 +580,24 @@ describe("Métier épicerie (METIER=epicerie sur le serveur)", () => {
       await waitFor(() => expect(ctx.cart.length).toBe(1));
       expect(ctx.cart[0]).toMatchObject({ quantity: 1, product: { price: 6.79 }, variant: { size: "85 g", poidsG: 85 } });
     } finally { API.settings.get = avant; }
+  });
+
+  it("Scan d'une vraie étiquette DIGI (drapeau 21) : Danse des Mirabelles 184 g au panier", async () => {
+    const API = await import("./api.js");
+    const avantS = API.settings.get, avantP = API.products.list;
+    API.settings.get = () => Promise.resolve({ name: "Épicerie", pricingMode: "TTC", metier: "epicerie", balancePrefixes: "21", balanceMode: "poids" });
+    API.products.list = () => Promise.resolve([{ id: "p395", name: "Danse des Mirabelles", sku: "395", price: "7.00", cost_price: "0",
+      tax_rate: "0.0550", category: "Thés", active: true, poids_ref_g: 100, code_balance: "395",
+      variants: [{ id: "v395", color: "—", size: "Vrac", ean: "2100000003951", stock: 5000, stock_alert: 0 }] }]);
+    try {
+      let ctx; const Harness = () => { ctx = useApp(); return null; };
+      render(<AppProvider><Harness /></AppProvider>);
+      await waitFor(() => expect(ctx.products.some(p => p.codeBalance === "395") && ctx.settings.balancePrefixes === "21").toBe(true));
+      await act(async () => { for (const f of [...scans]) await f("2100395001847"); });
+      await waitFor(() => expect(ctx.cart.length).toBe(1));
+      expect(ctx.cart[0]).toMatchObject({ quantity: 1, product: { name: "Danse des Mirabelles" }, variant: { size: "184 g", poidsG: 184 } });
+      expect(ctx.cart[0].product.price).toBeCloseTo(12.88, 2);
+    } finally { API.settings.get = avantS; API.products.list = avantP; }
   });
 
   it("Téléphone : bouton Scanner (appareil photo) seulement si l'écran est tactile et le navigateur sait lire", async () => {

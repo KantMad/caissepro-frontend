@@ -123,6 +123,12 @@ describe("Balances étiquetteuses", () => {
     expect(lireEtiquetteBalance("2700123000854", { ...epi, balancePrefixes: "28" })).toBeNull();
     expect(lireEtiquetteBalance("2700123000854", { balancePrefixes: "27" })).toBeNull();
   });
+  it("étiquette DIGI de Happy Blue Tea (drapeau 21) : Danse des Mirabelles, 184 g et 82 g", () => {
+    const hbt = { metier: "epicerie", balancePrefixes: "21" };
+    expect(lireEtiquetteBalance("2100395001847", hbt)).toEqual({ codeArticle: "395", valeur: 184, mode: "poids" });
+    expect(lireEtiquetteBalance("2100395000826", hbt)).toEqual({ codeArticle: "395", valeur: 82, mode: "poids" });
+    expect(lireEtiquetteBalance("2100395001847", epi)).toBeNull();
+  });
   it("étiquette prix : grammes recalculés depuis le prix (6,80 € à 8 €/100 g = 85 g)", () => {
     const e = lireEtiquetteBalance("2800123006808", { ...epi, balanceMode: "prix" });
     expect(e).toEqual({ codeArticle: "123", valeur: 680, mode: "prix" });

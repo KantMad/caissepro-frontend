@@ -1753,12 +1753,12 @@ function SettingsScreen(){
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>Préfixes des étiquettes</label>
           <Input data-testid="balance-prefixes" value={settings.balancePrefixes||""} placeholder="ex. 27, 28" onChange={e=>setSettings(s=>({...s,balancePrefixes:e.target.value}))}/>
-          <div style={{fontSize:9,color:C.textMuted,marginTop:3}}>Entre 22 et 28 (20, 21 et 29 sont pris par la caisse). Voir le réglage « code-barres » de la balance.</div></div>
+          <div style={{fontSize:9,color:C.textMuted,marginTop:3}}>Entre 21 et 28 (20 et 29 sont pris par la caisse). Les balances DIGI impriment 21 par défaut. Voir le réglage « code-barres » de la balance.</div></div>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>L'étiquette contient</label>
           <select value={settings.balanceMode||"poids"} onChange={e=>setSettings(s=>({...s,balanceMode:e.target.value}))} style={{width:"100%",padding:10,borderRadius:10,border:`2px solid ${C.border}`,fontSize:12,fontFamily:"inherit"}}>
             <option value="poids">Le poids (en grammes)</option><option value="prix">Le prix (en centimes)</option></select></div></div>
       <Btn onClick={()=>{const lst=String(settings.balancePrefixes||"").split(/[\s,;]+/).filter(Boolean);
-          if(lst.some(x=>!/^2[2-8]$/.test(x))){notify("Préfixes : entre 22 et 28","error");return;}
+          if(lst.some(x=>!/^2[1-8]$/.test(x))){notify("Préfixes : entre 21 et 28","error");return;}
           saveSettingsNotify({...settings,balancePrefixes:lst.join(","),balanceMode:settings.balanceMode||"poids"},"Balances");addAudit("CONFIG","Balances étiquetteuses mises à jour");}}
         style={{width:"100%",height:40,background:C.primary,marginBottom:16}}><Save size={14}/> Enregistrer</Btn>
       {(()=>{const pes=(products||[]).filter(venduAuPoids);const avec=pes.filter(p=>p.codeBalance);

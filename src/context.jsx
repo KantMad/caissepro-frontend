@@ -1558,12 +1558,13 @@ function AppProvider({children}){
       // 1b. Etiquette de balance (épicerie) : 2X + code article + poids ou prix + clé
       const etiq=lireEtiquetteBalance(code,settingsRef.current);
       if(etiq){const p=productsRef.current.find(x=>x.codeBalance&&String(parseInt(x.codeBalance,10))===etiq.codeArticle);
-        if(!p){notifyRef.current(`Étiquette balance : code article ${etiq.codeArticle} inconnu (renseignez le « Code balance » sur la fiche du produit)`,"error");return;}
-        const v=p.variants?.[0];const g=grammesEtiquette(etiq,p);
+        if(!p&&String(code).trim().startsWith("21")){/* peut être un EAN interne 210… pas encore en mémoire : on continue */}
+        else if(!p){notifyRef.current(`Étiquette balance : code article ${etiq.codeArticle} inconnu (renseignez le « Code balance » sur la fiche du produit)`,"error");return;}
+        else{const v=p.variants?.[0];const g=grammesEtiquette(etiq,p);
         if(!v||!(g>0)||!venduAuPoids(p)){notifyRef.current(`Étiquette balance : ${p.name} n'est pas vendu au poids`,"error");return;}
         alerteDlcRef.current(p,v);
         addPeseeAuPanierRef.current(p,v,g,etiq.mode==="prix"?{prix:etiq.valeur/100}:{});
-        notifyRef.current(`${p.name} ajouté (${g} g${etiq.mode==="prix"?`, ${(etiq.valeur/100).toFixed(2)} €`:""})`);return;}
+        notifyRef.current(`${p.name} ajouté (${g} g${etiq.mode==="prix"?`, ${(etiq.valeur/100).toFixed(2)} €`:""})`);return;}}
       // 2. Try ticket/avoir/retouche barcode (EAN-13 starting with "200"/"201"/"203")
       // Only navigate to history if we're NOT on the sales screen (don't interrupt cart)
       const currentMode=sessionStorage.getItem("caissepro_mode")||"cashier";
@@ -1617,6 +1618,8 @@ function AppProvider({children}){
           addToCartRef.current(p,v);notifyRef.current(p.name+" ajouté ("+code+")");return;
         }
       }catch(e){/* 404 / hors-ligne → code réellement inconnu */}
+      const etiq21=lireEtiquetteBalance(code,settingsRef.current);
+      if(etiq21){notifyRef.current(`Étiquette balance : code article ${etiq21.codeArticle} inconnu (renseignez le « Code balance » sur la fiche du produit)`,"error");return;}
       notifyRef.current("Code-barres inconnu: "+code,"error");
     });
     return()=>{s.stop();off();};},[]); // eslint-disable-line react-hooks/exhaustive-deps
