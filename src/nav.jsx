@@ -3,7 +3,7 @@ import {
   ShoppingCart, Lock, User as UserIcon, Store, LayoutDashboard, LogOut, Wallet,
   BarChart3, Package, Receipt, RotateCcw, Users, TrendingUp, DollarSign, Euro,
   Shield, Download, FileText, Settings, CheckCircle2, AlertTriangle, Save,
-  Archive, Activity, Bell, Plus, Trash2, HelpCircle, Grid, Gift, Percent, Zap, Truck, Tag, Heart, Scissors
+  Archive, Activity, Bell, Plus, Trash2, HelpCircle, Grid, Gift, Percent, Zap, Truck, Tag, Heart, Scissors, Globe, ExternalLink
 } from "lucide-react";
 import * as API from "./api.js";
 import { CO, PERMS, C, initUsers } from "./constants.jsx";
@@ -315,6 +315,10 @@ function DashboardNav({active,onNav,vp,mobileOpen,onCloseMobile}){
     // (false des qu'aucun secret gestlog n'est configure) -> invisible chez un client.
     {title:"Commerce",items:[{id:"products",l:"Produits",i:Package},{id:"labels",l:"Étiquettes",i:Tag},{id:"stock",l:"Stock",i:Grid},...(settings?.gestlogEnabled?[{id:"gestlog",l:"Livraisons gestlog",i:Truck}]:[]),{id:"stats",l:"Statistiques",i:BarChart3},{id:"returns",l:"Retours & Avoirs",i:RotateCcw},{id:"cashmovements",l:"Tiroir-caisse",i:Wallet},{id:"registersessions",l:"Ouv./Ferm. caisse",i:Lock},{id:"exports",l:"Exports & Factures",i:Download},{id:"prestataires",l:"Prestataires",i:Scissors}]},
     {title:"Relations",items:[{id:"customers",l:"Clients",i:Users},{id:"users",l:"Utilisateurs",i:UserIcon},{id:"giftcards",l:"Cartes cadeaux",i:Gift},{id:"promos",l:"Promotions",i:Zap},...(settings?.titEnabled?[{id:"tit",l:"Tech in touch",i:Heart}]:[]),{id:"footfall",l:"Entrees",i:Activity}]},
+    // Site internet de la boutique (Parametres > Image de marque) : liens externes, nouvel onglet
+    ...((settings?.siteUrl||settings?.siteAdminUrl)?[{title:"Site internet",items:[
+      ...(settings.siteUrl?[{id:"site-web",l:"Voir le site",i:Globe,href:settings.siteUrl}]:[]),
+      ...(settings.siteAdminUrl?[{id:"site-admin",l:"Gérer le site",i:ExternalLink,href:settings.siteAdminUrl}]:[])]}]:[]),
     {title:"Systeme",items:[{id:"storesMgmt",l:"Magasins",i:Store},{id:"tva",l:"Taux de TVA",i:Percent},{id:"settings",l:"Parametres",i:Settings},{id:"fiscal",l:"Fiscal NF525",i:Shield},{id:"audit",l:"Journal d'audit",i:Activity},{id:"help",l:"Aide",i:HelpCircle}]}];
   const inner=(<>
     <div style={{padding:"20px 20px 16px",borderBottom:"1px solid rgba(255,255,255,0.06)"}}>
@@ -342,7 +346,7 @@ function DashboardNav({active,onNav,vp,mobileOpen,onCloseMobile}){
     <nav style={{flex:1,padding:"12px 12px",overflowY:"auto"}}>
       {sections.map((sec,si)=>(<div key={si} style={{marginBottom:sec.title?16:8}}>
         {sec.title&&<div style={{fontSize:10,fontWeight:500,color:"rgba(255,255,255,0.3)",padding:"0 10px",marginBottom:6,letterSpacing:"0.02em"}}>{sec.title}</div>}
-        {sec.items.map(({id,l,i:I})=>(<button key={id} data-tour={`nav-${id}`} data-actif={active===id?"1":"0"} onClick={()=>onNav(id)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:8,border:"none",cursor:"pointer",marginBottom:1,
+        {sec.items.map(({id,l,i:I,href})=>(<button key={id} data-tour={`nav-${id}`} data-actif={active===id?"1":"0"} onClick={()=>href?window.open(href,"_blank","noopener"):onNav(id)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"8px 12px",borderRadius:8,border:"none",cursor:"pointer",marginBottom:1,
       background:active===id?"rgba(255,255,255,0.08)":"transparent",color:active===id?"#fff":"rgba(255,255,255,0.5)",fontSize:12,fontWeight:active===id?500:400,textAlign:"left",
       transition:"all 0.15s",fontFamily:"inherit"}}
       onMouseEnter={e=>{if(active!==id){e.currentTarget.style.background="rgba(255,255,255,0.04)";e.currentTarget.style.color="rgba(255,255,255,0.8)";}}}

@@ -1731,10 +1731,18 @@ function SettingsScreen(){
           <div key={k}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>{l}</label>
             <div style={{display:"flex",gap:6,alignItems:"center"}}><input type="color" value={settings[k]||def} onChange={e=>setSettings(s=>({...s,[k]:e.target.value.toUpperCase()}))} style={{width:36,height:36,border:"none",borderRadius:8,cursor:"pointer"}}/>
               <Input value={settings[k]||""} placeholder={def} onChange={e=>setSettings(s=>({...s,[k]:e.target.value.trim()}))} style={{flex:1}}/></div></div>))}</div>
+      <div style={{borderTop:`1px solid ${C.border}`,paddingTop:12,marginBottom:14}}>
+        <div style={{fontSize:13,fontWeight:700,marginBottom:2}}>Site internet</div>
+        <p style={{fontSize:11,color:C.textMuted,margin:"0 0 8px"}}>Ajoute les boutons « Voir le site » et « Gérer le site » dans le menu du dashboard. Laisser vide pour les masquer.</p>
+        {[["siteUrl","Adresse du site","https://www.maboutique.fr"],["siteAdminUrl","Adresse du back-office du site","https://www.maboutique.fr/admin"]].map(([k,l,ph])=>(
+          <div key={k} style={{marginBottom:8}}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"block",marginBottom:3}}>{l}</label>
+            <Input data-testid={`param-${k}`} value={settings[k]||""} placeholder={ph} onChange={e=>setSettings(s=>({...s,[k]:e.target.value.trim()}))}/></div>))}</div>
       <div style={{display:"flex",gap:8}}>
         <Btn variant="outline" onClick={()=>setSettings(s=>({...s,brandPrimary:"",brandAccent:""}))} style={{flex:1,height:40}}>Couleurs Tech in Cash</Btn>
         <Btn onClick={()=>{const ok=k=>!settings[k]||/^#[0-9a-fA-F]{6}$/.test(settings[k]);
           if(!ok("brandPrimary")||!ok("brandAccent")){notify("Couleur au format #RRGGBB","error");return;}
+          const lienOk=k=>!settings[k]||/^https:\/\/\S+$/.test(settings[k]);
+          if(!lienOk("siteUrl")||!lienOk("siteAdminUrl")){notify("Site internet : adresse commençant par https://","error");return;}
           saveSettingsNotify(settings,"Image de marque");addAudit("CONFIG","Image de marque mise à jour");}} style={{flex:2,height:40,background:C.primary}}><Save size={14}/> Enregistrer</Btn></div>
     </div>}
     {tab==="balance"&&estEpicerie(settings)&&<div style={{maxWidth:600}}>

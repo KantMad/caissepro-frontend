@@ -115,7 +115,7 @@ import {
   TiroirCaisseScreen, CashMovementsScreen, RegisterSessionsScreen, MobileStatsScreen,
   CashRegControl, CSVImportWizard,
 } from "./screens/index.js";
-import { UsersScreen, DashOverview, TVAScreen } from "./nav.jsx";
+import { UsersScreen, DashOverview, TVAScreen, DashboardNav } from "./nav.jsx";
 
 // Un admin en session : sans cela les ecrans affichent « Acces reserve aux administrateurs »
 const asAdmin = () => {
@@ -594,6 +594,26 @@ describe("Métier épicerie (METIER=epicerie sur le serveur)", () => {
       fireEvent.click(await findByTestId("bouton-scan-camera"));
       expect(getByTestId("scan-camera")).toBeTruthy();
     } finally { delete window.BarcodeDetector; delete navigator.mediaDevices; window.matchMedia = avantMM; }
+  });
+
+  it("Dashboard : boutons du site internet seulement s'ils sont réglés, ouverts dans un nouvel onglet", async () => {
+    const sans = render(<AppProvider><DashboardNav active="resume" onNav={() => {}} vp={{}} /></AppProvider>);
+    await sans.findByText("Parametres");
+    expect(sans.queryByText("Voir le site")).toBeNull();
+    cleanup();
+    const API = await import("./api.js");
+    const avant = API.settings.get, avantOpen = window.open;
+    API.settings.get = () => Promise.resolve({ name: "Épicerie", pricingMode: "TTC", siteUrl: "https://www.boutique.fr", siteAdminUrl: "https://api.boutique.fr/admin" });
+    window.open = vi.fn();
+    try {
+      const onNav = vi.fn();
+      const { findByText, getByText } = render(<AppProvider><DashboardNav active="resume" onNav={onNav} vp={{}} /></AppProvider>);
+      fireEvent.click(await findByText("Voir le site"));
+      fireEvent.click(getByText("Gérer le site"));
+      expect(window.open).toHaveBeenNthCalledWith(1, "https://www.boutique.fr", "_blank", "noopener");
+      expect(window.open).toHaveBeenNthCalledWith(2, "https://api.boutique.fr/admin", "_blank", "noopener");
+      expect(onNav).not.toHaveBeenCalled();
+    } finally { API.settings.get = avant; window.open = avantOpen; }
   });
 
   it("Textile (défaut) : bouton Retouche toujours présent", async () => {
