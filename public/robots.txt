@@ -1,0 +1,3 @@
+# Tech in Cash : caisse, outil interne. Rien a indexer.
+User-agent: *
+Disallow: /

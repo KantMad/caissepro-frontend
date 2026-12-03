@@ -445,5 +445,7 @@ export const tit = {
 // ══ Health ══
 // Commandes du site e-commerce (liaison site <-> caisse) : statistiques, lecture seule, non fiscal
 export const ventesEnLigne = (params) => api('/api/ventes-en-ligne?' + new URLSearchParams(params || {}));
+// Site PRIVE (SITE_ACCES_SECRET cote API) : lien signe de 2 minutes vers le site ou son back-office
+export const siteAcces = (cible) => api('/api/site-acces?' + new URLSearchParams({ cible: cible === 'admin' ? 'admin' : 'site' }));
 
 export const health = () => api('/api/health');
