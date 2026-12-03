@@ -7,7 +7,7 @@ import { render, screen, fireEvent, act, cleanup } from "@testing-library/react"
 const app = { mode: "cashier", setMode: vi.fn(), perm: () => ({ canCloseZ: true }), notify: vi.fn() };
 vi.mock("../context.jsx", () => ({ useApp: () => app }));
 const { TUTORIELS, chercherTutoriels, chercherArticles, motsRecherche } = await import("./tutoriels.js");
-const { GuideProvider, RechercheAide } = await import("./Guide.jsx");
+const { GuideProvider, RechercheAide, OUVRE_SANS_RISQUE } = await import("./Guide.jsx");
 
 const ids = (q) => chercherTutoriels(q).map((t) => t.id);
 
@@ -141,7 +141,7 @@ describe("tutoriel pas à pas", () => {
     fireEvent.change(screen.getByTestId("recherche-aide"), { target: { value: "inventaire" } });
     fireEvent.click(screen.getByTestId("tuto-inventaire"));
     await act(async () => { vi.advanceTimersByTime(250); });
-    fireEvent.click(screen.getByTestId("guide-suivant")); // passe l'étape « Stock » sans y aller
+    fireEvent.click(screen.getByTestId("guide-suivant")); // ouvre « Stock »… mais l'écran de test ne change pas
     await act(async () => { vi.advanceTimersByTime(250); });
     expect(screen.getByTestId("guide-bulle").textContent).toContain("pas encore à l");
     fireEvent.click(screen.getByTestId("guide-reprendre"));
@@ -169,6 +169,37 @@ describe("tutoriel pas à pas", () => {
       if (d) Object.defineProperty(HTMLElement.prototype, "offsetHeight", d); else delete HTMLElement.prototype.offsetHeight;
       vi.useRealTimers();
     }
+  });
+
+  it("« Suivant » mène au bon endroit : ouvre l'écran puis l'onglet, sans rien valider à la place de l'utilisateur", async () => {
+    const ouvert = [];
+    function Ecran() {
+      const [ecran, setEcran] = React.useState("sales");
+      return (<div>
+        <button data-tour="nav-stock" data-actif={ecran === "stock" ? "1" : "0"} ref={(el) => el && rendreVisible(el)} onClick={() => { ouvert.push("stock"); setEcran("stock"); }}>Stock</button>
+        {ecran === "stock" && <button data-tour="stock-onglet-inventory" ref={(el) => el && rendreVisible(el)} onClick={() => ouvert.push("onglet")}>Inventaire</button>}
+      </div>);
+    }
+    render(<GuideProvider><RechercheAide sections={[]} /><Ecran /></GuideProvider>);
+    fireEvent.change(screen.getByTestId("recherche-aide"), { target: { value: "inventaire" } });
+    fireEvent.click(screen.getByTestId("tuto-inventaire"));
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("Ouvrez l'écran « Stock »");
+    fireEvent.click(screen.getByTestId("guide-suivant"));
+    await act(async () => { vi.advanceTimersByTime(500); });
+    expect(ouvert).toEqual(["stock"]);
+    expect(screen.getByTestId("guide-bulle").textContent).toContain("onglet « Inventaire »");
+    fireEvent.click(screen.getByTestId("guide-suivant"));
+    await act(async () => { vi.advanceTimersByTime(500); });
+    expect(ouvert).toEqual(["stock", "onglet"]);
+    vi.useRealTimers();
+  });
+
+  it("« Suivant » ne clique que des onglets et des fenêtres qui s'ouvrent, jamais une action", () => {
+    for (const c of ["stock-onglet-inventory", "fiscal-onglet-chain", "clients-nouveau", "promos-nouvelle", "users-modifier", "clients-fiche", "retour-mode-ticket", "produits-supprimes", "vente-client"])
+      expect(OUVRE_SANS_RISQUE.test(c), c).toBe(true);
+    for (const c of ["clients-creer", "users-creer", "vente-reglement", "vente-pay-especes", "vente-annuler", "caisse-sortir", "dash-deconnexion", "stock-import-csv", "exports-facture", "vente-ticket-email", "vente-cb-deja"])
+      expect(OUVRE_SANS_RISQUE.test(c), c).toBe(false);
   });
 
   it("Échap ferme le tutoriel", async () => {

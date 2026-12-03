@@ -15,6 +15,11 @@ import { TUTORIELS, FICHES, THEMES, chercherTutoriels, chercherArticles, tutorie
 const GuideCtx = createContext({ demarrer: () => {}, arreter: () => {}, actif: null });
 export const useGuide = () => useContext(GuideCtx);
 
+// Cibles que « Suivant » peut cliquer à la place de l'utilisateur : elles ne font qu'afficher (onglet,
+// choix d'un mode de retour, fenêtre « nouveau / modifier » qui s'ouvre vide, fiche, liste). Tout le
+// reste (valider, encaisser, créer, supprimer, imprimer, importer…) attend le vrai clic.
+export const OUVRE_SANS_RISQUE = /(^|-)onglet-|-nouveau$|-nouvelle$|-modifier$|-fiche$|-mode-|-supprimes$|-photos$|^vente-client(-nouveau)?$|^vente-paniers-attente$|^clients-points$/;
+
 const modeEcranDe = (mode) => (mode === "dashboard" ? "gestion" : "caisse");
 const LIBELLE_MODE = { caisse: "Caisse", gestion: "Gestion (Dashboard)" };
 
@@ -95,7 +100,29 @@ function Visite({ actif, setActif }) {
     }
     setActif(x => (x && x.tuto.id === a.tuto.id ? { ...x, idx: Math.max(0, n) } : x));
   }, [setActif, notify]);
-  const suivant = useCallback(() => aller(idx + 1), [aller, idx]);
+  // « Suivant » MÈNE au bon endroit (demande de Quentin, 03/12/2026) : sur « ouvrez l'écran X », il
+  // ouvre l'écran (en dépliant le menu « Plus » / ☰ si besoin) ; sur un onglet ou un bouton qui ouvre
+  // une fenêtre de saisie (OUVRE_SANS_RISQUE), il le clique. Le clic fait passer l'étape comme si
+  // l'utilisateur l'avait fait. Un bouton qui AGIT (encaisser, créer, supprimer, sortir…) n'est
+  // jamais cliqué à sa place : « Suivant » passe simplement à l'étape d'après.
+  const suivant = useCallback(() => {
+    const cur = elRef.current;
+    if (etape?.nav) {
+      if (cur && !cur.repli) { cur.el.click(); return; }
+      if (cur?.repli) {
+        cur.el.click(); // déplie le menu, puis ouvre l'écran dès qu'il apparaît
+        let n = 0;
+        const t = setInterval(() => {
+          const el = trouverCible(`nav-${etape.nav}`);
+          if (el || ++n > 10) { clearInterval(t); if (el) el.click(); else aller(idx + 1); }
+        }, 150);
+        return;
+      }
+    } else if (etape?.action === "clic" && cur && !cur.repli && !vue.masque && OUVRE_SANS_RISQUE.test(etape.cible || "")) {
+      cur.el.click(); return;
+    }
+    aller(idx + 1);
+  }, [aller, idx, etape, vue.masque]);
 
   // Recherche de l'élément à l'écran (polling : les écrans et fenêtres apparaissent à tout moment)
   useEffect(() => {
