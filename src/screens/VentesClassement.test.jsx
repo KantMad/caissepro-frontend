@@ -37,6 +37,13 @@ describe("grilleVentes", () => {
     expect(chino.retours).toBe(1);
     expect(g.total).toEqual({ qte: 11, ca: 900, retours: 1 });
   });
+  it("réassort : tailles du catalogue en colonnes même sans vente, code couleur gardé", () => {
+    const g = grilleVentes([{ ...ROWS[0], color_code: "C221" }], "desc", "TU", ["S", "4XL", "—", "", "M"]);
+    expect(g.tailles).toEqual(["S", "M", "L", "4XL"]);
+    expect(g.produits[0].couleurs[0].code).toBe("C221");
+    const p = grilleVentes([{ ...ROWS[0], size: "32" }], "desc", "TU", ["29", "44", "30", "31", "33", "40", "42"]);
+    expect(p.tailles).toEqual(["29", "30", "31", "32", "33", "40", "42", "44"]);
+  });
   it("ordre inverse : les moins vendus d'abord", () => {
     expect(grilleVentes(ROWS, "asc").produits.map(p => p.nom)).toEqual(["Pantalon 5 poches", "Chemise Oxford", "Pantalon Chino"]);
   });

@@ -10,6 +10,7 @@ import { estEpicerie } from "../metier.js";
 import { dayKey, rangeToInstants, previousRange } from "../lib/dates.js";
 import { norm } from "../utils.jsx";
 import RechercheVentesProduit from "./RechercheVentesProduit.jsx";
+import ComparaisonN1 from "./ComparaisonN1.jsx";
 
 // Chiffres NETS des retours (MCS 26/11/2026 : un echange faisait une vente de plus et gonflait
 // le CA). Le serveur donne ventes, retours et echanges ; CA net = ventes - retours, et une vente
@@ -196,10 +197,11 @@ function StatsScreen(){
     <RechercheVentesProduit dateFrom={dateFrom} dateTo={dateTo}/>
 
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-      {[{id:"ca",l:"Évolution CA"},{id:"compare",l:"Comparaison"},{id:"hour",l:"CA par heure"},{id:"dow",l:"CA par jour"},{id:"best",l:"Best-sellers"},{id:"variantDetail",l:"Détail variantes"},{id:"seller",l:"Par vendeur"},{id:"variant",l:epi?"Contenances":"Tailles/Couleurs"},{id:"collection",l:epi?"Types / origines":"Collections"},{id:"customers",l:"Clients"},{id:"returns",l:"Retours"},{id:"pay",l:"Paiements"},{id:"discounts",l:"Remises"}].map(t=>(
+      {[{id:"ca",l:"Évolution CA"},{id:"compare",l:"Comparaison"},{id:"n1",l:"N-1 jour par jour"},{id:"hour",l:"CA par heure"},{id:"dow",l:"CA par jour"},{id:"best",l:"Best-sellers"},{id:"variantDetail",l:"Détail variantes"},{id:"seller",l:"Par vendeur"},{id:"variant",l:epi?"Contenances":"Tailles/Couleurs"},{id:"collection",l:epi?"Types / origines":"Collections"},{id:"customers",l:"Clients"},{id:"returns",l:"Retours"},{id:"pay",l:"Paiements"},{id:"discounts",l:"Remises"}].map(t=>(
         <button key={t.id} data-tour={`stats-onglet-${t.id}`} onClick={()=>setTab(t.id)} style={{padding:"0 14px",minHeight:34,borderRadius:8,border:`1.5px solid ${tab===t.id?C.primary:C.border}`,
           background:tab===t.id?C.primary:"transparent",color:tab===t.id?"#fff":C.text,fontSize:12,fontWeight:600,cursor:"pointer"}}>{t.l}</button>))}</div>
 
+    {tab==="n1"&&<ComparaisonN1/>}
     {tab==="ca"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <ResponsiveContainer width="100%" height={280}><LineChart data={(!dateFrom&&!dateTo&&apiByDay&&apiByDay.length)?apiByDay.map(d=>({date:new Date(d.day||d.date).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"}),ca:parseFloat(d.total||d.ca)||0})).reverse():fCAEvol}>
         <CartesianGrid strokeDasharray="3 3" stroke={C.border}/><XAxis dataKey="date" tick={{fontSize:10}}/><YAxis tick={{fontSize:10}}/>

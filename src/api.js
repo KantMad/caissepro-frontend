@@ -325,6 +325,12 @@ export const retouches = {
 };
 
 // ══ Prestataires (retoucheurs, lavage de vitres...) : sommes dues, releves A4, statistiques ══
+// Comparaison N-1 jour par jour (Statistiques) : CA saisi pour les jours d'avant la caisse
+export const caN1 = {
+  mois: (mois) => api('/api/ca-n1?mois=' + encodeURIComponent(mois)),
+  saisir: (jour, montant) => api(`/api/ca-n1/${jour}`, { method: 'PUT', body: JSON.stringify({ montant }) }),
+};
+
 export const prestataires = {
   list: () => api('/api/prestataires'),
   create: (data) => api('/api/prestataires', { method: 'POST', body: JSON.stringify(data) }),
