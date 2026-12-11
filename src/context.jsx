@@ -1061,7 +1061,10 @@ function AppProvider({children}){
       if(selCust){setCustomers(prev=>prev.map(c=>c.id===selCust.id?{...c,points:(c.points||0)+Math.round(parseFloat(ticket.totalTTC)),totalSpent:(c.totalSpent||0)+parseFloat(ticket.totalTTC)}:c));}
       setCart([]);setGDiscPct(0);setGDiscAmt(0);setSelCust(null);setPromoCode("");setSelectedAvoir(null);setSaleNote("");
       setTSeq(ticket.seq);setLastHash(ticket.hash);setGt(parseFloat(ticket.grandTotal));
-      const fullTicket={...ticket,items:ticket.items||items,payments:ticket.payments||payments,
+      // globalDiscount : create_sale ne le renvoie pas. Sans lui, un retour fait avant le prochain
+      // rechargement des ventes reprenait le prix plein (remise panier oubliée) et le serveur le
+      // refusait (MCS 11/12/2026 : parka à -50 %, retour proposé à 239 EUR au lieu de 119,50).
+      const fullTicket={...ticket,globalDiscount:ticket.globalDiscount??gd,items:ticket.items||items,payments:ticket.payments||payments,
         date:ticket.createdAt||ticket.date,userName:currentUser?.name,
         storeName:currentStore?.name||null,storeId:currentStore?.id||null,
         totalHT:ticket.totalHT||parseFloat(ticket.total_ht)||tHT,totalTVA:ticket.totalTVA||parseFloat(ticket.total_tva)||tTVA,

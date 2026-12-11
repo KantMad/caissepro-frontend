@@ -457,6 +457,13 @@ describe("Avoirs : remboursement espèces/carte et remise globale", () => {
     const t = { global_discount: 33.33, items: [{ line_ht: 83.33 }, { line_ht: 83.33 }] };
     expect(Math.round(ratioRemiseGlobale(t) * 100)).toBe(20);
   });
+  it("ticket gardé en local sans la remise panier : déduite du total payé (MCS 11/12/2026)", () => {
+    // Parka 239 € remisée de 50 % sur le panier : payé 119,50 €
+    const t = { totalTTC: 119.5, items: [{ lineTTC: 239, lineHT: 199.17, quantity: 1 }] };
+    expect(Math.round(239 * (1 - ratioRemiseGlobale(t)) * 100) / 100).toBe(119.5);
+    expect(ratioRemiseGlobale({ totalTTC: 239, items: [{ lineTTC: 239 }] })).toBe(0);
+    expect(ratioRemiseGlobale({ globalDiscount: 0, totalTTC: 100, items: [{ lineTTC: 239, lineHT: 199 }] })).toBe(0);
+  });
 });
 
 import { computeTotals } from "./lib/totals.js";

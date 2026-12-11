@@ -260,6 +260,12 @@ export const aggregatePaymentsByMethod = (tickets) => {
 export const ratioRemiseGlobale = (t) => {
   const items = t?.items || [];
   const brutHT = items.reduce((s, i) => s + (parseFloat(i.lineHT ?? i.line_ht) || 0), 0);
+  // Ticket sans le champ (copie locale d'une ancienne version) : remise déduite du total payé.
+  if (t && t.globalDiscount == null && t.global_discount == null) {
+    const brutTTC = items.reduce((s, i) => s + (parseFloat(i.lineTTC ?? i.line_ttc) || 0), 0);
+    const paye = parseFloat(t.totalTTC ?? t.total_ttc);
+    return brutTTC > 0 && paye > 0 && paye < brutTTC - 0.01 ? Math.min(1 - paye / brutTTC, 1) : 0;
+  }
   const gd = parseFloat(t?.globalDiscount ?? t?.global_discount) || 0;
   return gd > 0 && brutHT > 0 ? Math.min(gd / brutHT, 1) : 0;
 };
