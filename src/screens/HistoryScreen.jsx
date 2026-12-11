@@ -8,6 +8,8 @@ import { Modal, Btn, Input, Badge } from "../ui.jsx";
 import { useApp } from "../context.jsx";
 import FactureDialog from "../FactureDialog.jsx";
 import EmailTicketDialog from "./EmailTicketDialog.jsx";
+import TicketCadeauDialog from "./TicketCadeauDialog.jsx";
+import { piecesCadeau, ticketCadeau, imprimerTicketsCadeau } from "../lib/ticketCadeau.js";
 import { getPaymentLabel, getAvoirRemaining, isAvoirPartiallyUsed, lineDiscountEuro, globalDiscountTTC, ratioRemiseGlobale, tvaParTaux, libelleTaux, libellePaiementTicket, pointsFidelite, donneesAvoir, detailVariante } from "../lib/formatters.js";
 import { dayKey } from "../lib/dates.js";
 import { estEpicerie } from "../metier.js";
@@ -15,6 +17,7 @@ import { estEpicerie } from "../metier.js";
 function HistoryScreen(){
   const{tickets,setTickets,avoirs,settings,processReturn,perm:p,printerConnected,thermalPrint,setSelectedAvoir,setMode,notify,customers,setCustomers,addCustomer,retoucheBons,updateRetoucheStatus,scanBarcode,setScanBarcode,trainingMode}=useApp();
   const[emailTk,setEmailTk]=useState(null);
+  const[cadeauTk,setCadeauTk]=useState(null);
   const[tab,setTab]=useState("tickets");const[reprintTk,setReprintTk]=useState(null);const[reassignModal,setReassignModal]=useState(null);const[reassignCust,setReassignCust]=useState(null);
   // Changer le client d'un ticket : recherche + creation sur place (demande MCS, 03/11/2026 : relier
   // une vente deja encaissee a un client qui n'avait pas encore de fiche)
@@ -287,17 +290,10 @@ function HistoryScreen(){
       </div>
       <div style={{display:"flex",gap:8,marginTop:10,flexWrap:"wrap"}}>
         <Btn variant="outline" data-tour="hist-imprimer" onClick={()=>thermalPrint("receipt",{...tk,_duplicata:true})} style={{flex:1}}><Printer size={14}/> {printerConnected?"Ticket":"Réimprimer"}</Btn>
+        {/* Ticket cadeau : plusieurs pièces = choix des articles par ticket (TicketCadeauDialog) */}
         <Btn variant="outline" onClick={async()=>{
-          const giftTk={...tk,_giftCard:true};
-          const printed=await thermalPrint("receipt",giftTk);
-          if(!printed){const w=window.open("","_blank","width=400,height=600");if(!w)return;
-            w.document.write(`<html><head><title>Ticket cadeau</title><style>body{font-family:'Courier New',monospace;font-size:12px;padding:10px;max-width:300px;margin:0 auto;}h2{text-align:center;font-size:14px;margin:4px 0;}hr{border:none;border-top:1px dashed #333;margin:6px 0;}.center{text-align:center;}</style></head><body>`+
-            `<h2>${settings.name||CO.name}</h2><div class="center">${settings.address||""}, ${settings.postalCode||""} ${settings.city||""}</div><hr>`+
-            `<h2>TICKET CADEAU</h2><div class="center">N° ${tkNum}</div><div class="center">${tkDateStr}</div><hr>`+
-            tkItems.map(i=>`<div>${i.product?.name||i.product_name||i.name||"Article"}${i.isCustom||i.is_custom?"":" ("+((i.variant?.color||i.variant_color||i.color)||"")+"/"+((i.variant?.size||i.variant_size||i.size)||"")+")"} x${i.quantity||1}</div>`).join("")+
-            `<hr><div class="center" style="font-size:10px;">${settings.footerMsg||CO.footerMsg||""}</div>`+
-            (tk.barcode?ean13SvgHtml(tk.barcode,160,45):"")+
-            `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
+          if(piecesCadeau(tkItems)>1){setReprintTk(null);setCadeauTk(tk);return;}
+          await imprimerTicketsCadeau([ticketCadeau(tk,tkItems,settings.returnPolicy?.days||30)],{thermalPrint,settings,co:CO});
         }} data-tour="hist-cadeau" style={{flex:1}}><Gift size={14}/> Cadeau</Btn>
         <Btn variant="outline" data-tour="hist-client" onClick={()=>{setReassignModal(tk);setReassignCust(null);setReassignQ("");setNouveauClient(null);}} style={{flex:1}}><UserIcon size={14}/> Client</Btn>
         {/* Facture (clients professionnels) : ouverte a tous les comptes, numero attribue par le serveur */}
@@ -319,6 +315,7 @@ function HistoryScreen(){
       }})()}
     </Modal>
 
+    {cadeauTk&&<TicketCadeauDialog ticket={cadeauTk} thermalPrint={thermalPrint} settings={settings} onClose={()=>setCadeauTk(null)}/>}
     {emailTk&&<EmailTicketDialog ticket={emailTk.tk} emailInitial={emailTk.email} notify={notify} onClose={()=>setEmailTk(null)}/>}
 
     {/* Return modal */}

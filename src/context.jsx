@@ -7,6 +7,7 @@ import { CO, DEFAULT_TVA_RATES, PERMS, initUsers, LOYALTY_TIERS, C, categories a
 import { hashPin, hashPinFort, verifyPin, sha256, norm, loadVariantOrderFromSettings, autoImportSizesFromProducts, generateEAN13, DEFAULT_CAT_ICONS } from "./utils.jsx";
 import { computeTotals, lineNetTTC } from "./lib/totals.js";
 import { detailVariante } from "./lib/formatters.js";
+import { donneesEcranClient } from "./lib/ecranClient.js";
 import { estEpicerie, CATEGORIES_EPICERIE, venduAuPoids, prixPese, libellePoids, sortieStock, lotDlcDepassee, libelleDate, lireEtiquetteBalance, grammesEtiquette } from "./metier.js";
 import { dayKey } from "./lib/dates.js";
 import { getLoyaltyTier as loyaltyTierOf } from "./lib/loyalty.js";
@@ -2243,21 +2244,10 @@ function AppProvider({children}){
   // Sync cart to customer display
   useEffect(()=>{
     try{
-      const promoResult=calcPromoDiscount(cart);
-      // Montant RÉELLEMENT dû (remises de ligne, promos, remise panier, avoir) = même total que
-      // l'encaissement et le ticket. Avant : prix bruts moins les promos seulement.
-      const totalAfterPromo=(cart.length?(cartTotals.tTTC||0):0).toFixed(2)+"EUR";
-      const data={
-        storeName:settings.name||CO.name,
+      // Remises détaillées (prix barré, promotions, remise panier, total économisé) : lib/ecranClient.js
+      const data=donneesEcranClient({cart,totals:cartTotals,pricingMode:settings.pricingMode||"TTC",storeName:settings.name||CO.name,
         customer:selCust?{name:`${selCust.firstName||""} ${selCust.lastName||selCust.name||""}`.trim(),loyalty:getLoyaltyTier(selCust.points||0)?.name||""}:null,
-        promos:activePromos.map(p=>p.name).filter(Boolean),
-        appliedPromos:promoResult.applied,
-        items:cart.map(i=>({name:i.product.name+(i.variant&&detailVariante(i.variant.color,i.variant.size)?` (${detailVariante(i.variant.color,i.variant.size)})`:""),qty:i.quantity,
-          price:lineNetTTC({price:i.product.price,quantity:i.quantity,taxRate:i.product.taxRate,discount:i.discountPercent||i.discount||0,discountType:"percent",
-            discountPercent:i.discountPercent||0,discountAmount:i.discountAmount||0},settings.pricingMode||"TTC").toFixed(2)+"EUR"})),
-        total:cart.length>0?totalAfterPromo:"0.00EUR",
-        _ts:Date.now()
-      };
+        promos:activePromos.map(p=>p.name).filter(Boolean)});
       // Channel 1: Capacitor native plugin (Sunmi second screen — direct, instant)
       if(customerDisplayPluginRef.current){
         try{customerDisplayPluginRef.current.updateCart(data);}catch(e){}
@@ -2275,7 +2265,7 @@ function AppProvider({children}){
         try{API.customerDisplay.push(data);}catch(e){console.warn("Push écran client échoué:",e.message);}
       }
     }catch(e){console.warn("Sync écran client échoué:",e.message);}
-  },[cart,cartTotals,settings.name,settings.pricingMode,selCust,activePromos,calcPromoDiscount,getLoyaltyTier,effectiveStoreId,isOnline]);
+  },[cart,cartTotals,settings.name,settings.pricingMode,selCust,activePromos,getLoyaltyTier,effectiveStoreId,isOnline]);
 
   // ══ PRODUCT PHOTOS — lookup helper ══
   // Extract color key from variant EAN: "QMCHML_C001-752-S" → "752"

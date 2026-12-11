@@ -9,6 +9,8 @@ import { estEpicerie, venduAuPoids, prixPese, libellePrixPoids, affStock } from 
 import { ProductIcon, colorHex } from "../ProductIcon.jsx";
 import { Modal, Btn, Input, Badge, Numpad } from "../ui.jsx";
 import { useApp } from "../context.jsx";
+import TicketCadeauDialog from "./TicketCadeauDialog.jsx";
+import { piecesCadeau, ticketCadeau, imprimerTicketsCadeau } from "../lib/ticketCadeau.js";
 import { CameraScanner, cameraScanDisponible } from "../CameraScanner.jsx";
 import { nomClient, texteRechercheClient } from "../clientPro.jsx";
 import { getPaymentLabel, getAvoirRemaining, lineDiscountEuro, globalDiscountTTC, tvaParTaux, libelleTaux, libellePaiementTicket, pointsFidelite, detailVariante, SANS_COULEUR } from "../lib/formatters.js";
@@ -167,7 +169,7 @@ function SalesScreen(){
   const custTier=selCust?getLoyaltyTier(selCust.points):null;
 
   // Email ticket — send via API (SMTP) with fallback to mailto
-  const[emailModal,setEmailModal]=useState(false);const[emailAddr,setEmailAddr]=useState("");const[emailSending,setEmailSending]=useState(false);const[emailTarget,setEmailTarget]=useState(null);const[emailSent,setEmailSent]=useState("");
+  const[emailModal,setEmailModal]=useState(false);const[emailAddr,setEmailAddr]=useState("");const[emailSending,setEmailSending]=useState(false);const[emailTarget,setEmailTarget]=useState(null);const[cadeauTk,setCadeauTk]=useState(null);const[emailSent,setEmailSent]=useState("");
   const emailTicket=(tk)=>{if(!tk)return;setEmailTarget(tk);setEmailSent("");setEmailAddr(selCust?.email||tk.customerEmail||"");setEmailModal(true);};
   const sendEmail=async()=>{if(!emailAddr||!emailTarget)return;
     setEmailSending(true);
@@ -824,18 +826,11 @@ function SalesScreen(){
       <div style={{display:"flex",gap:8,marginTop:14,position:"sticky",bottom:-1,background:C.surface,paddingTop:10,paddingBottom:4,boxShadow:`0 -8px 12px -8px ${C.shadow}`,zIndex:2}}>
         <Btn variant="outline" data-tour="vente-ticket-email" onClick={()=>emailTicket(lastTk)} style={{flex:1,borderRadius:12}}><Mail size={14}/> Email</Btn>
         <Btn variant="outline" data-tour="vente-ticket-imprimer" onClick={()=>thermalPrint("receipt",lastTk)} style={{flex:1,borderRadius:12}}><Printer size={14}/> {printerConnected?"Ticket":"Imprimer"}</Btn>
+        {/* Ticket cadeau : une pièce = impression directe ; plusieurs = choix des articles par ticket
+            (cadeaux pour plusieurs personnes, MCS 11/12/2026) — TicketCadeauDialog */}
         <Btn variant="outline" onClick={async()=>{
-          const giftTk={...lastTk,_giftCard:true,_returnDays:settings.returnPolicy?.days||30};
-          const printed=await thermalPrint("receipt",giftTk);
-          if(!printed){const w=window.open("","_blank","width=400,height=600");if(!w)return;
-            w.document.write(`<html><head><title>Ticket cadeau</title><style>body{font-family:'Courier New',monospace;font-size:12px;padding:10px;max-width:300px;margin:0 auto;}h2{text-align:center;font-size:14px;margin:4px 0;}hr{border:none;border-top:1px dashed #333;margin:6px 0;}.center{text-align:center;}</style></head><body>`+
-            `<h2>${settings.name||CO.name}</h2><div class="center">${settings.address||""}, ${settings.postalCode||""} ${settings.city||""}</div><hr>`+
-            `<h2>TICKET CADEAU</h2><div class="center">N° ${lastTk.ticketNumber}</div><div class="center">${new Date(lastTk.date||lastTk.createdAt||"").toLocaleString("fr-FR")}</div><hr>`+
-            (lastTk.items||[]).map(i=>`<div>${i.product?.name||i.product_name}${i.isCustom||i.is_custom||!detailVariante(i.variant?.color||i.variant_color,i.variant?.size||i.variant_size)?"":" ("+detailVariante(i.variant?.color||i.variant_color,i.variant?.size||i.variant_size)+")"} x${i.quantity}</div>`).join("")+
-            `<hr><div class="center" style="font-size:10px;">${settings.footerMsg||CO.footerMsg||""}</div>`+
-            `<div class="center" style="font-size:10px;margin-top:4px;">Échange possible sous ${settings.returnPolicy?.days||30} jours sur présentation de ce ticket</div>`+
-            (lastTk.barcode?ean13SvgHtml(lastTk.barcode,160,45):"")+
-            `</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
+          if(piecesCadeau(lastTk?.items)>1){setCadeauTk(lastTk);return;}
+          await imprimerTicketsCadeau([ticketCadeau(lastTk,lastTk?.items||[],settings.returnPolicy?.days||30)],{thermalPrint,settings,co:CO});
         }} data-tour="vente-ticket-cadeau" style={{flex:1,borderRadius:12}}><Gift size={14}/> Cadeau</Btn>
         <Btn variant="success" data-tour="vente-ticket-termine" onClick={()=>setTkModal(false)} style={{flex:1,borderRadius:12}}><CheckCircle2 size={14}/> Terminé</Btn>
       </div></>)}
@@ -1089,6 +1084,7 @@ function SalesScreen(){
       <Btn data-tour="vente-email-envoyer" onClick={sendEmail} disabled={!emailAddr||emailSending} style={{width:"100%",height:42,background:C.primary,fontSize:14}}>
         {emailSending?"Envoi en cours…":<><Mail size={16}/> Envoyer</>}</Btn></>}
     </Modal>
+    {cadeauTk&&<TicketCadeauDialog ticket={cadeauTk} thermalPrint={thermalPrint} settings={settings} onClose={()=>setCadeauTk(null)}/>}
   </div>);
 }
 
