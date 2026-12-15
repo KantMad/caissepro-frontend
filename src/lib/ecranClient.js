@@ -9,6 +9,10 @@ import { detailVariante } from "./formatters.js";
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 export const eurEcran = (n) => r2(n).toFixed(2) + "EUR";
 const fr = (n) => r2(n).toFixed(2).replace(".", ",");
+// Version de public/customer-display.html attendue par la caisse. La page se recharge d'elle-même
+// si elle est plus ancienne (le deuxième écran Sunmi peut garder une vieille copie en cache).
+// À augmenter à chaque changement de la page.
+export const ECRAN_PAGE_V = 2;
 
 // Ligne du panier -> forme attendue par lineNetTTC (même conversion que la caisse)
 const ligne = (i, avecRemise = true) => ({
@@ -25,7 +29,7 @@ export function libelleRemise(i) {
   return parts.join(" ");
 }
 
-export function donneesEcranClient({ cart = [], totals = {}, pricingMode = "TTC", storeName = "", customer = null, promos = [] }) {
+export function donneesEcranClient({ cart = [], totals = {}, pricingMode = "TTC", storeName = "", customer = null, promos = [], remisePanier = null }) {
   const items = cart.map((i) => {
     const net = lineNetTTC(ligne(i), pricingMode);
     const brut = lineNetTTC(ligne(i, false), pricingMode);
@@ -45,7 +49,9 @@ export function donneesEcranClient({ cart = [], totals = {}, pricingMode = "TTC"
   const economie = r2(sansRemise - apresLignes + promoTTC + panierTTC);
   const remises = [];
   if (promoTTC > 0.004) remises.push({ label: (totals.applied || []).length ? `Promotion : ${totals.applied.join(", ")}` : "Promotion", amount: `-${eurEcran(promoTTC)}` });
-  if (panierTTC > 0.004) remises.push({ label: "Remise sur le panier", amount: `-${eurEcran(panierTTC)}` });
+  // Pourcentage saisi sur le panier affiché (MCS 15/12/2026 : « les pourcentages ne s'affichent pas »)
+  const pctPanier = r2(remisePanier?.pct);
+  if (panierTTC > 0.004) remises.push({ label: pctPanier > 0 ? `Remise sur le panier -${String(pctPanier).replace(".", ",")} %` : "Remise sur le panier", amount: `-${eurEcran(panierTTC)}` });
   return {
     storeName, customer, promos,
     appliedPromos: totals.applied || [],
@@ -53,6 +59,7 @@ export function donneesEcranClient({ cart = [], totals = {}, pricingMode = "TTC"
     remises,
     ...(economie > 0.004 ? { sousTotal: eurEcran(sansRemise), economie: eurEcran(economie) } : {}),
     total: cart.length ? eurEcran(totals.tTTC || 0) : "0.00EUR",
+    _pageV: ECRAN_PAGE_V,
     _ts: Date.now(),
   };
 }

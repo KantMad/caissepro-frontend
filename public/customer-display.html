@@ -72,6 +72,9 @@ body{font-family:'DM Sans',system-ui,-apple-system,sans-serif;background:#F8FAF7
 </div>
 
 <script>
+// Version de cette page (= ECRAN_PAGE_V de src/lib/ecranClient.js). Si la caisse annonce une version
+// plus récente, la page se recharge sans cache, une seule fois par version.
+var PAGE_V=2;
 var lastTs=0;
 var apiUrl='';
 var storeId='';
@@ -88,6 +91,10 @@ function setStatus(cls,text){
 }
 
 function updateCart(data){
+  if(data&&data._pageV>PAGE_V){
+    try{if(sessionStorage.getItem('cd_recharge')!==String(data._pageV)){sessionStorage.setItem('cd_recharge',String(data._pageV));
+      location.replace(location.pathname+'?v='+data._pageV+'&t='+Date.now());return;}}catch(e){}
+  }
   var root=document.getElementById('root');
   if(!data||!data.items||data.items.length===0){
     root.innerHTML='<div class="screensaver"><img class="logo" src="logo-tic.png" alt="Tech in Cash"><h2></h2><p>'+(data&&data.customer?esc(data.customer.name)+', bienvenue !':'Bienvenue')+'</p><div class="time"></div></div>';

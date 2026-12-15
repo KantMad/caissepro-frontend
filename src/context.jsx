@@ -2250,7 +2250,7 @@ function AppProvider({children}){
       // Remises détaillées (prix barré, promotions, remise panier, total économisé) : lib/ecranClient.js
       const data=donneesEcranClient({cart,totals:cartTotals,pricingMode:settings.pricingMode||"TTC",storeName:settings.name||CO.name,
         customer:selCust?{name:`${selCust.firstName||""} ${selCust.lastName||selCust.name||""}`.trim(),loyalty:getLoyaltyTier(selCust.points||0)?.name||""}:null,
-        promos:activePromos.map(p=>p.name).filter(Boolean)});
+        promos:activePromos.map(p=>p.name).filter(Boolean),remisePanier:{pct:gDiscPct,amt:gDiscAmt}});
       // Channel 1: Capacitor native plugin (Sunmi second screen — direct, instant)
       if(customerDisplayPluginRef.current){
         try{customerDisplayPluginRef.current.updateCart(data);}catch(e){}
@@ -2268,7 +2268,7 @@ function AppProvider({children}){
         try{API.customerDisplay.push(data);}catch(e){console.warn("Push écran client échoué:",e.message);}
       }
     }catch(e){console.warn("Sync écran client échoué:",e.message);}
-  },[cart,cartTotals,settings.name,settings.pricingMode,selCust,activePromos,getLoyaltyTier,effectiveStoreId,isOnline]);
+  },[cart,cartTotals,settings.name,settings.pricingMode,selCust,activePromos,gDiscPct,gDiscAmt,getLoyaltyTier,effectiveStoreId,isOnline]);
 
   // ══ PRODUCT PHOTOS — lookup helper ══
   // Extract color key from variant EAN: "QMCHML_C001-752-S" → "752"

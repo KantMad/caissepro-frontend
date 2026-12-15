@@ -21,6 +21,10 @@ describe("donneesEcranClient", () => {
     const d = donneesEcranClient({ cart, totals: totaux(cart, { gDiscPct: 10 }) });
     expect(d.items[0].remise).toBe("-10,00 €");
     expect(d.remises).toEqual([{ label: "Remise sur le panier", amount: "-9.00EUR" }]);
+    // Pourcentage saisi sur le panier : affiché (MCS 15/12/2026)
+    const d2 = donneesEcranClient({ cart, totals: totaux(cart, { gDiscPct: 10 }), remisePanier: { pct: 10 } });
+    expect(d2.remises[0].label).toBe("Remise sur le panier -10 %");
+    expect(d2._pageV).toBeGreaterThanOrEqual(2);
     expect(d.economie).toBe("19.00EUR");
     expect(d.total).toBe("81.00EUR");
   });
@@ -33,4 +37,11 @@ describe("donneesEcranClient", () => {
   it("libellé : % et euros cumulés", () => {
     expect(libelleRemise(art(100, { discountPercent: 15, discountAmount: 5 }))).toBe("-15 % -5,00 €");
   });
+});
+
+import { readFileSync } from "node:fs";
+import { ECRAN_PAGE_V } from "./ecranClient.js";
+it("la page de l'écran client a la même version que la caisse", () => {
+  const page = readFileSync(new URL("../../public/customer-display.html", import.meta.url), "utf8");
+  expect(page).toContain(`var PAGE_V=${ECRAN_PAGE_V};`);
 });
