@@ -86,7 +86,12 @@ export function TpeWaitModal(){
       <div style={{fontSize:32,fontWeight:800,color:C.primary,marginBottom:6}}>{(req.amount||0).toFixed(2)} EUR</div>
       <p style={{color:C.textLight,fontSize:13,lineHeight:1.5,marginBottom:4}}>Le client suit les instructions sur le TPE.</p>
       <p style={{color:C.textMuted,fontSize:12}}>En attente depuis {s} s</p>
-      {s>=20&&<button onClick={()=>req.abort?.()} style={{marginTop:16,width:'100%',padding:'13px 18px',borderRadius:12,border:`1px solid ${C.border}`,background:'#fff',color:C.text,fontWeight:700,fontSize:14,cursor:'pointer'}}>Le TPE ne répond pas</button>}
+      {/* Après 5 s (évite un clic involontaire) : le caissier dit ce qu'affiche le TPE sans attendre
+          la réponse de la liaison caisse-TPE (MCS 15/12/2026 : liaison qui saute, paiement passé). */}
+      {s>=5&&<div style={{display:'flex',flexDirection:'column',gap:8,marginTop:16}}>
+        <button data-testid="tpe-deja-passe" onClick={()=>req.abort?.('accepte')} style={{width:'100%',padding:'13px 18px',borderRadius:12,border:'none',background:C.primary,color:'#fff',fontWeight:700,fontSize:14,cursor:'pointer'}}>Paiement déjà passé sur le TPE</button>
+        <button data-testid="tpe-non-passe" onClick={()=>req.abort?.('refuse')} style={{width:'100%',padding:'13px 18px',borderRadius:12,border:`1px solid ${C.border}`,background:'#fff',color:C.text,fontWeight:700,fontSize:14,cursor:'pointer'}}>Paiement non passé</button>
+        <span style={{fontSize:11,color:C.textMuted}}>Regardez l'écran et le ticket du TPE avant de choisir.</span></div>}
     </div>
   </div>);
 }

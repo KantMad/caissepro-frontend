@@ -12,16 +12,19 @@ vi.mock("./ui.jsx", () => ({ ErrorBoundary: ({ children }) => children, ToastCon
 import { TpeWaitModal } from "./App.jsx";
 
 describe("Fenetre d'attente TPE", () => {
-  it("propose « Le TPE ne répond pas » après 20 s et rend la main au caissier", () => {
+  // MCS 15/12/2026 : liaison caisse-TPE qui saute, paiement passé mais la caisse tourne
+  it("après 5 s : « Paiement déjà passé sur le TPE » ou « Paiement non passé », sans autre question", () => {
     vi.useFakeTimers();
     const abort = vi.fn();
     render(<TpeWaitModal/>);
     act(() => { window.dispatchEvent(new CustomEvent("caissepro:tpe-wait", { detail: { amount: 42.5, startedAt: Date.now(), abort } })); });
     expect(screen.getByText("42.50 EUR")).toBeTruthy();
-    expect(screen.queryByText("Le TPE ne répond pas")).toBeNull();
-    act(() => { vi.advanceTimersByTime(21000); });
-    fireEvent.click(screen.getByText("Le TPE ne répond pas"));
-    expect(abort).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("tpe-deja-passe")).toBeNull();
+    act(() => { vi.advanceTimersByTime(6000); });
+    fireEvent.click(screen.getByText("Paiement déjà passé sur le TPE"));
+    expect(abort).toHaveBeenLastCalledWith("accepte");
+    fireEvent.click(screen.getByText("Paiement non passé"));
+    expect(abort).toHaveBeenLastCalledWith("refuse");
     act(() => { window.dispatchEvent(new CustomEvent("caissepro:tpe-wait", { detail: null })); });
     expect(screen.queryByText("Paiement sur le TPE")).toBeNull();
     vi.useRealTimers();

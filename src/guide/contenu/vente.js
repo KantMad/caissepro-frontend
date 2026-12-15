@@ -39,19 +39,6 @@ export const TUTORIELS = [
     ],
   },
   {
-    id: "payer-amex",
-    titre: "Encaisser une carte American Express",
-    mode: "caisse",
-    icone: "💳",
-    resume: "Payer avec une carte AMEX (enregistrée à part de la CB).",
-    motsCles: ["amex", "american express", "carte amex", "carte americaine"],
-    etapes: [
-      { nav: "sales", texte: "Ouvrez l'écran « Vente » avec les articles dans le panier." },
-      { cible: "vente-reglement", action: "clic", texte: "Cliquez sur « Règlement »." },
-      { cible: "vente-pay-amex", texte: "Touchez « American Express » : le montant part au TPE comme pour une CB, mais la vente est notée « AMEX » (comptée à part dans la clôture)." },
-    ],
-  },
-  {
     id: "payer-especes",
     titre: "Payer en espèces (rendu de monnaie)",
     mode: "caisse",
@@ -163,8 +150,8 @@ export const TUTORIELS = [
     motsCles: ["tpe ne repond pas", "tpe bloque", "terminal bloque", "paiement bloque", "attente tpe", "tpe en panne", "carte ne passe pas", "tpe muet"],
     etapes: [
       { nav: "sales", texte: "Pendant un paiement carte, la fenêtre « Paiement sur le TPE » affiche le montant et le temps d'attente." },
-      { texte: "Après 20 secondes, un bouton « Le TPE ne répond pas » apparaît. Avant de cliquer, regardez l'écran du TPE et son ticket." },
-      { texte: "La caisse vous demande alors ce qu'affiche le TPE : « Paiement accepté » (ticket client imprimé) → la vente est enregistrée ; « Paiement non passé » → la vente est abandonnée et le panier reste là pour réessayer." },
+      { texte: "Après 5 secondes, deux boutons apparaissent, même si la caisse tourne encore. Avant de cliquer, regardez l'écran du TPE et son ticket." },
+      { texte: "« Paiement déjà passé sur le TPE » (ticket client imprimé) → la vente est enregistrée tout de suite. « Paiement non passé » → la vente est abandonnée et le panier reste là pour réessayer." },
       { texte: "Si le TPE accepte quand même plus tard, un message rouge vous prévient : remboursez le client sur le TPE ou refaites la vente avec « CB déjà passée sur le TPE »." },
     ],
   },
@@ -527,10 +514,9 @@ export const FICHES = [
     desc: "Fenêtre « Paiement sur le TPE » bloquée.",
     tutoriel: "tpe-ne-repond-pas",
     steps: [
-      "Après 20 secondes d'attente, le bouton « Le TPE ne répond pas » apparaît dans la fenêtre de paiement. Sans action, la caisse pose la question d'elle-même au bout de 3 minutes.",
+      "Après 5 secondes d'attente, deux boutons apparaissent dans la fenêtre de paiement, même si la caisse tourne encore. Sans action, la caisse pose la question d'elle-même au bout de 3 minutes.",
       "Regardez d'abord le TPE : a-t-il imprimé un ticket « accepté » pour le client ?",
-      "Cliquez « Le TPE ne répond pas ». La caisse demande ce qui s'est passé :",
-      "  • « Paiement accepté » = le TPE a ACCEPTÉ le paiement → la vente est enregistrée.",
+      "  • « Paiement déjà passé sur le TPE » = le TPE a ACCEPTÉ le paiement → la vente est enregistrée tout de suite.",
       "  • « Paiement non passé » = refusé, annulé ou rien à l'écran → la vente est abandonnée, le panier reste pour réessayer.",
       "✅ Si la caisse n'arrive pas du tout à joindre le TPE (wifi coupé), elle réessaie plusieurs fois, puis vous demande de saisir le montant directement sur le TPE et de confirmer « Accepté sur le TPE ». Voir aussi la fiche « Voyant TPE injoignable ».",
       "⚠️ Si le TPE accepte quand même plus tard, un message rouge s'affiche : remboursez le client sur le TPE, ou refaites la vente avec « CB déjà passée sur le TPE ».",

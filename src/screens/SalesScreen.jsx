@@ -19,6 +19,9 @@ import { dayKey } from "../lib/dates.js";
 import { useViewport } from "../useViewport.js";
 import hardwareManager from "../hardware.js";
 
+// Amex masqué (MCS 15/12/2026 : « je crois que ça ne marche pas »). Remettre true pour le réafficher.
+const AMEX_ACTIF=false;
+
 function SalesScreen(){
   const vp=useViewport();
   const[mobileCartOpen,setMobileCartOpen]=useState(false);
@@ -615,7 +618,7 @@ function SalesScreen(){
           <CreditCard size={11} color={cardType==="amex"?"#006FCF":C.info}/>
           <span style={{display:"inline-flex",gap:2}}>
             <button onClick={()=>setCardType("card")} style={{padding:"4px 10px",minHeight:28,borderRadius:6,border:`1px solid ${cardType==="card"?C.info:C.border}`,background:cardType==="card"?C.info:"transparent",color:cardType==="card"?"#fff":C.textMuted,fontSize:12,fontWeight:700,cursor:"pointer"}}>CB</button>
-            <button onClick={()=>setCardType("amex")} style={{padding:"4px 10px",minHeight:28,borderRadius:6,border:`1px solid ${cardType==="amex"?"#006FCF":C.border}`,background:cardType==="amex"?"#006FCF":"transparent",color:cardType==="amex"?"#fff":C.textMuted,fontSize:12,fontWeight:700,cursor:"pointer"}}>AMEX</button></span>
+            {AMEX_ACTIF&&<button onClick={()=>setCardType("amex")} style={{padding:"4px 10px",minHeight:28,borderRadius:6,border:`1px solid ${cardType==="amex"?"#006FCF":C.border}`,background:cardType==="amex"?"#006FCF":"transparent",color:cardType==="amex"?"#fff":C.textMuted,fontSize:12,fontWeight:700,cursor:"pointer"}}>AMEX</button>}</span>
           <button onClick={()=>setPayCard(String(remaining.toFixed(2)))} style={{marginLeft:"auto",background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>
           <Input type="number" step="0.01" value={payCard} onChange={e=>capPay(e.target.value,setPayCard,othersExceptCard)} placeholder="0.00"/>
           {/* Coupure : paiement passé au TPE mais vente perdue côté caisse → refaire la vente sans
@@ -869,9 +872,9 @@ function SalesScreen(){
         <button data-tour="vente-pay-carte" onClick={async()=>{setPayMethodModal(false);await quickPay("card");}} style={{padding:16,borderRadius:14,border:`2px solid ${C.info}25`,background:`${C.info}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.info} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.info}25`}>
           <CreditCard size={24} color={C.info} style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Carte bancaire</div><div style={{fontSize:10,color:C.textMuted}}>CB / Visa / Mastercard</div></button>
-        <button data-tour="vente-pay-amex" onClick={async()=>{setPayMethodModal(false);setCardType("amex");await quickPay("amex");}} style={{padding:16,borderRadius:14,border:`2px solid #006FCF25`,background:"#006FCF06",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
+        {AMEX_ACTIF&&<button data-tour="vente-pay-amex" onClick={async()=>{setPayMethodModal(false);setCardType("amex");await quickPay("amex");}} style={{padding:16,borderRadius:14,border:`2px solid #006FCF25`,background:"#006FCF06",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor="#006FCF"} onMouseLeave={e=>e.currentTarget.style.borderColor="#006FCF25"}>
-          <CreditCard size={24} color="#006FCF" style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>American Express</div><div style={{fontSize:10,color:C.textMuted}}>AMEX</div></button>
+          <CreditCard size={24} color="#006FCF" style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>American Express</div><div style={{fontSize:10,color:C.textMuted}}>AMEX</div></button>}
         <button data-tour="vente-pay-especes" onClick={()=>{setPayMethodModal(false);setNumpadValue("");setCashNumpadModal(true);}} style={{padding:16,borderRadius:14,border:`2px solid ${C.primary}25`,background:`${C.primary}06`,cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}
           onMouseEnter={e=>e.currentTarget.style.borderColor=C.primary} onMouseLeave={e=>e.currentTarget.style.borderColor=`${C.primary}25`}>
           <Banknote size={24} color={C.primary} style={{marginBottom:6}}/><div style={{fontSize:13,fontWeight:700,color:C.text}}>Espèces</div><div style={{fontSize:10,color:C.textMuted}}>Avec rendu monnaie</div></button>
