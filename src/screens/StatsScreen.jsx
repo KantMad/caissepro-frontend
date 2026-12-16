@@ -5,7 +5,7 @@ import * as API from "../api.js";
 import { C } from "../constants.jsx";
 import { Btn, Input, Badge, SC } from "../ui.jsx";
 import { useApp } from "../context.jsx";
-import { getPaymentLabel, ticketPieces, salesIndex, formatAmount, lignesNettes, detailVariante } from "../lib/formatters.js";
+import { getPaymentLabel, ticketPieces, salesIndex, formatAmount, lignesNettes, detailVariante, ventilerReglements } from "../lib/formatters.js";
 import { estEpicerie } from "../metier.js";
 import { dayKey, rangeToInstants, previousRange } from "../lib/dates.js";
 import { norm } from "../utils.jsx";
@@ -149,11 +149,7 @@ function StatsScreen(){
     value:Math.round(fTickets.filter(t=>(t.paymentMethod||t.payment_method)===m).reduce((s,t)=>s+(t.totalTTC||parseFloat(t.total_ttc)||0),0)*100)/100}));
   const pieColors=[C.info,C.primary,C.accent,C.fiscal,C.warn];
   // Règlements par méthode réelle (MIXTE ventilé sur chaque paiement) : nombre + montant TTC
-  const fByPayment=useMemo(()=>{const m={};let allC=0,allA=0;
-    fTickets.forEach(t=>(t.payments||[]).forEach(p=>{const k=p.method||"?";if(!m[k])m[k]={method:k,count:0,amount:0};
-      m[k].count++;m[k].amount+=(parseFloat(p.amount)||0);allC++;allA+=(parseFloat(p.amount)||0);}));
-    return{rows:Object.values(m).map(r=>({...r,amount:Math.round(r.amount*100)/100})).sort((a,b)=>b.amount-a.amount),totalCount:allC,totalAmount:Math.round(allA*100)/100};
-  },[fTickets]);
+  const fByPayment=useMemo(()=>ventilerReglements(fTickets),[fTickets]);
   const byHour=useMemo(()=>{const h=Array(24).fill(0);fTickets.forEach(t=>{const hr=new Date(t.date||t.createdAt||t.created_at).getHours();
     h[hr]+=(t.totalTTC||parseFloat(t.total_ttc)||0);});return h.map((v,i)=>({hour:`${i}h`,ca:Math.round(v*100)/100})).filter(x=>x.ca>0);},[fTickets]);
   const byDow=useMemo(()=>{const days=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];const d=Array(7).fill(0);
@@ -281,20 +277,33 @@ function StatsScreen(){
 
     {tab==="pay"&&<div style={{background:C.surface,borderRadius:14,padding:16,border:`1.5px solid ${C.border}`}}>
       <h3 style={{fontSize:14,fontWeight:800,margin:"0 0 10px"}}>Règlements par mode de paiement</h3>
-      <table className="rtable" style={{width:"100%",borderCollapse:"collapse",fontSize:12,marginBottom:16}}>
-        <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>
-          {["Mode de règlement","Nombre","Montant TTC","Part"].map(h=>(<th key={h} style={{padding:8,textAlign:h==="Mode de règlement"?"left":"right",fontSize:10,fontWeight:700,color:C.textMuted}}>{h}</th>))}</tr></thead>
-        <tbody>{fByPayment.rows.map(r=>(<tr key={r.method} style={{borderBottom:`1px solid ${C.border}`}}>
+      {(()=>{const E=fByPayment.encaisse,H=fByPayment.horsCaisse;
+        const th=h=>(<th key={h} style={{padding:8,textAlign:h==="Mode de règlement"?"left":"right",fontSize:10,fontWeight:700,color:C.textMuted}}>{h}</th>);
+        const ligne=(r,part)=>(<tr key={r.method} style={{borderBottom:`1px solid ${C.border}`}}>
           <td data-label="Mode" style={{padding:8,fontWeight:600}}>{getPaymentLabel(r.method,"full")}</td>
           <td data-label="Nombre" style={{padding:8,textAlign:"right"}}>{r.count}</td>
-          <td data-label="Montant TTC" style={{padding:8,textAlign:"right",fontWeight:700,color:C.primary}}>{r.amount.toFixed(2)}€</td>
-          <td data-label="Part" style={{padding:8,textAlign:"right",color:C.textMuted}}>{fByPayment.totalAmount?((r.amount/fByPayment.totalAmount)*100).toFixed(1):"0.0"}%</td>
-        </tr>))}
-        {fByPayment.rows.length===0&&<tr><td colSpan={4} style={{padding:20,textAlign:"center",color:C.textLight}}>Aucun règlement sur la période</td></tr>}</tbody>
-        {fByPayment.rows.length>0&&<tfoot><tr style={{borderTop:`2px solid ${C.border}`,fontWeight:800}}>
-          <td style={{padding:8}}>Total</td><td style={{padding:8,textAlign:"right"}}>{fByPayment.totalCount}</td>
-          <td style={{padding:8,textAlign:"right",color:C.primary}}>{fByPayment.totalAmount.toFixed(2)}€</td><td style={{padding:8,textAlign:"right"}}>100%</td></tr></tfoot>}
+          <td data-label="Montant TTC" style={{padding:8,textAlign:"right",fontWeight:700,color:part?C.primary:C.textMuted}}>{r.amount.toFixed(2)}€</td>
+          <td data-label="Part" style={{padding:8,textAlign:"right",color:C.textMuted}}>{part?(E.amount?((r.amount/E.amount)*100).toFixed(1):"0.0")+"%":"—"}</td>
+        </tr>);
+        return(<>
+      <table className="rtable" data-testid="stats-encaisse" style={{width:"100%",borderCollapse:"collapse",fontSize:12,marginBottom:H.rows.length?8:16}}>
+        <thead><tr style={{borderBottom:`2px solid ${C.border}`}}>{["Mode de règlement","Nombre","Montant TTC","Part"].map(th)}</tr></thead>
+        <tbody>{E.rows.map(r=>ligne(r,true))}
+        {E.rows.length===0&&H.rows.length===0&&<tr><td colSpan={4} style={{padding:20,textAlign:"center",color:C.textLight}}>Aucun règlement sur la période</td></tr>}</tbody>
+        {(E.rows.length>0||H.rows.length>0)&&<tfoot><tr style={{borderTop:`2px solid ${C.border}`,fontWeight:800}}>
+          <td style={{padding:8}}>Encaissé réel</td><td style={{padding:8,textAlign:"right"}}>{E.count}</td>
+          <td data-testid="stats-encaisse-total" style={{padding:8,textAlign:"right",color:C.primary}}>{E.amount.toFixed(2)}€</td><td style={{padding:8,textAlign:"right"}}>100%</td></tr></tfoot>}
       </table>
+      {H.rows.length>0&&<>
+        <div style={{fontSize:11,fontWeight:700,color:C.textMuted,margin:"8px 0 4px"}}>Réglé sans encaissement (non compté dans l'encaissé réel)</div>
+        <table className="rtable" data-testid="stats-hors-encaisse" style={{width:"100%",borderCollapse:"collapse",fontSize:12,marginBottom:6}}>
+          <tbody>{H.rows.map(r=>ligne(r,false))}</tbody>
+        </table>
+        <div style={{fontSize:11,color:C.textLight,marginBottom:16,lineHeight:1.4}}>
+          Avoir : règle un échange, le retour a déjà été déduit du CA. Carte cadeau : l'argent est entré à la vente de la carte.
+          Total de tous les règlements : {fByPayment.totalAmount.toFixed(2)}€.</div>
+      </>}
+      </>);})()}
       {pieData.length>0&&<ResponsiveContainer width="100%" height={220}><PieChart><Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
         {pieData.map((d,i)=><Cell key={i} fill={pieColors[i%pieColors.length]}/>)}</Pie><Tooltip formatter={v=>`${v.toFixed(2)}€`}/><Legend/></PieChart></ResponsiveContainer>}</div>}
 

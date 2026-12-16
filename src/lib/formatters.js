@@ -19,6 +19,26 @@ export const PAYMENT_LABELS = {
 export const getPaymentLabel = (method, variant = "full") =>
   (PAYMENT_LABELS[variant] || PAYMENT_LABELS.full)[method] || method;
 
+// ── Ventilation des règlements (écran Stats) ──
+// Avoir, carte cadeau et échange règlent une vente sans faire entrer d'argent :
+// l'argent de la carte cadeau est entré à sa vente, l'avoir solde un retour.
+// On les sépare donc de l'« Encaissé réel » (ce qui doit tomber juste avec TPE + caisse).
+export const REGLEMENTS_HORS_ENCAISSEMENT = ["avoir", "giftcard", "exchange"];
+export const ventilerReglements = (tickets = []) => {
+  const m = {};
+  (tickets || []).forEach(t => (t.payments || []).forEach(p => {
+    const k = p.method || "?";
+    if (!m[k]) m[k] = { method: k, count: 0, amount: 0 };
+    m[k].count++; m[k].amount += parseFloat(p.amount) || 0;
+  }));
+  const r2 = v => Math.round(v * 100) / 100;
+  const rows = Object.values(m).map(r => ({ ...r, amount: r2(r.amount) })).sort((a, b) => b.amount - a.amount);
+  const groupe = liste => ({ rows: liste, count: liste.reduce((s, r) => s + r.count, 0), amount: r2(liste.reduce((s, r) => s + r.amount, 0)) });
+  const encaisse = groupe(rows.filter(r => !REGLEMENTS_HORS_ENCAISSEMENT.includes(r.method)));
+  const horsCaisse = groupe(rows.filter(r => REGLEMENTS_HORS_ENCAISSEMENT.includes(r.method)));
+  return { encaisse, horsCaisse, totalAmount: r2(encaisse.amount + horsCaisse.amount) };
+};
+
 // ── Avoirs : solde restant ──
 // Solde courant d'un avoir : `remaining` si fourni, sinon le total.
 export const getAvoirRemaining = (avoir) => {
