@@ -345,6 +345,18 @@ export const prestataires = {
   stats: (params) => api('/api/prestataires/stats?' + new URLSearchParams(params || {})),
 };
 
+// ══ Retours au depot : articles scannes -> Excel EAN / Quantite envoye par e-mail ══
+export const retoursDepot = {
+  list: () => api('/api/retours-depot'),
+  get: (id) => api(`/api/retours-depot/${id}`),
+  create: (data) => api('/api/retours-depot', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) => api(`/api/retours-depot/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  remove: (id) => api(`/api/retours-depot/${id}`, { method: 'DELETE' }),
+  envoyer: (id, email) => api(`/api/retours-depot/${id}/envoyer`, { method: 'POST', body: JSON.stringify({ email }) }),
+  // Lien direct (WebView Android) : fichier regenere par le serveur
+  xlsxUrl: (id) => `${API_URL}/api/retours-depot/${id}/xlsx?${new URLSearchParams({ token: getToken() || '', store_id: getStoreId() || '' })}`,
+};
+
 // ══ Tenues employé ══
 export const tenues = {
   list: (params) => api('/api/tenues?' + new URLSearchParams(params || {})),
