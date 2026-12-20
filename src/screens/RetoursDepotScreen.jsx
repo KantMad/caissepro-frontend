@@ -9,12 +9,17 @@ import { CameraScanner, cameraScanDisponible } from "../CameraScanner.jsx";
 
 // Retours au depot (MCS 20/12/2026) : le gerant scanne les articles qu'il renvoie au depot,
 // valide, et un fichier Excel « EAN / Quantite » part par e-mail a l'adresse saisie.
-// Ce n'est PAS un inventaire : le stock n'est pas modifie. Tout est enregistre par le serveur
-// (/api/retours-depot) au fil des scans ; le fichier n'est pas conserve, il est regenere.
+// Ce n'est PAS un inventaire : a la VALIDATION (envoi), les articles sortent du stock boutique ;
+// un brouillon ne touche pas le stock. Retour envoye modifie / supprime : le serveur corrige le
+// stock de la difference. Tout est enregistre par le serveur (/api/retours-depot) au fil des
+// scans ; le fichier n'est pas conserve, il est regenere.
 
 const dateHeure = (d) => d ? new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 const totalQte = (lignes) => lignes.reduce((t, l) => t + (Number(l.quantity) || 0), 0);
 const modifieApresEnvoi = (r) => r.status === "envoye" && r.sent_at && r.updated_at && new Date(r.updated_at) - new Date(r.sent_at) > 2000;
+
+// Stock insuffisant : le serveur retire ce qui reste (jamais sous 0) et liste le manque
+const texteManquants = (m) => (m || []).map(x => `${x.ean} (${x.manque} manquant${x.manque > 1 ? "s" : ""})`).join(", ");
 
 const carte = { background: C.surface, borderRadius: 14, padding: 16, border: `1.5px solid ${C.border}`, marginBottom: 14 };
 const th = { padding: "8px 10px", fontSize: 10, fontWeight: 700, color: C.textMuted, whiteSpace: "nowrap", borderBottom: `1.5px solid ${C.border}`, textAlign: "left" };
@@ -26,7 +31,7 @@ const petitBtn = { width: 34, height: 34, borderRadius: 9, border: `1.5px solid 
 const Cadre = ({ children }) => <div style={{ height: "100%", overflowY: "auto", padding: 20, background: C.bg, boxSizing: "border-box" }}>{children}</div>;
 
 export default function RetoursDepotScreen() {
-  const { notify } = useApp();
+  const { notify, refreshProducts } = useApp();
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState("");
   const [ouvert, setOuvert] = useState(null);      // retour en cours d'edition ({} = nouveau)
@@ -42,17 +47,22 @@ export default function RetoursDepotScreen() {
     catch (e) { notify("Ouverture impossible : " + e.message, "error"); }
   };
   const supprimer = async (r) => {
-    try { await API.retoursDepot.remove(r.id); notify(`Retour ${r.numero} supprimé`, "info"); charger(); }
+    try {
+      const d = await API.retoursDepot.remove(r.id);
+      notify(`Retour ${r.numero} supprimé${d?.remis ? ` — ${d.remis} article(s) remis en stock` : ""}`, "info");
+      if (d?.remis) refreshProducts?.();
+      charger();
+    }
     catch (e) { notify("Suppression impossible : " + e.message, "error"); }
   };
 
-  if (ouvert) return <Cadre><EditeurRetour retour={ouvert} derniereAdresse={derniereAdresse} onFermer={() => { setOuvert(null); charger(); }} /></Cadre>;
+  if (ouvert) return <Cadre><EditeurRetour retour={ouvert} derniereAdresse={derniereAdresse} onFermer={(stockModifie) => { setOuvert(null); charger(); if (stockModifie) refreshProducts?.(); }} /></Cadre>;
 
   return (<Cadre><div data-testid="retours-depot-ecran" style={{ maxWidth: 1100 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 14 }}>
       <p style={{ fontSize: 12, color: C.textMuted, margin: 0, flex: 1, minWidth: 240, lineHeight: 1.5 }}>
         Scannez les articles renvoyés au dépôt, puis validez : un fichier Excel (EAN et quantité) part par e-mail.
-        Le stock de la caisse n'est pas modifié.</p>
+        À la validation, les articles sont retirés du stock de la boutique.</p>
       <Btn data-testid="nouveau-retour-depot" onClick={() => setOuvert({})} style={{ height: 40 }}><Plus size={15} /> Nouveau retour</Btn>
     </div>
     {erreur && <div style={{ ...carte, background: C.dangerLight, borderColor: C.danger + "44", color: C.danger, fontSize: 12 }}>{erreur}</div>}
@@ -83,7 +93,7 @@ export default function RetoursDepotScreen() {
         </table>}
     </div>
     <ConfirmDialog open={!!suppr} onClose={() => setSuppr(null)} onConfirm={() => supprimer(suppr)} title={`Supprimer le retour ${suppr?.numero || ""} ?`}
-      message={`${suppr?.line_count || 0} référence(s), ${suppr?.total_qty || 0} article(s). Il disparaîtra de l'historique (le stock n'est pas concerné).`} />
+      message={`${suppr?.line_count || 0} référence(s), ${suppr?.total_qty || 0} article(s). Il disparaîtra de l'historique.${suppr?.status === "envoye" ? " Les articles retirés du stock à la validation y seront remis." : " Brouillon : le stock n'est pas concerné."}`} />
   </div></Cadre>);
 }
 
@@ -103,6 +113,9 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
   const file = useRef(Promise.resolve());          // enregistrements l'un apres l'autre (jamais 2 creations)
   const idRef = useRef(retour.id || null);
   const premier = useRef(true);
+  const stockModifie = useRef(false);
+  const dernierManque = useRef("");
+  const dejaEnvoye = retour.status === "envoye";
   const cameraPossible = cameraScanDisponible();
 
   // Enregistrement serveur. Nouveau retour : cree au premier article (rien en base sinon).
@@ -113,6 +126,13 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
       const corps = { note: donnees.note, lignes: donnees.lignes.map(l => ({ ean: l.ean, quantity: l.quantity, product_name: l.product_name, variant_label: l.variant_label })) };
       const r = idRef.current ? await API.retoursDepot.update(idRef.current, corps) : await API.retoursDepot.create(corps);
       if (!idRef.current) { idRef.current = r.id; setId(r.id); setNumero(r.numero); }
+      // Retour deja envoye : le serveur a corrige le stock de la difference
+      if (r?.stock) {
+        if (r.stock.retirees) stockModifie.current = true;
+        const m = texteManquants(r.stock.manquants);
+        if (m && m !== dernierManque.current) notify(`Stock insuffisant, retiré ce qui restait : ${m}`, "warn");
+        dernierManque.current = m;
+      }
       setEtat("ok");
       return r;
     });
@@ -153,7 +173,7 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
 
   const fermer = async () => {
     if (!lignesValides) { notify("Corrigez les quantités vides avant de quitter", "warn"); return; }
-    try { await enregistrer({ note, lignes }); onFermer(); } catch (e) { /* message deja affiche */ }
+    try { await enregistrer({ note, lignes }); onFermer(stockModifie.current); } catch (e) { /* message deja affiche */ }
   };
 
   const envoyer = async () => {
@@ -163,10 +183,13 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
     try {
       const r = await enregistrer({ note, lignes });
       const rid = idRef.current || r?.id;
-      await API.retoursDepot.envoyer(rid, email);
-      notify(`Retour ${numero || r?.numero || ""} envoyé à ${email}`, "success");
+      const ok = await API.retoursDepot.envoyer(rid, email);
+      const retirees = ok?.stock?.retirees || 0;
+      notify(`Retour ${ok?.numero || numero || ""} envoyé à ${email}${retirees ? ` — ${retirees} article(s) retiré(s) du stock` : ""}`, "success");
+      const m = texteManquants(ok?.stock?.manquants);
+      if (m) notify(`Stock insuffisant, retiré ce qui restait : ${m}`, "warn");
       setEnvoi(null);
-      onFermer();
+      onFermer(stockModifie.current || retirees !== 0);
     } catch (e) {
       notify("Envoi impossible : " + e.message, "error");
       setEnvoi(x => x && { ...x, enCours: false });
@@ -181,9 +204,12 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
       <div style={{ flex: 1, minWidth: 160 }}>
         <div style={{ fontSize: 16, fontWeight: 800, color: C.text }}>{numero ? `Retour ${numero}` : "Nouveau retour dépôt"}</div>
         <div data-testid="etat-enregistrement" style={{ fontSize: 11, color: etat === "erreur" ? C.danger : C.textMuted }}>{libelleEtat}
-          {retour.status === "envoye" && <span style={{ color: C.warn, fontWeight: 600 }}> · déjà envoyé le {dateHeure(retour.sent_at)} à {retour.recipient_email}</span>}</div>
+          {dejaEnvoye && <span style={{ color: C.warn, fontWeight: 600 }}> · déjà envoyé le {dateHeure(retour.sent_at)} à {retour.recipient_email}</span>}</div>
       </div>
     </div>
+    {dejaEnvoye && <div data-testid="avis-stock-envoye" style={{ ...carte, background: C.warnLight, borderColor: C.warn + "55", color: C.text, fontSize: 12, lineHeight: 1.5 }}>
+      Ce retour est déjà validé : ses articles ont été retirés du stock. Chaque modification corrige le stock automatiquement
+      (un article ajouté sort du stock, un article enlevé y revient). Pensez à renvoyer le fichier au dépôt.</div>}
 
     <div style={carte}>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -235,6 +261,9 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
     </div>
 
     <Modal open={!!envoi} onClose={() => !envoi?.enCours && setEnvoi(null)} title="Envoyer le fichier du retour" sub={`${lignes.length} référence(s), ${total} article(s) — Excel EAN / Quantité`}>
+      <p style={{ fontSize: 12, color: C.textMuted, margin: "0 0 12px", lineHeight: 1.5 }}>{dejaEnvoye
+        ? "Renvoi du fichier : le stock a déjà été mis à jour."
+        : "En validant, ces articles sont retirés du stock de la boutique (sauf les articles inconnus de la caisse)."}</p>
       <label style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>Adresse e-mail du destinataire</label>
       <Input data-testid="email-retour-depot" type="email" autoFocus value={envoi?.email || ""} placeholder="depot@fournisseur.fr"
         onChange={e => setEnvoi(x => ({ ...x, email: e.target.value }))} onKeyDown={e => { if (e.key === "Enter" && !envoi?.enCours) envoyer(); }} />

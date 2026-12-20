@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Retours au dépôt (MCS 20/12/2026) : scanner les articles, valider, envoyer l'Excel EAN /
-// Quantité par e-mail ; historique modifiable et supprimable. Le stock n'est pas touché.
+// Quantité par e-mail ; historique modifiable et supprimable. La validation retire du stock.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
@@ -9,10 +9,11 @@ const R = { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remov
 vi.mock("../api.js", () => ({ retoursDepot: new Proxy({}, { get: (_, k) => (k === "xlsxUrl" ? R.xlsxUrl : (...a) => R[k](...a)) }) }));
 vi.mock("../CameraScanner.jsx", () => ({ CameraScanner: () => null, cameraScanDisponible: () => false }));
 const notify = vi.fn();
+const refreshProducts = vi.fn();
 const etat = { scan: null };
 const JEAN = { product: { name: "Jean slim" }, variant: { color: "Bleu", size: "40" } };
 vi.mock("../context.jsx", () => ({ useApp: () => ({
-  notify, findByEAN: (e) => (e === "3666000000017" ? JEAN : null),
+  notify, refreshProducts, findByEAN: (e) => (e === "3666000000017" ? JEAN : null),
   setScanOverride: (f) => { etat.scan = f; }, clearScanOverride: () => { etat.scan = null; },
 }) }));
 import RetoursDepotScreen from "./RetoursDepotScreen.jsx";
@@ -36,7 +37,7 @@ describe("Écran Retours dépôt", () => {
     R.list.mockResolvedValue([ENVOYE]);
     R.create.mockImplementation(async (b) => ({ id: "n1", numero: "RD-2026-0002", ...b }));
     R.update.mockImplementation(async (id, b) => ({ id, numero: "RD-2026-0002", ...b }));
-    R.envoyer.mockResolvedValue({ ok: true });
+    R.envoyer.mockResolvedValue({ numero: "RD-2026-0002", stock: { retirees: 2, manquants: [{ ean: "3666000000017", manque: 1 }], sans_article: ["9999999999994"] } });
     const r = render(<RetoursDepotScreen />);
     await waitFor(() => r.getByTestId("nouveau-retour-depot"));
     fireEvent.click(r.getByTestId("nouveau-retour-depot"));
@@ -59,15 +60,22 @@ describe("Écran Retours dépôt", () => {
     fireEvent.click(r.getByTestId("envoyer-retour-depot"));
     await waitFor(() => expect(R.envoyer).toHaveBeenCalledWith("n1", "depot@fournisseur.fr"));
     expect(R.create).toHaveBeenCalledTimes(1);
+    // Retour : nombre d'articles sortis du stock, manque signalé, catalogue rechargé
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/2 article\(s\) retiré\(s\) du stock/), "success"));
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/Stock insuffisant.*3666000000017 \(1 manquant\)/), "warn");
+    expect(refreshProducts).toHaveBeenCalled();
   });
 
-  it("suppression après confirmation", async () => {
+  it("suppression d'un retour envoyé : articles remis en stock", async () => {
     R.list.mockResolvedValue([ENVOYE]);
-    R.remove.mockResolvedValue({ ok: true });
+    R.remove.mockResolvedValue({ ok: true, remis: 5 });
     const r = render(<RetoursDepotScreen />);
     await waitFor(() => r.getByLabelText("Supprimer"));
     fireEvent.click(r.getByLabelText("Supprimer"));
+    expect(r.getByText(/y seront remis/)).toBeTruthy();
     fireEvent.click(r.getByText("Confirmer"));
     await waitFor(() => expect(R.remove).toHaveBeenCalledWith("r1"));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/5 article\(s\) remis en stock/), "info"));
+    expect(refreshProducts).toHaveBeenCalled();
   });
 });
