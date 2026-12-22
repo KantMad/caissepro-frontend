@@ -66,6 +66,28 @@ describe("Écran Retours dépôt", () => {
     expect(refreshProducts).toHaveBeenCalled();
   });
 
+  it("plusieurs adresses : adresse fausse nommée, puis envoi à toutes, adresse refusée signalée", async () => {
+    R.list.mockResolvedValue([ENVOYE]);
+    R.create.mockImplementation(async (b) => ({ id: "n1", numero: "RD-2026-0002", ...b }));
+    R.update.mockImplementation(async (id, b) => ({ id, numero: "RD-2026-0002", ...b }));
+    R.envoyer.mockReset();
+    R.envoyer.mockResolvedValue({ numero: "RD-2026-0002", stock: { retirees: 1, manquants: [] }, refusees: ["b@depot.fr"] });
+    const r = render(<RetoursDepotScreen />);
+    await waitFor(() => r.getByTestId("nouveau-retour-depot"));
+    fireEvent.click(r.getByTestId("nouveau-retour-depot"));
+    scanner(r, "3666000000017");
+    fireEvent.click(r.getByTestId("valider-retour-depot"));
+    const champ = r.getByTestId("email-retour-depot");
+    fireEvent.change(champ, { target: { value: "a@depot.fr, bidon" } });
+    fireEvent.click(r.getByTestId("envoyer-retour-depot"));
+    expect(notify).toHaveBeenCalledWith("Adresse e-mail invalide : bidon", "warn");
+    expect(R.envoyer).not.toHaveBeenCalled();
+    fireEvent.change(champ, { target: { value: "a@depot.fr; b@depot.fr c@depot.fr" } });
+    fireEvent.click(r.getByTestId("envoyer-retour-depot"));
+    await waitFor(() => expect(R.envoyer).toHaveBeenCalledWith("n1", "a@depot.fr, b@depot.fr, c@depot.fr"));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.stringMatching(/refusée.*b@depot\.fr/), "warn"));
+  });
+
   it("suppression d'un retour envoyé : articles remis en stock", async () => {
     R.list.mockResolvedValue([ENVOYE]);
     R.remove.mockResolvedValue({ ok: true, remis: 5 });

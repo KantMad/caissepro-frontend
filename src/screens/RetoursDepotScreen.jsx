@@ -21,6 +21,10 @@ const modifieApresEnvoi = (r) => r.status === "envoye" && r.sent_at && r.updated
 // Stock insuffisant : le serveur retire ce qui reste (jamais sous 0) et liste le manque
 const texteManquants = (m) => (m || []).map(x => `${x.ean} (${x.manque} manquant${x.manque > 1 ? "s" : ""})`).join(", ");
 
+// Plusieurs adresses possibles dans le champ : virgule, point-virgule ou espace (meme regle que l'API)
+const EMAIL_RE = /^[^\s@"<>,;]+@[^\s@"<>,;]+\.[^\s@"<>,;]{2,}$/;
+const lireAdresses = (s) => String(s || "").split(/[\s,;]+/).filter(Boolean);
+
 const carte = { background: C.surface, borderRadius: 14, padding: 16, border: `1.5px solid ${C.border}`, marginBottom: 14 };
 const th = { padding: "8px 10px", fontSize: 10, fontWeight: 700, color: C.textMuted, whiteSpace: "nowrap", borderBottom: `1.5px solid ${C.border}`, textAlign: "left" };
 const td = { padding: "8px 10px", borderBottom: `1px solid ${C.border}`, fontSize: 12, verticalAlign: "middle" };
@@ -177,8 +181,11 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
   };
 
   const envoyer = async () => {
-    const email = String(envoi?.email || "").trim();
-    if (!/^[^\s@"<>,;]+@[^\s@"<>,;]+\.[^\s@"<>,;]{2,}$/.test(email)) { notify("Adresse e-mail invalide", "warn"); return; }
+    const adresses = lireAdresses(envoi?.email);
+    if (!adresses.length) { notify("Saisissez au moins une adresse e-mail", "warn"); return; }
+    const mauvaises = adresses.filter(a => !EMAIL_RE.test(a));
+    if (mauvaises.length) { notify(`Adresse e-mail invalide : ${mauvaises.join(", ")}`, "warn"); return; }
+    const email = adresses.join(", ");
     setEnvoi(e => ({ ...e, enCours: true }));
     try {
       const r = await enregistrer({ note, lignes });
@@ -188,6 +195,7 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
       notify(`Retour ${ok?.numero || numero || ""} envoyé à ${email}${retirees ? ` — ${retirees} article(s) retiré(s) du stock` : ""}`, "success");
       const m = texteManquants(ok?.stock?.manquants);
       if (m) notify(`Stock insuffisant, retiré ce qui restait : ${m}`, "warn");
+      if (ok?.refusees?.length) notify(`Adresse refusée par le serveur mail, non reçue : ${ok.refusees.join(", ")}`, "warn");
       setEnvoi(null);
       onFermer(stockModifie.current || retirees !== 0);
     } catch (e) {
@@ -264,9 +272,10 @@ function EditeurRetour({ retour, derniereAdresse, onFermer }) {
       <p style={{ fontSize: 12, color: C.textMuted, margin: "0 0 12px", lineHeight: 1.5 }}>{dejaEnvoye
         ? "Renvoi du fichier : le stock a déjà été mis à jour."
         : "En validant, ces articles sont retirés du stock de la boutique (sauf les articles inconnus de la caisse)."}</p>
-      <label style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>Adresse e-mail du destinataire</label>
-      <Input data-testid="email-retour-depot" type="email" autoFocus value={envoi?.email || ""} placeholder="depot@fournisseur.fr"
+      <label style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, display: "block", marginBottom: 4 }}>Adresse(s) e-mail</label>
+      <Input data-testid="email-retour-depot" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" autoFocus value={envoi?.email || ""} placeholder="depot@fournisseur.fr"
         onChange={e => setEnvoi(x => ({ ...x, email: e.target.value }))} onKeyDown={e => { if (e.key === "Enter" && !envoi?.enCours) envoyer(); }} />
+      <p style={{ fontSize: 11, color: C.textMuted, margin: "6px 0 0" }}>Plusieurs destinataires : séparez les adresses par une virgule. Chacun verra les autres adresses.</p>
       <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
         <Btn variant="outline" disabled={envoi?.enCours} onClick={() => setEnvoi(null)}>Annuler</Btn>
         <Btn data-testid="envoyer-retour-depot" disabled={envoi?.enCours} onClick={envoyer}><Send size={14} /> {envoi?.enCours ? "Envoi…" : "Envoyer"}</Btn>
