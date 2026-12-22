@@ -32,7 +32,10 @@ export function cumulN1(jours) {
 function CelluleN1({ j, peutSaisir, onSaisi, notify }) {
   const [val, setVal] = useState(j.caN1 == null ? "" : String(j.caN1).replace(".", ","));
   const [etat, setEtat] = useState("");
-  useEffect(() => { setVal(j.caN1 == null ? "" : String(j.caN1).replace(".", ",")); }, [j.caN1]);
+  // Valeur du serveur changee : on la reprend, pendant le rendu et non dans un useEffect (qui passait
+  // aussi juste apres le premier affichage et pouvait effacer une saisie deja commencee).
+  const [recu, setRecu] = useState(j.caN1);
+  if (recu !== j.caN1) { setRecu(j.caN1); setVal(j.caN1 == null ? "" : String(j.caN1).replace(".", ",")); }
   if (!peutSaisir) return <>{eur(j.caN1)}</>;
   const enregistrer = async () => {
     const avant = j.caN1 == null ? "" : String(j.caN1).replace(".", ",");
