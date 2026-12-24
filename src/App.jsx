@@ -54,6 +54,18 @@ export function TpeQuestionModal(){
   },[]);
   if(!req)return null;
   const repondre=(v)=>{req.resolve(v);setReq(null);};
+  // Paiement en deux cartes : la suivante n'est pas passée, la première est déjà débitée
+  if(req.type==='carte-suivante')return(<div data-testid="carte-suivante" style={{position:'fixed',inset:0,zIndex:99999,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+    <div style={{background:'#fff',borderRadius:20,padding:26,maxWidth:440,width:'92%',boxShadow:'0 24px 48px rgba(0,0,0,0.2)'}}>
+      <h3 style={{fontSize:18,fontWeight:800,color:C.text,margin:'0 0 4px',textAlign:'center'}}>Carte non passée</h3>
+      <div style={{fontSize:30,fontWeight:800,color:C.primary,textAlign:'center',marginBottom:8}}>{(req.montant||0).toFixed(2)} €</div>
+      <p style={{color:C.textLight,fontSize:14,lineHeight:1.5,textAlign:'center',margin:'0 0 16px'}}>{req.erreur}<br/><b>{(req.dejaDebite||0).toFixed(2)} € sont déjà payés par l'autre carte.</b></p>
+      <button data-testid="carte-reessayer" onClick={()=>repondre(true)} style={{width:'100%',padding:'14px 16px',borderRadius:12,border:'none',background:C.primary,color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer',marginBottom:10,textAlign:'left'}}>
+        Réessayer {(req.montant||0).toFixed(2)} €<div style={{fontSize:12,fontWeight:500,opacity:.9}}>Même carte ou une autre. La première carte n'est pas débitée à nouveau</div></button>
+      <button data-testid="carte-annuler" onClick={()=>repondre(false)} style={{width:'100%',padding:'14px 16px',borderRadius:12,border:`1.5px solid ${C.border}`,background:'#fff',color:C.text,fontWeight:700,fontSize:15,cursor:'pointer',textAlign:'left'}}>
+        Annuler la vente<div style={{fontSize:12,fontWeight:500,color:C.textMuted}}>{(req.dejaDebite||0).toFixed(2)} € à rembourser sur la première carte, le panier reste</div></button>
+    </div>
+  </div>);
   return(<div data-testid="tpe-question" style={{position:'fixed',inset:0,zIndex:99999,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'center',justifyContent:'center'}}>
     <div style={{background:'#fff',borderRadius:20,padding:26,maxWidth:440,width:'92%',boxShadow:'0 24px 48px rgba(0,0,0,0.2)'}}>
       <h3 style={{fontSize:18,fontWeight:800,color:C.text,margin:'0 0 4px',textAlign:'center'}}>{req.titre}</h3>

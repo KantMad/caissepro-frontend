@@ -127,7 +127,7 @@ function SalesScreen(){
     return cartTotals;
   },[cartTotals,avoirPayment]);
 
-  const[payCard,setPayCard]=useState("");const[payCash,setPayCash]=useState("");const[payGC,setPayGC]=useState("");const[payChq,setPayChq]=useState("");const[payVir,setPayVir]=useState("");const[payAmex,setPayAmex]=useState("");const[cardType,setCardType]=useState("card");const[cbDeja,setCbDeja]=useState(false);const[cbAuto,setCbAuto]=useState("");const[cbDejaModal,setCbDejaModal]=useState(false);const[cbDejaAuto,setCbDejaAuto]=useState("");
+  const[payCard,setPayCard]=useState("");const[payCard2,setPayCard2]=useState("");const[carte2,setCarte2]=useState(false);const[payCash,setPayCash]=useState("");const[payGC,setPayGC]=useState("");const[payChq,setPayChq]=useState("");const[payVir,setPayVir]=useState("");const[payAmex,setPayAmex]=useState("");const[cardType,setCardType]=useState("card");const[cbDeja,setCbDeja]=useState(false);const[cbAuto,setCbAuto]=useState("");const[cbDejaModal,setCbDejaModal]=useState(false);const[cbDejaAuto,setCbDejaAuto]=useState("");
   // Bouton dédié « CB déjà passée sur le TPE » (MCS 13/11/2026 : le responsable ne trouvait pas
   // l'option dans le paiement). Visible par tous ; réservé responsable/admin à l'usage.
   const ouvrirCbDeja=()=>{if(!cart.length)return;
@@ -147,11 +147,11 @@ function SalesScreen(){
   useEffect(()=>{if(!gcActif)return;
     setScanOverride(code=>{setGcCode(code);verifierCarte(code);});
     return()=>clearScanOverride();},[gcActif]);// eslint-disable-line react-hooks/exhaustive-deps
-  const openPay=()=>{setPayCard("");setPayCash("");setPayGC("");setPayChq("");setPayVir("");setPayAmex("");setCashGiven("");setCardType("card");setCbDeja(false);setCbAuto("");setGcCode("");setGcExterne(false);setGcSolde(null);setPayModal(true);};
+  const openPay=()=>{setPayCard("");setPayCard2("");setCarte2(false);setPayCash("");setPayGC("");setPayChq("");setPayVir("");setPayAmex("");setCashGiven("");setCardType("card");setCbDeja(false);setCbAuto("");setGcCode("");setGcExterne(false);setGcSolde(null);setPayModal(true);};
   const doSplitPay=async()=>{const payments=[];
-    const c=parseFloat(payCard)||0;const ca=parseFloat(payCash)||0;const g=parseFloat(payGC)||0;const chq=parseFloat(payChq)||0;const vir=parseFloat(payVir)||0;
+    const c=parseFloat(payCard)||0;const c2=carte2?parseFloat(payCard2)||0:0;const ca=parseFloat(payCash)||0;const g=parseFloat(payGC)||0;const chq=parseFloat(payChq)||0;const vir=parseFloat(payVir)||0;
     if(c>0&&cbDeja&&!cbAuto.trim()){notify("Saisissez le n° d'autorisation imprimé sur le ticket du TPE","error");return;}
-    if(c>0)payments.push(cbDeja?{method:cardType,amount:c,alreadyCharged:true,authCode:cbAuto.trim()}:{method:cardType,amount:c});if(ca>0)payments.push({method:"cash",amount:ca});
+    if(c>0)payments.push(cbDeja?{method:cardType,amount:c,alreadyCharged:true,authCode:cbAuto.trim()}:{method:cardType,amount:c});if(c2>0)payments.push({method:"card",amount:c2});if(ca>0)payments.push({method:"cash",amount:ca});
     if(g>0){
       if(!gcExterne&&!gcCode.trim()){notify("Carte cadeau : scannez la carte ou cochez « Carte externe »","error");return;}
       if(!gcExterne&&gcSolde?.solde!=null&&g>gcSolde.solde+0.01){notify(`Solde de la carte insuffisant (${gcSolde.solde.toFixed(2)}€)`,"error");return;}
@@ -602,16 +602,17 @@ function SalesScreen(){
       </div></Modal>
 
     <Modal open={payModal} onClose={()=>setPayModal(false)} title="Paiement fractionné" sub={`Total: ${totals.tTTC.toFixed(2)}€`}>
-      {(()=>{const paid=(parseFloat(payCard)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
+      {(()=>{const paid=(parseFloat(payCard)||0)+(parseFloat(payCard2)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
         const remaining=Math.max(0,totals.tTTC-paid);
         const overpaid=paid>totals.tTTC+0.01;
         // FE-04: helper to cap a payment field so total does not exceed tTTC
         const capPay=(val,setter,otherTotal)=>{const v=parseFloat(val)||0;const max=Math.max(0,Math.round((totals.tTTC-otherTotal)*100)/100);if(v>max){setter(String(max.toFixed(2)));}else{setter(val);}};
-        const othersExceptCard=(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
-        const othersExceptCash=(parseFloat(payCard)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
-        const othersExceptGC=(parseFloat(payCard)||0)+(parseFloat(payCash)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
-        const othersExceptChq=(parseFloat(payCard)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
-        const othersExceptVir=(parseFloat(payCard)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(avoirPayment||0);
+        const othersExceptCard=(parseFloat(payCard2)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
+        const othersExceptCard2=(parseFloat(payCard)||0)+othersExceptCard-(parseFloat(payCard2)||0);
+        const othersExceptCash=(parseFloat(payCard)||0)+(parseFloat(payCard2)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
+        const othersExceptGC=(parseFloat(payCard)||0)+(parseFloat(payCard2)||0)+(parseFloat(payCash)||0)+(parseFloat(payChq)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
+        const othersExceptChq=(parseFloat(payCard)||0)+(parseFloat(payCard2)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payVir)||0)+(avoirPayment||0);
+        const othersExceptVir=(parseFloat(payCard)||0)+(parseFloat(payCard2)||0)+(parseFloat(payCash)||0)+(parseFloat(payGC)||0)+(parseFloat(payChq)||0)+(avoirPayment||0);
         return(<>
       <div data-tour="vente-fractionne-champs" style={{display:"flex",flexDirection:"column",gap:10,marginBottom:12}}>
         <div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}>
@@ -620,14 +621,22 @@ function SalesScreen(){
             <button onClick={()=>setCardType("card")} style={{padding:"4px 10px",minHeight:28,borderRadius:6,border:`1px solid ${cardType==="card"?C.info:C.border}`,background:cardType==="card"?C.info:"transparent",color:cardType==="card"?"#fff":C.textMuted,fontSize:12,fontWeight:700,cursor:"pointer"}}>CB</button>
             {AMEX_ACTIF&&<button onClick={()=>setCardType("amex")} style={{padding:"4px 10px",minHeight:28,borderRadius:6,border:`1px solid ${cardType==="amex"?"#006FCF":C.border}`,background:cardType==="amex"?"#006FCF":"transparent",color:cardType==="amex"?"#fff":C.textMuted,fontSize:12,fontWeight:700,cursor:"pointer"}}>AMEX</button>}</span>
           <button onClick={()=>setPayCard(String(remaining.toFixed(2)))} style={{marginLeft:"auto",background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>
-          <Input type="number" step="0.01" value={payCard} onChange={e=>capPay(e.target.value,setPayCard,othersExceptCard)} placeholder="0.00"/>
+          <Input data-testid="montant-carte1" type="number" step="0.01" value={payCard} onChange={e=>capPay(e.target.value,setPayCard,othersExceptCard)} placeholder="0.00"/>
           {/* Coupure : paiement passé au TPE mais vente perdue côté caisse → refaire la vente sans
               renvoyer le montant au TPE (sinon 2e débit). Responsable/admin, journalisé. */}
           {perm().canVoid&&(parseFloat(payCard)||0)>0&&<div style={{marginTop:6,padding:8,borderRadius:8,background:cbDeja?"#FEF3C7":C.surfaceAlt,border:`1px solid ${cbDeja?"#D97706":C.border}`}}>
             <label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:600,cursor:"pointer"}}>
               <input type="checkbox" checked={cbDeja} onChange={e=>setCbDeja(e.target.checked)}/> CB déjà encaissée sur le TPE (coupure)</label>
             {cbDeja&&<><div style={{fontSize:10,color:"#92400E",margin:"4px 0 6px"}}>Le montant ne sera PAS envoyé au TPE. À utiliser seulement si le ticket TPE prouve que le client a déjà payé.</div>
-              <Input value={cbAuto} onChange={e=>setCbAuto(e.target.value)} placeholder="N° d'autorisation (ticket TPE)" style={{fontSize:11}}/></>}</div>}</div>
+              <Input value={cbAuto} onChange={e=>setCbAuto(e.target.value)} placeholder="N° d'autorisation (ticket TPE)" style={{fontSize:11}}/></>}</div>}
+          {/* Deux cartes bancaires : chaque montant est envoyé au TPE l'un après l'autre (_doCheckout) */}
+          {!carte2&&<button data-testid="ajouter-carte2" onClick={()=>{setCarte2(true);if((parseFloat(payCard)||0)>0&&remaining>0.01)setPayCard2(remaining.toFixed(2));}}
+            style={{marginTop:6,width:"100%",padding:"8px 10px",minHeight:36,borderRadius:8,border:`1px dashed ${C.info}`,background:"transparent",color:C.info,fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><Plus size={13}/> Ajouter une 2e carte bancaire</button>}</div>
+        {carte2&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}><CreditCard size={11} color={C.info}/>2E CARTE BANCAIRE
+          <button onClick={()=>{setCarte2(false);setPayCard2("");}} style={{marginLeft:"auto",background:"transparent",border:"none",padding:"4px 8px",minHeight:28,cursor:"pointer",fontSize:12,color:C.textMuted,fontWeight:700}}>Retirer</button>
+          <button onClick={()=>setPayCard2(String(Math.max(0,totals.tTTC-othersExceptCard2).toFixed(2)))} style={{background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>
+          <Input data-testid="montant-carte2" type="number" step="0.01" value={payCard2} onChange={e=>capPay(e.target.value,setPayCard2,othersExceptCard2)} placeholder="0.00"/>
+          <div style={{fontSize:11,color:C.textMuted,marginTop:4}}>Le TPE demande la 1re carte, puis la 2e.</div></div>}
         {[{l:"ESPÈCES",v:payCash,s:setPayCash,i:Banknote,c:C.primary,oth:othersExceptCash},{l:"CARTE CADEAU",v:payGC,s:setPayGC,i:Gift,c:C.accent,oth:othersExceptGC},{l:"CHÈQUE",v:payChq||"",s:v=>setPayChq(v),i:FileText,c:"#7B8794",oth:othersExceptChq},{l:"VIREMENT",v:payVir||"",s:v=>setPayVir(v),i:Landmark,c:"#0F766E",oth:othersExceptVir}].map(x=>(
           <div key={x.l}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}><x.i size={11} color={x.c}/>{x.l}
             <button onClick={()=>x.s(String(remaining.toFixed(2)))} style={{marginLeft:"auto",background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>

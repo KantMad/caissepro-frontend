@@ -75,6 +75,16 @@ export function questionTpe(titre,montant){
   });
 }
 
+// Deux cartes sur une vente : la suivante est refusée alors qu'une première est DÉJÀ débitée.
+// true = réessayer (sans redébiter la première), false = annuler la vente et rembourser.
+export function questionCarteSuivante(montant,dejaDebite,erreur){
+  return new Promise(resolve=>{
+    const detail={type:'carte-suivante',montant,dejaDebite,erreur,resolve,pris:false};
+    window.dispatchEvent(new CustomEvent('caissepro:tpe-question',{detail}));
+    if(!detail.pris)resolve(window.confirm(`Carte non passée (${montant.toFixed(2)} €). ${dejaDebite.toFixed(2)} € sont déjà payés par une autre carte.\n\nOK = réessayer ${montant.toFixed(2)} € (même carte ou une autre).\nAnnuler = annuler la vente et rembourser ${dejaDebite.toFixed(2)} €.`));
+  });
+}
+
 function AppProvider({children}){
   const[currentUser,setCurrentUserRaw]=useState(()=>{try{const s=sessionStorage.getItem("caissepro_user");return s?JSON.parse(s):null;}catch(e){return null;}});
   const setCurrentUser=useCallback((u)=>{setCurrentUserRaw(u);try{if(u)sessionStorage.setItem("caissepro_user",JSON.stringify(u));else sessionStorage.removeItem("caissepro_user");}catch(e){}},[]);
@@ -983,7 +993,30 @@ function AppProvider({children}){
       if(!perm().canVoid){notify("« CB déjà encaissée » : réservé à un responsable","error");return null;}
       if(dejaEncaisses.some(p=>!cardMethods.includes(p.method)||!String(p.authCode||"").trim())){notify("« CB déjà encaissée » : n° d'autorisation du ticket TPE requis","error");return null;}
     }
-    for(const p of payments){
+    // Remboursement au TPE des cartes débitées pour une vente qui n'aboutit pas ; renvoie le montant NON remboursé
+    const rembourserCartes=async(cartes,motif)=>{
+      let nonAnnules=0;
+      for(const p of cartes){
+        let r=null;try{r=await hardwareManager.refund(p.amount,{currency:"EUR",reference:`ANNUL-${p.transactionId||p.authCode||Date.now()}`,originalTransactionId:p.transactionId});}catch(err){r={success:false,error:err.message};}
+        addJET("PARAM_CHANGE",`Paiement carte ${p.amount.toFixed(2)}€ (${motif}) : ${r?.success?"remboursé au TPE":"remboursement TPE impossible — "+(r?.error||"?")}`);
+        if(!r?.success)nonAnnules+=p.amount;
+      }
+      return nonAnnules;
+    };
+    // Paiement en DEUX CARTES : si la suivante ne passe pas, ne pas abandonner en laissant la
+    // première débitée sans vente. Le caissier réessaie, ou la première est remboursée.
+    const debitees=[];
+    const reessayerCarte=async(p,erreur,niveau)=>{
+      if(!debitees.length){notify(erreur,niveau);return false;}
+      const deja=debitees.reduce((s,x)=>s+x.amount,0);
+      if(await questionCarteSuivante(p.amount,deja,erreur))return true;
+      const nonAnnules=await rembourserCartes(debitees,"vente annulée, autre carte non passée");
+      notify(nonAnnules>0?`Vente annulée. ⚠ ${nonAnnules.toFixed(2)} € débités par carte : remboursez le client sur le TPE AVANT tout nouvel essai.`
+        :`Vente annulée : ${deja.toFixed(2)} € remboursés sur la carte déjà débitée.`,nonAnnules>0?"danger":"warn");
+      return false;
+    };
+    for(let i=0;i<payments.length;i++){
+      const p=payments[i];
       if(p.alreadyCharged){p.authCode=String(p.authCode).trim();p.cardType=p.method;continue;}
       if(cardMethods.includes(p.method)&&p.amount>0){
         try{
@@ -1013,14 +1046,17 @@ function AppProvider({children}){
           if(result&&result.success){
             p.authCode=result.authCode||'';p.transactionId=result.transactionId||'';
             p.cardType=result.cardType||p.method;p.maskedPan=result.maskedPan||'';
+            debitees.push(p);
           }else{
             // Payment failed, cancelled or timed out
             const errMsg=result?.error||(result?.status==='cancelled'?'Paiement annule':'Paiement refuse');
-            notify(errMsg,"warn");return null;
+            if(await reessayerCarte(p,errMsg,"warn")){i--;continue;}
+            return null;
           }
         }catch(e){
           console.error('[Payment] TPE charge error:',e);
-          notify("Erreur TPE: "+e.message,"danger");return null;
+          if(await reessayerCarte(p,"Erreur TPE: "+e.message,"danger")){i--;continue;}
+          return null;
         }
       }
     }
@@ -1085,12 +1121,7 @@ function AppProvider({children}){
         // Carte déjà débitée au TPE alors que la vente est refusée : remboursement AUTOMATIQUE
         // demandé au terminal (avant : simple message, et un nouvel essai débitait une 2e fois).
         const debits=payments.filter(p=>cardMethods.includes(p.method)&&!p.alreadyCharged&&(p.authCode||p.transactionId));// « déjà encaissée » : pas de remboursement auto (le paiement vient d'une vente perdue, on peut réessayer)
-        let nonAnnules=0;
-        for(const p of debits){
-          let r=null;try{r=await hardwareManager.refund(p.amount,{currency:"EUR",reference:`ANNUL-${p.transactionId||p.authCode||Date.now()}`,originalTransactionId:p.transactionId});}catch(err){r={success:false,error:err.message};}
-          addJET("PARAM_CHANGE",`Paiement carte ${p.amount.toFixed(2)}€ (vente refusée) : ${r?.success?"remboursé au TPE":"remboursement TPE impossible — "+(r?.error||"?")}`);
-          if(!r?.success)nonAnnules+=p.amount;
-        }
+        const nonAnnules=await rembourserCartes(debits,"vente refusée");
         notify(`Vente REFUSÉE par le serveur : ${e.message}. Rien n'a été enregistré.`+
           (debits.length?(nonAnnules>0?` ⚠ ${nonAnnules.toFixed(2)} € débités par carte : remboursez le client sur le TPE AVANT tout nouvel essai.`:" Le paiement carte a été remboursé automatiquement au TPE."):""),"danger");
         return null;
