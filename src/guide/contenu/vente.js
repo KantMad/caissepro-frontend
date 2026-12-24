@@ -598,6 +598,7 @@ export const FICHES = [
       "Recopiez le « N° d'autorisation » imprimé sur le ticket du TPE.",
       "Cliquez « Enregistrer la vente — xx € en CB ». Rien n'est envoyé au TPE : pas de double débit.",
       "⚠️ Réservé au responsable ou à l'admin : le bouton n'apparaît pas pour un vendeur. À utiliser seulement si le ticket TPE prouve que le client a payé. L'opération est notée dans le journal.",
+      "Payé avec deux cartes : touchez « 2 cartes », tapez le montant de la 1re carte (le reste va sur la 2e) et le n° d'autorisation de chaque carte.",
       "✅ Pour une partie seulement en carte : « Paiement fractionné », montant CB, puis cochez « CB déjà encaissée sur le TPE (coupure) » et tapez le n° d'autorisation.",
     ],
   },

@@ -100,4 +100,51 @@ describe("Paiement avec deux cartes bancaires", () => {
     expect(hardwareManager.charge).toHaveBeenCalledTimes(1);
     expect(hardwareManager.refund).not.toHaveBeenCalled();
   });
+
+  describe("déjà passées au TPE (vente à rattraper)", () => {
+    beforeEach(() => { sessionStorage.setItem("caissepro_user", JSON.stringify({ id: "u2", name: "Gérant", role: "admin" }));
+      API.sales.checkout.mockResolvedValue(VENTE); });
+    const ATTENDU = [{ method: "card", amount: 80, alreadyCharged: true, authCode: "111111" }, { method: "card", amount: 40, alreadyCharged: true, authCode: "222222" }];
+    const ecran = () => { const r = render(<AppProvider><Harness /><SalesScreen /></AppProvider>); act(() => { ctx.addToCart(prod, variant); }); return r; };
+    const verifier = async () => {
+      await waitFor(() => expect(API.sales.checkout).toHaveBeenCalledTimes(1));
+      expect(hardwareManager.charge).not.toHaveBeenCalled();
+      expect(API.sales.checkout.mock.calls[0][0].payments).toMatchObject(ATTENDU);
+      expect(ctx.audit.filter(a => a.action === "TPE_DEJA_ENCAISSE")).toHaveLength(2);
+    };
+
+    it("bouton orange > 2 cartes : rien n'est envoyé au TPE, un n° d'autorisation par carte exigé", async () => {
+      const r = ecran();
+      fireEvent.click(r.getByTestId("bouton-cb-deja"));
+      const clicSansEffet = async () => { await act(async () => { fireEvent.click(r.getByTestId("valider-cb-deja")); }); expect(API.sales.checkout).not.toHaveBeenCalled(); };
+      fireEvent.click(r.getByTestId("cb-deja-deux"));
+      fireEvent.change(r.getByTestId("cb-deja-montant1"), { target: { value: "120" } });
+      fireEvent.change(document.querySelector('[data-tour="vente-cbdeja-auto"]'), { target: { value: "111111" } });
+      fireEvent.change(r.getByTestId("cb-deja-auto2"), { target: { value: "222222" } });
+      await clicSansEffet();                       // 1re carte = total
+      fireEvent.change(r.getByTestId("cb-deja-montant1"), { target: { value: "80" } });
+      expect(r.getByTestId("cb-deja-montant2").textContent).toMatch(/40\.00€/);
+      fireEvent.change(r.getByTestId("cb-deja-auto2"), { target: { value: "" } });
+      await clicSansEffet();                       // n° manquant
+      fireEvent.change(r.getByTestId("cb-deja-auto2"), { target: { value: "222222" } });
+      await act(async () => { fireEvent.click(r.getByTestId("valider-cb-deja")); });
+      await verifier();
+    });
+
+    it("paiement fractionné : les deux cases « déjà encaissée » cochées, aucun débit", async () => {
+      const r = ecran();
+      fireEvent.keyDown(window, { key: "F4" });
+      fireEvent.change(await r.findByTestId("montant-carte1"), { target: { value: "80" } });
+      fireEvent.click(r.getByTestId("ajouter-carte2"));
+      fireEvent.click(r.getByLabelText(/^CB déjà encaissée sur le TPE/));
+      fireEvent.change(r.getByPlaceholderText("N° d'autorisation (ticket TPE)"), { target: { value: "111111" } });
+      fireEvent.click(r.getByTestId("cb-deja-2"));
+      const valider = document.querySelector('[data-tour="vente-fractionne-valider"]');
+      await act(async () => { fireEvent.click(valider); });
+      expect(API.sales.checkout).not.toHaveBeenCalled();                                  // n° de la 2e manquant
+      fireEvent.change(r.getByTestId("cb-auto-2"), { target: { value: "222222" } });
+      await act(async () => { fireEvent.click(valider); });
+      await verifier();
+    });
+  });
 });

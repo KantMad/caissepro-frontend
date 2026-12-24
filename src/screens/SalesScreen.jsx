@@ -128,11 +128,14 @@ function SalesScreen(){
   },[cartTotals,avoirPayment]);
 
   const[payCard,setPayCard]=useState("");const[payCard2,setPayCard2]=useState("");const[carte2,setCarte2]=useState(false);const[payCash,setPayCash]=useState("");const[payGC,setPayGC]=useState("");const[payChq,setPayChq]=useState("");const[payVir,setPayVir]=useState("");const[payAmex,setPayAmex]=useState("");const[cardType,setCardType]=useState("card");const[cbDeja,setCbDeja]=useState(false);const[cbAuto,setCbAuto]=useState("");const[cbDejaModal,setCbDejaModal]=useState(false);const[cbDejaAuto,setCbDejaAuto]=useState("");
+  // Deux cartes déjà passées au TPE (24/12/2026) : un montant et un n° d'autorisation par carte
+  const[cbDeja2,setCbDeja2]=useState(false);const[cbAuto2,setCbAuto2]=useState("");
+  const[cbDejaDeux,setCbDejaDeux]=useState(false);const[cbDejaMontant1,setCbDejaMontant1]=useState("");const[cbDejaAuto2,setCbDejaAuto2]=useState("");
   // Bouton dédié « CB déjà passée sur le TPE » (MCS 13/11/2026 : le responsable ne trouvait pas
   // l'option dans le paiement). Visible par tous ; réservé responsable/admin à l'usage.
   const ouvrirCbDeja=()=>{if(!cart.length)return;
     if(!perm().canVoid){notify("« CB déjà passée sur le TPE » : connectez-vous avec un compte responsable ou admin","error");return;}
-    setPayMethodModal(false);setCbDejaAuto("");setCbDejaModal(true);};
+    setPayMethodModal(false);setCbDejaAuto("");setCbDejaDeux(false);setCbDejaMontant1("");setCbDejaAuto2("");setCbDejaModal(true);};
   // Carte cadeau : carte Tech in Cash scannée (débitée par le serveur dans la vente) ou carte EXTERNE
   const[gcCode,setGcCode]=useState("");const[gcExterne,setGcExterne]=useState(false);const[gcSolde,setGcSolde]=useState(null);
   const verifierCarte=async(code)=>{const c=String(code||"").trim();if(!c){setGcSolde(null);return;}
@@ -147,11 +150,11 @@ function SalesScreen(){
   useEffect(()=>{if(!gcActif)return;
     setScanOverride(code=>{setGcCode(code);verifierCarte(code);});
     return()=>clearScanOverride();},[gcActif]);// eslint-disable-line react-hooks/exhaustive-deps
-  const openPay=()=>{setPayCard("");setPayCard2("");setCarte2(false);setPayCash("");setPayGC("");setPayChq("");setPayVir("");setPayAmex("");setCashGiven("");setCardType("card");setCbDeja(false);setCbAuto("");setGcCode("");setGcExterne(false);setGcSolde(null);setPayModal(true);};
+  const openPay=()=>{setPayCard("");setPayCard2("");setCarte2(false);setPayCash("");setPayGC("");setPayChq("");setPayVir("");setPayAmex("");setCashGiven("");setCardType("card");setCbDeja(false);setCbAuto("");setCbDeja2(false);setCbAuto2("");setGcCode("");setGcExterne(false);setGcSolde(null);setPayModal(true);};
   const doSplitPay=async()=>{const payments=[];
     const c=parseFloat(payCard)||0;const c2=carte2?parseFloat(payCard2)||0:0;const ca=parseFloat(payCash)||0;const g=parseFloat(payGC)||0;const chq=parseFloat(payChq)||0;const vir=parseFloat(payVir)||0;
-    if(c>0&&cbDeja&&!cbAuto.trim()){notify("Saisissez le n° d'autorisation imprimé sur le ticket du TPE","error");return;}
-    if(c>0)payments.push(cbDeja?{method:cardType,amount:c,alreadyCharged:true,authCode:cbAuto.trim()}:{method:cardType,amount:c});if(c2>0)payments.push({method:"card",amount:c2});if(ca>0)payments.push({method:"cash",amount:ca});
+    if((c>0&&cbDeja&&!cbAuto.trim())||(c2>0&&cbDeja2&&!cbAuto2.trim())){notify("Saisissez le n° d'autorisation imprimé sur le ticket du TPE","error");return;}
+    if(c>0)payments.push(cbDeja?{method:cardType,amount:c,alreadyCharged:true,authCode:cbAuto.trim()}:{method:cardType,amount:c});if(c2>0)payments.push(cbDeja2?{method:"card",amount:c2,alreadyCharged:true,authCode:cbAuto2.trim()}:{method:"card",amount:c2});if(ca>0)payments.push({method:"cash",amount:ca});
     if(g>0){
       if(!gcExterne&&!gcCode.trim()){notify("Carte cadeau : scannez la carte ou cochez « Carte externe »","error");return;}
       if(!gcExterne&&gcSolde?.solde!=null&&g>gcSolde.solde+0.01){notify(`Solde de la carte insuffisant (${gcSolde.solde.toFixed(2)}€)`,"error");return;}
@@ -491,13 +494,30 @@ function SalesScreen(){
       <div style={{fontSize:12,lineHeight:1.5,padding:10,borderRadius:10,background:"#FEF3C7",border:"1px solid #D97706",color:"#92400E",marginBottom:12}}>
         À utiliser uniquement si le client <b>a déjà payé sur le TPE</b> (ticket TPE imprimé) mais que la vente n'est pas enregistrée dans la caisse (coupure).
         Le montant ne sera <b>pas</b> envoyé au TPE.</div>
-      <label style={{fontSize:11,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4}}>N° D'AUTORISATION (imprimé sur le ticket TPE)</label>
+      {(()=>{const total=totals.tTTC;const arr=v=>Math.round(v*100)/100;
+        const m1=cbDejaDeux?arr(parseFloat(cbDejaMontant1)||0):total;const m2=cbDejaDeux?arr(total-m1):0;
+        const valide=!!cbDejaAuto.trim()&&(!cbDejaDeux||(m1>0&&m2>0&&!!cbDejaAuto2.trim()));
+        const lab={fontSize:11,fontWeight:700,color:C.textMuted,display:"block",marginBottom:4};
+        return(<>
+      <div style={{display:"flex",gap:8,marginBottom:12}}>
+        {[[false,"1 carte"],[true,"2 cartes"]].map(([v,l])=><button key={l} data-testid={v?"cb-deja-deux":"cb-deja-une"} onClick={()=>setCbDejaDeux(v)}
+          style={{flex:1,minHeight:44,borderRadius:10,border:`1.5px solid ${cbDejaDeux===v?"#D97706":C.border}`,background:cbDejaDeux===v?"#FEF3C7":"transparent",color:cbDejaDeux===v?"#92400E":C.textMuted,fontSize:13,fontWeight:700,cursor:"pointer"}}>{l}</button>)}</div>
+      {cbDejaDeux&&<><label style={lab}>MONTANT DE LA 1RE CARTE (ticket TPE)</label>
+        <Input data-testid="cb-deja-montant1" type="number" step="0.01" value={cbDejaMontant1} onChange={e=>setCbDejaMontant1(e.target.value)} placeholder="0.00" style={{marginBottom:10}}/></>}
+      <label style={lab}>{cbDejaDeux?"N° D'AUTORISATION DE LA 1RE CARTE":"N° D'AUTORISATION (imprimé sur le ticket TPE)"}</label>
       <Input data-tour="vente-cbdeja-auto" value={cbDejaAuto} onChange={e=>setCbDejaAuto(e.target.value)} placeholder="Ex. 123456" style={{marginBottom:12}}/>
-      <Btn data-testid="valider-cb-deja" data-tour="vente-cbdeja-valider" disabled={busy||!cbDejaAuto.trim()||!cart.length} onClick={async()=>{
-        const payments=[{method:"card",amount:totals.tTTC,alreadyCharged:true,authCode:cbDejaAuto.trim()}].filter(p=>p.amount>0);
+      {cbDejaDeux&&<><div data-testid="cb-deja-montant2" style={{display:"flex",justifyContent:"space-between",padding:"8px 12px",borderRadius:8,background:C.surfaceAlt,marginBottom:10,fontSize:13,fontWeight:700}}>
+          <span>2e carte (le reste)</span><span>{m1>0&&m2>0?`${m2.toFixed(2)}€`:"—"}</span></div>
+        {m1>0&&m2<=0&&<div style={{fontSize:12,color:C.danger,marginBottom:10}}>Le montant de la 1re carte doit être inférieur au total.</div>}
+        <label style={lab}>N° D'AUTORISATION DE LA 2E CARTE</label>
+        <Input data-testid="cb-deja-auto2" value={cbDejaAuto2} onChange={e=>setCbDejaAuto2(e.target.value)} placeholder="Ex. 654321" style={{marginBottom:6}}/>
+        <div style={{fontSize:11,color:C.textMuted,marginBottom:12}}>Vérifiez que les deux montants sont ceux des tickets du TPE.</div></>}
+      <Btn data-testid="valider-cb-deja" data-tour="vente-cbdeja-valider" disabled={busy||!valide||!cart.length} onClick={async()=>{
+        const payments=[{method:"card",amount:m1,alreadyCharged:true,authCode:cbDejaAuto.trim()},{method:"card",amount:m2,alreadyCharged:true,authCode:cbDejaAuto2.trim()}].filter(p=>p.amount>0);
         if(avoirPayment>0)payments.push({method:"avoir",amount:avoirPayment});
         setBusy(true);try{const t=await checkout(payments,selSeller);if(t){setLastTk(t);setCbDejaModal(false);setTkModal(true);setSelSeller(null);}}finally{setBusy(false);}}}
-        style={{width:"100%",height:44,background:"#D97706"}}><CheckCircle2 size={16}/> Enregistrer la vente — {totals.tTTC.toFixed(2)}€ en CB</Btn>
+        style={{width:"100%",height:44,background:"#D97706"}}><CheckCircle2 size={16}/> Enregistrer la vente — {total.toFixed(2)}€ en CB</Btn>
+      </>);})()}
     </Modal>
     <Modal open={!!vm} onClose={()=>setVm(null)} title="Choisir une variante" sub={vm?`${vm.name} — ${vm.price.toFixed(2)}€`:""}>
       {vm&&<>
@@ -633,10 +653,14 @@ function SalesScreen(){
           {!carte2&&<button data-testid="ajouter-carte2" onClick={()=>{setCarte2(true);if((parseFloat(payCard)||0)>0&&remaining>0.01)setPayCard2(remaining.toFixed(2));}}
             style={{marginTop:6,width:"100%",padding:"8px 10px",minHeight:36,borderRadius:8,border:`1px dashed ${C.info}`,background:"transparent",color:C.info,fontSize:12,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><Plus size={13}/> Ajouter une 2e carte bancaire</button>}</div>
         {carte2&&<div><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}><CreditCard size={11} color={C.info}/>2E CARTE BANCAIRE
-          <button onClick={()=>{setCarte2(false);setPayCard2("");}} style={{marginLeft:"auto",background:"transparent",border:"none",padding:"4px 8px",minHeight:28,cursor:"pointer",fontSize:12,color:C.textMuted,fontWeight:700}}>Retirer</button>
+          <button onClick={()=>{setCarte2(false);setPayCard2("");setCbDeja2(false);setCbAuto2("");}} style={{marginLeft:"auto",background:"transparent",border:"none",padding:"4px 8px",minHeight:28,cursor:"pointer",fontSize:12,color:C.textMuted,fontWeight:700}}>Retirer</button>
           <button onClick={()=>setPayCard2(String(Math.max(0,totals.tTTC-othersExceptCard2).toFixed(2)))} style={{background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>
           <Input data-testid="montant-carte2" type="number" step="0.01" value={payCard2} onChange={e=>capPay(e.target.value,setPayCard2,othersExceptCard2)} placeholder="0.00"/>
-          <div style={{fontSize:11,color:C.textMuted,marginTop:4}}>Le TPE demande la 1re carte, puis la 2e.</div></div>}
+          {!cbDeja&&!cbDeja2&&<div style={{fontSize:11,color:C.textMuted,marginTop:4}}>Le TPE demande la 1re carte, puis la 2e.</div>}
+          {perm().canVoid&&(parseFloat(payCard2)||0)>0&&<div style={{marginTop:6,padding:8,borderRadius:8,background:cbDeja2?"#FEF3C7":C.surfaceAlt,border:`1px solid ${cbDeja2?"#D97706":C.border}`}}>
+            <label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:600,cursor:"pointer"}}>
+              <input data-testid="cb-deja-2" type="checkbox" checked={cbDeja2} onChange={e=>setCbDeja2(e.target.checked)}/> 2e carte déjà encaissée sur le TPE</label>
+            {cbDeja2&&<Input data-testid="cb-auto-2" value={cbAuto2} onChange={e=>setCbAuto2(e.target.value)} placeholder="N° d'autorisation de la 2e carte (ticket TPE)" style={{fontSize:11,marginTop:6}}/>}</div>}</div>}
         {[{l:"ESPÈCES",v:payCash,s:setPayCash,i:Banknote,c:C.primary,oth:othersExceptCash},{l:"CARTE CADEAU",v:payGC,s:setPayGC,i:Gift,c:C.accent,oth:othersExceptGC},{l:"CHÈQUE",v:payChq||"",s:v=>setPayChq(v),i:FileText,c:"#7B8794",oth:othersExceptChq},{l:"VIREMENT",v:payVir||"",s:v=>setPayVir(v),i:Landmark,c:"#0F766E",oth:othersExceptVir}].map(x=>(
           <div key={x.l}><label style={{fontSize:10,fontWeight:600,color:C.textMuted,display:"flex",alignItems:"center",gap:4,marginBottom:3}}><x.i size={11} color={x.c}/>{x.l}
             <button onClick={()=>x.s(String(remaining.toFixed(2)))} style={{marginLeft:"auto",background:C.primaryLight,border:"none",borderRadius:6,padding:"4px 10px",minHeight:28,cursor:"pointer",fontSize:12,color:C.primary,fontWeight:700}}>= Reste</button></label>
